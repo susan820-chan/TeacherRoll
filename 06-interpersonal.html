@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>人際、親子與情感性議題｜教育理念應對記憶網</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Noto Sans TC 與 Inter 字體 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 隱藏橫向捲軸但保留滑動功能 */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* 理念名詞遮蔽自測樣式 */
+        .concept-masked {
+            background-color: #cbd5e1 !important;
+            color: transparent !important;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+        }
+        .concept-masked::after {
+            content: "點擊偷看教育理念";
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #475569;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased">
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700">青少年輔導・四大議題</span>
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">教育理念精簡版</span>
+                    </div>
+                    <h1 class="text-xl sm:text-2xl font-black text-slate-900 mt-1 tracking-tight">
+                        人際、親子與情感性議題｜教師應對記憶網
+                    </h1>
+                </div>
+                <div class="text-xs bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2 text-slate-600 self-start sm:self-auto">
+                    精選 <strong class="text-indigo-700">4 大議題</strong> × <strong class="text-indigo-700">12 個核心教育理念</strong>
+                </div>
+            </div>
+
+            <!-- 三大功能分頁 -->
+            <nav class="flex gap-2 mt-4 overflow-x-auto no-scrollbar pb-1" aria-label="學習模式">
+                <button onclick="switchMainTab('cards')" id="tab-cards" class="main-tab-btn flex-shrink-0 px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-1.5 bg-indigo-600 text-white shadow-sm">
+                    <span>💡</span> 議題與教育理念應對
+                </button>
+                <button onclick="switchMainTab('summary')" id="tab-summary" class="main-tab-btn flex-shrink-0 px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200">
+                    <span>📋</span> 一頁秒背總表
+                </button>
+                <button onclick="switchMainTab('quiz')" id="tab-quiz" class="main-tab-btn flex-shrink-0 px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200">
+                    <span>⚡</span> 理念配對快測
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6">
+
+        <!-- =================================================================== -->
+        <!-- 分頁一：議題與教育理念應對（互動切換 + 遮蔽自測） -->
+        <!-- =================================================================== -->
+        <section id="panel-cards" class="main-panel space-y-5">
+            
+            <!-- 四大議題選擇器 -->
+            <div id="topic-selector" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <!-- 由 JS 動態生成 -->
+            </div>
+
+            <!-- 當前議題核心橫幅 -->
+            <div id="active-topic-banner" class="rounded-2xl p-5 text-white shadow-sm transition-all">
+                <!-- 由 JS 動態填入 -->
+            </div>
+
+            <!-- 工具列：遮蔽教育理念自測 -->
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="text-xs sm:text-sm font-bold text-slate-600">
+                    🎯 申論口訣：<span class="text-indigo-600">先寫「教育理念」，再補「一句具體作法」</span>，精準不廢話！
+                </div>
+                <button id="btn-mask-concepts" onclick="toggleMaskConcepts()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-white hover:bg-slate-700 transition">
+                    🙈 遮住教育理念自我測驗
+                </button>
+            </div>
+
+            <!-- 3 張精簡教育理念應對卡 -->
+            <div id="strategy-cards" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- 由 JS 動態生成 -->
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- 分頁二：一頁秒背總表 -->
+        <!-- =================================================================== -->
+        <section id="panel-summary" class="main-panel hidden space-y-6">
+            
+            <!-- 精簡總表 -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-5 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <span class="text-xs font-bold text-amber-300 uppercase tracking-wider">Quick Review</span>
+                        <h2 class="text-lg font-black mt-0.5">四大議題 × 12 個教育理念速記表</h2>
+                    </div>
+                    <span class="text-xs bg-white/15 px-3 py-1 rounded-full font-bold self-start sm:self-auto">言簡意賅・考前 30 秒掃描</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                                <th class="p-3.5 font-black whitespace-nowrap">問題樣態</th>
+                                <th class="p-3.5 font-black whitespace-nowrap">三字口訣</th>
+                                <th class="p-3.5 font-black">核心教育理念（教師應對關鍵）</th>
+                            </tr>
+                        </thead>
+                        <tbody id="summary-table-body" class="divide-y divide-slate-100">
+                            <!-- 由 JS 動態生成 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 兩大考場必備底層心法 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="bg-indigo-50 rounded-2xl border-2 border-indigo-200 p-5 space-y-2.5">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl">🌱</span>
+                        <h3 class="text-base font-black text-indigo-900">底層發展觀：Erikson 自我認同期</h3>
+                    </div>
+                    <p class="text-sm text-indigo-950 leading-relaxed">
+                        青少年所有親子拉鋸、同儕從眾與情感依賴，核心都是<strong>「自我認同 vs. 角色混淆」</strong>。老師應對的最高原則是：<strong>接納情緒、尊重自主、提供安全界線</strong>，而非威權壓制。
+                    </p>
+                </div>
+
+                <div class="bg-rose-50 rounded-2xl border-2 border-rose-200 p-5 space-y-2.5">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl">⚖️</span>
+                        <h3 class="text-base font-black text-rose-900">法規與倫理紅線（必寫加分）</h3>
+                    </div>
+                    <ul class="text-sm text-rose-950 space-y-1.5 leading-relaxed">
+                        <li>• <strong>未婚懷孕：</strong>依《性平法》嚴禁歧視退學，須保障其<strong>受教權</strong>並提供彈性修業與輔導。</li>
+                        <li>• <strong>約會暴力／性侵害：</strong>知悉後依法 <strong>24 小時內通報</strong>，嚴格保密並啟動安全計畫。</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- 分頁三：理念配對快測 -->
+        <!-- =================================================================== -->
+        <section id="panel-quiz" class="main-panel hidden">
+            <div class="max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7">
+                <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
+                    <div>
+                        <span class="text-xs font-bold text-indigo-600 uppercase">教育理念 × 校園情境配對</span>
+                        <h2 class="text-lg font-black text-slate-900 mt-0.5">
+                            第 <span id="quiz-num">1</span> / <span id="quiz-total">8</span> 題
+                        </h2>
+                    </div>
+                    <div class="px-3.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 font-bold text-sm">
+                        答對：<span id="quiz-score">0</span> 題
+                    </div>
+                </div>
+
+                <!-- 題目區 -->
+                <div id="quiz-active-area" class="space-y-4">
+                    <span id="quiz-tag" class="inline-block px-2.5 py-1 rounded-md text-xs font-bold bg-slate-100 text-slate-600"></span>
+                    <p id="quiz-question" class="text-base sm:text-lg font-bold text-slate-800 leading-relaxed"></p>
+                    <div id="quiz-options" class="grid grid-cols-1 gap-2.5"></div>
+                    <div id="quiz-feedback" class="hidden rounded-xl p-4 text-sm leading-relaxed"></div>
+                    <div class="flex justify-end pt-2">
+                        <button id="quiz-next-btn" onclick="nextQuiz()" class="hidden px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 transition">
+                            下一題 →
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 結算區 -->
+                <div id="quiz-result-area" class="hidden text-center py-6 space-y-4">
+                    <div id="quiz-emoji" class="text-5xl">🏆</div>
+                    <h3 class="text-2xl font-black text-slate-900">理念配對快測完成！</h3>
+                    <p class="text-slate-600 font-medium">
+                        最終得分：<span id="quiz-final-score" class="text-2xl font-black text-indigo-600"></span>
+                    </p>
+                    <p id="quiz-result-msg" class="text-sm text-slate-500 max-w-md mx-auto leading-relaxed"></p>
+                    <button onclick="restartQuiz()" class="px-6 py-3 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 transition shadow-sm">
+                        再測一次
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="text-center py-5 text-xs text-slate-400 border-t border-slate-200 bg-white mt-auto">
+        人際、親子與情感性議題・教育理念應對記憶網｜精簡背誦，申論即戰力
+    </footer>
+
+    <script>
+        // =========================================================================
+        // 1. 核心資料庫：4 大議題 × 12 個精簡教育理念
+        // =========================================================================
+        const topicsData = [
+            {
+                id: "parent_child",
+                title: "親子衝突",
+                icon: "🏠",
+                gradient: "from-sky-600 to-indigo-600",
+                btnActive: "border-sky-600 bg-sky-50 text-sky-900 ring-2 ring-sky-200",
+                badgeClass: "bg-sky-100 text-sky-800",
+                borderTop: "border-t-sky-500",
+                symptom: "青少年渴望獨立自主，與父母的控制管教產生劇烈拉鋸（世代代溝）。",
+                mnemonic: "「我訊・威信・中介」",
+                mnemonicExplain: "教我訊息溝通、導向民主威信、做系統中介橋梁",
+                strategies: [
+                    {
+                        concept: "「我訊息」溝通 (Gordon)",
+                        core: "以「陳述事實＋個人感受＋具體期待」取代指責。",
+                        action: "引導學生與家長練習不貼標籤的溝通，降低防衛心與口角。"
+                    },
+                    {
+                        concept: "民主威信型教養 (Baumrind)",
+                        core: "兼顧「高關懷」與「合理規範」，尊重青少年自主權。",
+                        action: "親師溝通時，協助家長從「威權控制」轉向「協商界線」。"
+                    },
+                    {
+                        concept: "生態系統與中介橋梁 (Bronfenbrenner)",
+                        core: "強化「微系統（家庭與學校）」間的正向連結。",
+                        action: "保持中立不偏袒，扮演親師生「翻譯官」，化解世代誤解。"
+                    }
+                ]
+            },
+            {
+                id: "peer",
+                title: "同儕關係困擾",
+                icon: "🤝",
+                gradient: "from-emerald-600 to-teal-600",
+                btnActive: "border-emerald-600 bg-emerald-50 text-emerald-900 ring-2 ring-emerald-200",
+                badgeClass: "bg-emerald-100 text-emerald-800",
+                borderTop: "border-t-emerald-500",
+                symptom: "渴望歸屬卻遭排擠、為融入團體而盲從（負向同儕壓力）。",
+                mnemonic: "「歸屬・肯定・楷模」",
+                mnemonicExplain: "合作學習給歸屬、自我肯定敢說不、正向同儕立楷模",
+                strategies: [
+                    {
+                        concept: "歸屬感與合作學習 (Adler)",
+                        core: "人皆渴望歸屬與價值感，正向連結能減少偏差行為。",
+                        action: "採異質分組與班級職務，為邊緣生搭舞台，消弭孤立排擠。"
+                    },
+                    {
+                        concept: "自我肯定訓練 (Assertiveness)",
+                        core: "不卑不亢表達立場，維護自身權益也尊重他人。",
+                        action: "透過角色扮演演練「溫和而堅定地拒絕」，抵抗負向同儕壓力。"
+                    },
+                    {
+                        concept: "社會學習與班級常模 (Bandura)",
+                        core: "透過觀察模仿與同儕楷模，形塑正向群體文化。",
+                        action: "表揚友善互助典範，訂定尊重多元的班級公約，降低盲從。"
+                    }
+                ]
+            },
+            {
+                id: "romance",
+                title: "情感與親密關係危機",
+                icon: "💔",
+                gradient: "from-rose-600 to-pink-600",
+                btnActive: "border-rose-600 bg-rose-50 text-rose-900 ring-2 ring-rose-200",
+                badgeClass: "bg-rose-100 text-rose-800",
+                borderTop: "border-t-rose-500",
+                symptom: "失戀創傷、過度依賴、控制欲過強（恐怖情人）、約會暴力。",
+                mnemonic: "「理情・界線・安全」",
+                mnemonicExplain: "REBT癒失戀、愛情三角守界線、約會暴力啟動安全計畫",
+                strategies: [
+                    {
+                        concept: "理情行為療法 (Ellis REBT)",
+                        core: "駁斥「失去他我就沒價值」等絕對化非理性信念。",
+                        action: "同理失戀悲傷後，引導學生重建自我價值，走出情感創傷。"
+                    },
+                    {
+                        concept: "健康愛情觀與人際界線 (Sternberg)",
+                        core: "成熟親密關係立基於平等、尊重與獨立空間（控制≠愛）。",
+                        action: "融入情感教育，教導辨識「恐怖情人」控制警訊與好聚好散。"
+                    },
+                    {
+                        concept: "危機介入與安全計畫",
+                        core: "生命與人身安全優先，不讓學生獨自面對暴力威脅。",
+                        action: "遇約會暴力立即依法通報、協助制定安全計畫並轉介專業輔導。"
+                    }
+                ]
+            },
+            {
+                id: "sexuality",
+                title: "性相關議題",
+                icon: "🛡️",
+                gradient: "from-amber-500 to-orange-600",
+                btnActive: "border-amber-500 bg-amber-50 text-amber-900 ring-2 ring-amber-200",
+                badgeClass: "bg-amber-100 text-amber-800",
+                borderTop: "border-t-amber-500",
+                symptom: "性知識不足、不安全性行為、未婚懷孕、性別界線模糊。",
+                mnemonic: "「全性・同意・接納」",
+                mnemonicExplain: "全面性教育給知識、積極同意守界線、無條件接納保受教權",
+                strategies: [
+                    {
+                        concept: "全面性教育 (CSE)",
+                        core: "取代恐嚇與避諱，提供科學、適齡且尊重多元的性知識。",
+                        action: "正確教導避孕措施、性病防護與情感責任，減少無知風險。"
+                    },
+                    {
+                        concept: "積極同意權 (Affirmative Consent)",
+                        core: "「只有明確的 Yes 才是 Yes」，尊重彼此身體自主權。",
+                        action: "釐清性別界線，教導清楚表達意願並尊重他人的拒絕。"
+                    },
+                    {
+                        concept: "無條件正向關懷與受教權 (Rogers / 性平法)",
+                        core: "去標籤、不指責，以接納態度保障懷孕學生權益。",
+                        action: "遇未婚懷孕立即保密協助、保障受教權並連結社政與醫療資源。"
+                    }
+                ]
+            }
+        ];
+
+        let currentTopicId = "parent_child";
+        let isConceptsMasked = false;
+
+        // =========================================================================
+        // 2. 分頁切換
+        // =========================================================================
+        function switchMainTab(tabName) {
+            document.querySelectorAll('.main-panel').forEach(p => p.classList.add('hidden'));
+            const target = document.getElementById(`panel-${tabName}`);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.main-tab-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-sm');
+                btn.classList.add('bg-slate-100', 'text-slate-600', 'hover:bg-slate-200');
+            });
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('bg-slate-100', 'text-slate-600', 'hover:bg-slate-200');
+                activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-sm');
+            }
+        }
+
+        // =========================================================================
+        // 3. 渲染分頁一：四大議題切換器與精簡卡片
+        // =========================================================================
+        function renderTopicSelector() {
+            const container = document.getElementById("topic-selector");
+            container.innerHTML = topicsData.map(t => {
+                const isActive = t.id === currentTopicId;
+                const styleClass = isActive
+                    ? t.btnActive
+                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50";
+                return `
+                    <button
+                        onclick="selectTopic('${t.id}')"
+                        class="p-3.5 rounded-2xl border-2 text-left transition-all shadow-sm flex items-center gap-2.5 ${styleClass}"
+                    >
+                        <span class="text-2xl flex-shrink-0">${t.icon}</span>
+                        <div class="min-w-0">
+                            <div class="font-black text-xs sm:text-sm truncate">${t.title}</div>
+                            <div class="text-[11px] opacity-75 font-bold">${t.mnemonic}</div>
+                        </div>
+                    </button>
+                `;
+            }).join("");
+        }
+
+        function renderActiveTopic() {
+            const topic = topicsData.find(t => t.id === currentTopicId);
+            if (!topic) return;
+
+            // 橫幅
+            const banner = document.getElementById("active-topic-banner");
+            banner.className = `rounded-2xl p-5 text-white shadow-sm bg-gradient-to-r ${topic.gradient}`;
+            banner.innerHTML = `
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="space-y-1">
+                        <div class="inline-flex items-center gap-1.5 text-xs font-bold bg-white/20 px-2.5 py-0.5 rounded-full">
+                            <span>${topic.icon}</span> 議題樣態
+                        </div>
+                        <h2 class="text-xl font-black">${topic.title}</h2>
+                        <p class="text-sm text-white/95 leading-relaxed">${topic.symptom}</p>
+                    </div>
+                    <div class="bg-black/20 backdrop-blur-sm border border-white/20 rounded-xl p-3.5 md:min-w-[260px] flex-shrink-0">
+                        <div class="text-[11px] font-bold text-amber-200 uppercase tracking-wider mb-0.5">⚡ 三字速記口訣</div>
+                        <div class="text-base font-black">${topic.mnemonic}</div>
+                        <div class="text-xs text-white/90 mt-1">${topic.mnemonicExplain}</div>
+                    </div>
+                </div>
+            `;
+
+            // 3 張教育理念應對卡
+            const cardsEl = document.getElementById("strategy-cards");
+            cardsEl.innerHTML = topic.strategies.map((s, idx) => {
+                const maskClass = isConceptsMasked ? "concept-masked" : "";
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200 border-t-4 ${topic.borderTop} p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4">
+                        <div class="space-y-3">
+                            <div class="flex items-start justify-between gap-2">
+                                <div onclick="revealSingleConcept(this)" class="px-1 -mx-1 transition-all ${maskClass}">
+                                    <span class="text-[11px] font-bold text-slate-400 uppercase block">教育理念</span>
+                                    <h3 class="text-base sm:text-lg font-black text-slate-900 leading-snug mt-0.5">${s.concept}</h3>
+                                </div>
+                                <span class="px-2 py-0.5 rounded-lg text-xs font-black flex-shrink-0 ${topic.badgeClass}">0${idx + 1}</span>
+                            </div>
+                            <div class="text-sm text-slate-700 leading-relaxed">
+                                <span class="font-bold text-slate-900">理念核心：</span>${s.core}
+                            </div>
+                        </div>
+                        <div class="pt-3 border-t border-slate-100 bg-slate-50 -mx-5 -mb-5 px-5 py-3.5 rounded-b-2xl text-xs sm:text-sm text-slate-700 leading-relaxed">
+                            <strong class="text-indigo-700">👩‍🏫 教師應對：</strong>${s.action}
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function selectTopic(id) {
+            currentTopicId = id;
+            renderTopicSelector();
+            renderActiveTopic();
+        }
+
+        function toggleMaskConcepts() {
+            isConceptsMasked = !isConceptsMasked;
+            const btn = document.getElementById("btn-mask-concepts");
+            if (isConceptsMasked) {
+                btn.textContent = "👁️ 顯示全部教育理念";
+                btn.classList.replace("bg-slate-800", "bg-indigo-600");
+            } else {
+                btn.textContent = "🙈 遮住教育理念自我測驗";
+                btn.classList.replace("bg-indigo-600", "bg-slate-800");
+            }
+            renderActiveTopic();
+        }
+
+        function revealSingleConcept(el) {
+            if (el.classList.contains("concept-masked")) {
+                el.classList.remove("concept-masked");
+            }
+        }
+
+        // =========================================================================
+        // 4. 渲染分頁二：一頁秒背總表
+        // =========================================================================
+        function renderSummaryTable() {
+            const tbody = document.getElementById("summary-table-body");
+            tbody.innerHTML = topicsData.map(t => {
+                const tags = t.strategies.map(s =>
+                    `<span class="inline-block px-2.5 py-1 rounded-lg text-xs font-bold mr-1.5 mb-1.5 ${t.badgeClass}">${s.concept}</span>`
+                ).join("");
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="p-3.5 font-black text-slate-900 whitespace-nowrap align-top">
+                            <span class="mr-1.5">${t.icon}</span>${t.title}
+                        </td>
+                        <td class="p-3.5 font-black text-indigo-700 whitespace-nowrap align-top">
+                            ${t.mnemonic}
+                        </td>
+                        <td class="p-3.5 align-top">
+                            <div class="flex flex-wrap">${tags}</div>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        // =========================================================================
+        // 5. 分頁三：理念配對快測
+        // =========================================================================
+        const quizData = [
+            {
+                tag: "親子衝突",
+                q: "家長抱怨孩子整天關房門不聽話，老師引導家長改用「陳述事實＋說出擔心＋具體討論約定」取代責罵，這運用了哪個教育溝通理念？",
+                options: ["「我訊息」溝通 (Gordon)", "全面性教育 (CSE)", "理情行為療法 (REBT)", "積極同意權"],
+                correct: 0,
+                explain: "Gordon 的「我訊息 (I-Message)」強調表達自身感受與需求，而非指責對方，最能化解親子防衛與衝突。"
+            },
+            {
+                tag: "親子衝突",
+                q: "針對青少年渴望自主而與父母產生拉鋸，老師建議家長兼顧「高關懷」與「合理規範」的教養方式，對應 Baumrind 的哪一類型？",
+                options: ["威權專制型", "放任溺愛型", "民主威信型", "忽視冷漠型"],
+                correct: 2,
+                explain: "民主威信型教養（高關懷、高合理要求）最能支持青少年健康發展自主性，減少代溝衝突。"
+            },
+            {
+                tag: "同儕關係困擾",
+                q: "班上同學因害怕被孤立，明知不對仍跟著小團體起鬨抽電子煙（負向同儕壓力）。老師透過角色扮演教導學生「溫和而堅定地拒絕」，屬於？",
+                options: ["危機介入安全計畫", "自我肯定訓練 (Assertiveness)", "無條件正向關懷", "生態系統中介"],
+                correct: 1,
+                explain: "自我肯定訓練教導學生不卑不亢表達立場與拒絕技巧，是抵抗盲從與負向同儕壓力的核心方法。"
+            },
+            {
+                tag: "同儕關係困擾",
+                q: "老師發現轉學生遭排擠孤立，於是在課堂採「異質分組合作學習」並指派合適的班級小幫手職務，這最符合 Adler 的哪項理念？",
+                options: ["滿足正向歸屬感與價值感", "駁斥非理性信念", "積極同意權", "全面性教育"],
+                correct: 0,
+                explain: "Adler 強調歸屬感與價值感是青少年的核心需求，透過合作學習創造正向連結可有效改善排擠。"
+            },
+            {
+                tag: "情感與親密關係",
+                q: "學生失戀後崩潰大哭，深信「沒有他，我這輩子就毀了」。老師同理後引導其挑戰這個絕對化的想法，運用了哪一個諮商理念？",
+                options: ["社會學習理論 (Bandura)", "理情行為療法 (Ellis REBT)", "民主威信型教養", "全面性教育 (CSE)"],
+                correct: 1,
+                explain: "Ellis 的理情行為療法 (REBT) 核心在於辨識並駁斥非理性信念（如災難化、絕對化），重建自我價值。"
+            },
+            {
+                tag: "情感與親密關係",
+                q: "學生交往對象要求每天交出手機密碼、限制與異性朋友往來，老師在班級輔導中提醒「控制不等於愛」，這強調情感教育中的哪個核心？",
+                options: ["健康親密關係與人際界線", "我訊息溝通", "異質分組合作學習", "受教權保障"],
+                correct: 0,
+                explain: "教導辨識控制行為（恐怖情人警訊）、建立平等尊重的界線，是情感教育與約會暴力預防的重點。"
+            },
+            {
+                tag: "性相關議題",
+                q: "在性平教育課程中，老師強調「對方沒有說不，不代表答應；只有明確、自由的 Yes 才是 Yes」，這稱為？",
+                options: ["自我肯定訓練", "積極同意權 (Affirmative Consent)", "理情行為療法", "正向同儕楷模"],
+                correct: 1,
+                explain: "「積極同意權」是當代性別界線與身體自主權教育的核心概念。"
+            },
+            {
+                tag: "性相關議題",
+                q: "得知高一女學生未婚懷孕，老師秉持 Rogers「無條件正向關懷」與《性平法》精神，下列何種應對最正確？",
+                options: [
+                    "要求學生立刻休學以免影響班級風氣",
+                    "嚴厲責備學生不知檢點並通知全班家長",
+                    "去標籤接納、嚴格保密、保障其受教權並連結社政與輔導資源",
+                    "假裝沒看到，讓學生自行處理"
+                ],
+                correct: 2,
+                explain: "面對懷孕學生，教師須採去責備化與接納態度，依法保密、保障受教權並協助轉介專業資源。"
+            }
+        ];
+
+        let qIdx = 0;
+        let qScore = 0;
+        let qLocked = false;
+
+        function renderQuiz() {
+            const item = quizData[qIdx];
+            qLocked = false;
+
+            document.getElementById("quiz-num").textContent = qIdx + 1;
+            document.getElementById("quiz-total").textContent = quizData.length;
+            document.getElementById("quiz-score").textContent = qScore;
+            document.getElementById("quiz-tag").textContent = item.tag;
+            document.getElementById("quiz-question").textContent = item.q;
+
+            const optsEl = document.getElementById("quiz-options");
+            optsEl.innerHTML = "";
+            item.options.forEach((opt, i) => {
+                const btn = document.createElement("button");
+                btn.className = "quiz-opt text-left p-3.5 sm:p-4 rounded-xl border-2 border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 transition font-medium text-slate-700 text-sm sm:text-base";
+                btn.textContent = `${String.fromCharCode(65 + i)}. ${opt}`;
+                btn.onclick = () => checkAnswer(i, btn);
+                optsEl.appendChild(btn);
+            });
+
+            document.getElementById("quiz-feedback").classList.add("hidden");
+            document.getElementById("quiz-next-btn").classList.add("hidden");
+        }
+
+        function checkAnswer(selected, btn) {
+            if (qLocked) return;
+            qLocked = true;
+
+            const item = quizData[qIdx];
+            const allBtns = document.querySelectorAll(".quiz-opt");
+            const fb = document.getElementById("quiz-feedback");
+
+            allBtns.forEach((b, i) => {
+                b.disabled = true;
+                if (i === item.correct) {
+                    b.classList.remove("border-slate-200", "hover:border-indigo-400");
+                    b.classList.add("border-emerald-500", "bg-emerald-50", "text-emerald-800", "font-bold");
+                }
+            });
+
+            if (selected === item.correct) {
+                qScore++;
+                document.getElementById("quiz-score").textContent = qScore;
+                fb.className = "rounded-xl p-4 text-sm leading-relaxed bg-emerald-50 border border-emerald-200 text-emerald-800";
+                fb.innerHTML = `<strong>✓ 答對了！</strong> ${item.explain}`;
+            } else {
+                btn.classList.remove("border-slate-200");
+                btn.classList.add("border-rose-500", "bg-rose-50", "text-rose-800");
+                fb.className = "rounded-xl p-4 text-sm leading-relaxed bg-rose-50 border border-rose-200 text-rose-800";
+                fb.innerHTML = `<strong>✕ 再記一次：</strong> ${item.explain}`;
+            }
+
+            fb.classList.remove("hidden");
+            const nextBtn = document.getElementById("quiz-next-btn");
+            nextBtn.textContent = qIdx === quizData.length - 1 ? "查看總成績 →" : "下一題 →";
+            nextBtn.classList.remove("hidden");
+        }
+
+        function nextQuiz() {
+            if (qIdx < quizData.length - 1) {
+                qIdx++;
+                renderQuiz();
+            } else {
+                document.getElementById("quiz-active-area").classList.add("hidden");
+                document.getElementById("quiz-result-area").classList.remove("hidden");
+                const pct = Math.round((qScore / quizData.length) * 100);
+                document.getElementById("quiz-final-score").textContent = `${qScore} / ${quizData.length} (${pct}%)`;
+                document.getElementById("quiz-emoji").textContent = pct === 100 ? "🏆" : pct >= 75 ? "🌟" : "💪";
+                document.getElementById("quiz-result-msg").textContent =
+                    pct === 100
+                        ? "太棒了！這四大議題的 12 個教育理念與應對作法你已經完全掌握！"
+                        : pct >= 75
+                        ? "觀念很穩！回頭掃描一下「一頁秒背總表」的三字口訣就能輕鬆滿分！"
+                        : "建議先到第一頁開啟「遮住教育理念自我測驗」練習一次，記憶會更深刻！";
+            }
+        }
+
+        function restartQuiz() {
+            qIdx = 0;
+            qScore = 0;
+            document.getElementById("quiz-result-area").classList.add("hidden");
+            document.getElementById("quiz-active-area").classList.remove("hidden");
+            renderQuiz();
+        }
+
+        // =========================================================================
+        // 6. 初始化
+        // =========================================================================
+        window.addEventListener("DOMContentLoaded", () => {
+            renderTopicSelector();
+            renderActiveTopic();
+            renderSummaryTable();
+            renderQuiz();
+        });
+    </script>
+</body>
+</html>
