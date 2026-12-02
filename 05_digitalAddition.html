@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>當代數位與網路衍生問題｜教師輔導專業名詞記憶網</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Noto Sans TC 與 Inter 字體 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 隱藏橫向捲軸但保留滾動功能 */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* 名詞遮蔽自測樣式 */
+        .term-masked {
+            background-color: #cbd5e1 !important;
+            color: transparent !important;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+        }
+        .term-masked::after {
+            content: "點擊偷看專業名詞";
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #475569;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased">
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">近年高頻考點</span>
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700">青少年輔導・數位議題</span>
+                    </div>
+                    <h1 class="text-xl sm:text-2xl font-black text-slate-900 mt-1 tracking-tight">
+                        當代數位與網路問題｜教師輔導策略記憶網
+                    </h1>
+                </div>
+                <div class="text-xs bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2 text-slate-600 self-start sm:self-auto">
+                    收錄 <strong class="text-indigo-700">4 大樣態</strong> × <strong class="text-indigo-700">16 個申論專業名詞</strong>
+                </div>
+            </div>
+
+            <!-- 三大功能分頁 -->
+            <nav class="flex gap-2 mt-4 overflow-x-auto no-scrollbar pb-1" aria-label="學習模式">
+                <button onclick="switchMainTab('strategies')" id="tab-strategies" class="main-tab-btn flex-shrink-0 px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-1.5 bg-indigo-600 text-white shadow-sm">
+                    <span>🛡️</span> 樣態與輔導專業名詞
+                </button>
+                <button onclick="switchMainTab('summary')" id="tab-summary" class="main-tab-btn flex-shrink-0 px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200">
+                    <span>📋</span> 16大名詞總表與口訣
+                </button>
+                <button onclick="switchMainTab('quiz')" id="tab-quiz" class="main-tab-btn flex-shrink-0 px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200">
+                    <span>⚡</span> 校園情境實戰快測
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6">
+
+        <!-- =================================================================== -->
+        <!-- 分頁一：樣態與輔導專業名詞（互動切換＋遮蔽自測） -->
+        <!-- =================================================================== -->
+        <section id="panel-strategies" class="main-panel space-y-5">
+            
+            <!-- 四大樣態切換按鈕列 -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="issue-selector">
+                <!-- 由 JS 動態產生 4 顆主題卡片按鈕 -->
+            </div>
+
+            <!-- 當前選中樣態的詳細說明橫幅 -->
+            <div id="active-issue-banner" class="rounded-2xl p-5 text-white shadow-sm transition-all">
+                <!-- 由 JS 動態填入 -->
+            </div>
+
+            <!-- 工具列：遮蔽專業名詞自測開關 -->
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="text-xs sm:text-sm font-bold text-slate-600">
+                    💡 先記住粗體「<span class="text-indigo-600">專業名詞</span>」，申論題就能立刻展開段落！
+                </div>
+                <button id="btn-mask-terms" onclick="toggleMaskTerms()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-white hover:bg-slate-700 transition">
+                    🙈 遮住專業名詞自我測驗
+                </button>
+            </div>
+
+            <!-- 對應的 4 個專業名詞與簡短說明卡片 -->
+            <div id="counseling-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- 由 JS 動態產生 4 張輔導策略卡 -->
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- 分頁二：16大名詞總表與口訣（考前 1 分鐘掃描） -->
+        <!-- =================================================================== -->
+        <section id="panel-summary" class="main-panel hidden space-y-6">
+            
+            <!-- 總覽表格卡片 -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-5 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <span class="text-xs font-bold text-amber-300 uppercase tracking-wider">Exam Cheat Sheet</span>
+                        <h2 class="text-lg font-black mt-0.5">四大網路問題 × 教師輔導專業名詞速記表</h2>
+                    </div>
+                    <span class="text-xs bg-white/15 px-3 py-1 rounded-full font-bold self-start sm:self-auto">建議考前默念口訣</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                                <th class="p-3.5 font-black whitespace-nowrap">問題樣態</th>
+                                <th class="p-3.5 font-black whitespace-nowrap">速記口訣</th>
+                                <th class="p-3.5 font-black">必背專業名詞（教師輔導方法）</th>
+                            </tr>
+                        </thead>
+                        <tbody id="summary-table-body" class="divide-y divide-slate-100">
+                            <!-- 由 JS 動態填入 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 兩大考場加分模組：法定紅線 + 三級輔導 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <!-- 法定紅線提醒 -->
+                <div class="bg-rose-50 rounded-2xl border-2 border-rose-200 p-5 space-y-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl">🚨</span>
+                        <h3 class="text-base font-black text-rose-900">考場絕對不能踩的「法定紅線」</h3>
+                    </div>
+                    <ul class="space-y-2 text-sm text-rose-950 leading-relaxed">
+                        <li class="flex items-start gap-2">
+                            <span class="font-black text-rose-600">•</span>
+                            <span><strong>24 小時法定通報：</strong>知悉「數位性別暴力／兒少性剝削」須於 <strong>24 小時內</strong>完成校安與社政通報，不可私下壓案。</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="font-black text-rose-600">•</span>
+                            <span><strong>嚴禁二次傷害：</strong>處理私密照外流時，絕對不可指責學生「誰叫你要拍」，應採取<strong>去責備化</strong>與<strong>創傷知情照護</strong>。</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="font-black text-rose-600">•</span>
+                            <span><strong>證據保全優先：</strong>遇到網路霸凌或詐騙，務必先指導學生<strong>截圖存證（含網址與時間）</strong>，不要急著刪除對話。</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- 三級輔導萬用模板 -->
+                <div class="bg-indigo-50 rounded-2xl border-2 border-indigo-200 p-5 space-y-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl">🏗️</span>
+                        <h3 class="text-base font-black text-indigo-900">申論題萬用架構：套用「三級輔導」</h3>
+                    </div>
+                    <div class="space-y-2.5 text-sm text-indigo-950">
+                        <div class="bg-white/80 rounded-xl p-3 border border-indigo-100">
+                            <strong class="text-indigo-700">一級・發展性輔導（全班預防）：</strong>融入<strong>媒體素養</strong>、<strong>五不四要</strong>與<strong>旁觀者賦能</strong>課程，建立班級正向數位文化。
+                        </div>
+                        <div class="bg-white/80 rounded-xl p-3 border border-indigo-100">
+                            <strong class="text-indigo-700">二級・介入性輔導（高關懷學生）：</strong>運用<strong>動機式晤談</strong>、<strong>行為契約</strong>、<strong>認知重建 (CBT)</strong> 及<strong>修復式正義</strong>，並結合親師合作。
+                        </div>
+                        <div class="bg-white/80 rounded-xl p-3 border border-indigo-100">
+                            <strong class="text-indigo-700">三級・處遇性輔導（危機轉介）：</strong>啟動<strong>24 小時法定通報</strong>，連結<strong>性影像處理中心／iWIN</strong>、<strong>165 反詐騙</strong>、警政與心理醫療系統。
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- 分頁三：校園情境實戰快測 -->
+        <!-- =================================================================== -->
+        <section id="panel-quiz" class="main-panel hidden">
+            <div class="max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7">
+                <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
+                    <div>
+                        <span class="text-xs font-bold text-indigo-600 uppercase">教檢・教甄情境題模擬</span>
+                        <h2 class="text-lg font-black text-slate-900 mt-0.5">
+                            第 <span id="quiz-num">1</span> / <span id="quiz-total">8</span> 題
+                        </h2>
+                    </div>
+                    <div class="px-3.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 font-bold text-sm">
+                        答對：<span id="quiz-score">0</span> 題
+                    </div>
+                </div>
+
+                <!-- 題目區 -->
+                <div id="quiz-active-area" class="space-y-4">
+                    <span id="quiz-tag" class="inline-block px-2.5 py-1 rounded-md text-xs font-bold bg-slate-100 text-slate-600"></span>
+                    <p id="quiz-question" class="text-base sm:text-lg font-bold text-slate-800 leading-relaxed"></p>
+                    <div id="quiz-options" class="grid grid-cols-1 gap-2.5"></div>
+                    <div id="quiz-feedback" class="hidden rounded-xl p-4 text-sm leading-relaxed"></div>
+                    <div class="flex justify-end pt-2">
+                        <button id="quiz-next-btn" onclick="nextQuiz()" class="hidden px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 transition">
+                            下一題 →
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 結算區 -->
+                <div id="quiz-result-area" class="hidden text-center py-6 space-y-4">
+                    <div id="quiz-emoji" class="text-5xl">🏆</div>
+                    <h3 class="text-2xl font-black text-slate-900">情境實戰測驗完成！</h3>
+                    <p class="text-slate-600 font-medium">
+                        最終得分：<span id="quiz-final-score" class="text-2xl font-black text-indigo-600"></span>
+                    </p>
+                    <p id="quiz-result-msg" class="text-sm text-slate-500 max-w-md mx-auto leading-relaxed"></p>
+                    <button onclick="restartQuiz()" class="px-6 py-3 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 transition shadow-sm">
+                        再測一次
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="text-center py-5 text-xs text-slate-400 border-t border-slate-200 bg-white mt-auto">
+        當代數位與網路問題・教師輔導策略記憶網｜搭配「名詞遮蔽自測」與「情境快測」記憶最有效
+    </footer>
+
+    <script>
+        // =========================================================================
+        // 1. 核心資料庫：四大數位問題 × 16 個教師輔導專業名詞
+        // =========================================================================
+        const digitalIssuesData = [
+            {
+                id: "addiction",
+                shortTitle: "網路成癮與手機依賴",
+                icon: "📱",
+                gradient: "from-indigo-600 to-blue-600",
+                btnActive: "border-indigo-600 bg-indigo-50 text-indigo-900 ring-2 ring-indigo-200",
+                badgeClass: "bg-indigo-100 text-indigo-700",
+                accentBorder: "border-l-indigo-500",
+                symptom: "沉迷短影音、手遊、社群媒體，導致作息日夜顛倒、睡眠剝奪與注意力碎片化。",
+                mnemonic: "「動、契、現、替」→ 先動機晤談不硬搶，訂行為契約、現實治療找替代！",
+                methods: [
+                    {
+                        term: "動機式晤談",
+                        en: "Motivational Interviewing, MI",
+                        desc: "避免直接沒收手機引發強烈反抗，以同理與開放提問協助學生覺察沉迷的利弊，激發「想改變」的內在動機。",
+                        action: "實務關鍵：先談「手機帶給你的好處與困擾」，降低防衛心。"
+                    },
+                    {
+                        term: "行為契約與自我監控",
+                        en: "Behavioral Contracting & Self-Monitoring",
+                        desc: "與學生及家長共同訂定「螢幕時間使用公約」，引導學生記錄每日使用數據並採漸進式減量（如關閉推播、番茄鐘）。",
+                        action: "實務關鍵：強調「共同約定」與「可達成的小目標」，而非單方禁止。"
+                    },
+                    {
+                        term: "現實治療法（WDEP 模式）",
+                        en: "Reality Therapy",
+                        desc: "引導學生檢視內心需求 (W)、目前行為 (D)、評估沉迷是否真的滿足需求 (E)，並訂定具體可行的改善計畫 (P)。",
+                        action: "實務關鍵：不責怪過去，聚焦於「現在能做什麼更好的選擇」。"
+                    },
+                    {
+                        term: "替代性增強與現實歸屬感",
+                        en: "Alternative Reinforcement",
+                        desc: "發掘學生在現實生活（社團、運動、班級小幫手）的成就感與人際連結，取代網路帶來的廉價多巴胺回饋。",
+                        action: "實務關鍵：先給「替代樂趣」，再減「網路時間」，才不會復發。"
+                    }
+                ]
+            },
+            {
+                id: "cyberbullying",
+                shortTitle: "網路霸凌",
+                icon: "💬",
+                gradient: "from-violet-600 to-purple-600",
+                btnActive: "border-violet-600 bg-violet-50 text-violet-900 ring-2 ring-violet-200",
+                badgeClass: "bg-violet-100 text-violet-700",
+                accentBorder: "border-l-violet-500",
+                symptom: "具匿名性、24 小時不間斷、擴散速度快且難以抹除等特性，傷害往往比傳統霸凌更深。",
+                mnemonic: "「存、報、修、旁」→ 三不存證先通報，修復正義配旁觀者賦能！",
+                methods: [
+                    {
+                        term: "「三不原則」與證據保全",
+                        en: "Evidence Preservation",
+                        desc: "指導受害學生「不回應、不轉傳、不刪除」，立即截圖保存完整對話、發文帳號、時間與網址作為後續舉證依據。",
+                        action: "實務關鍵：不要在線上與對方對罵，以免刺激擴散或模糊焦點。"
+                    },
+                    {
+                        term: "法定校安通報與防制程序",
+                        en: "Mandatory Reporting & Anti-Bullying Protocol",
+                        desc: "依《校園霸凌防制準則》，知悉疑似事件立即啟動校安通報與調查小組機制，嚴禁教師私下草率要求雙方握手和解。",
+                        action: "實務關鍵：通報不等於定罪，而是啟動保護與客觀調查的必要程序。"
+                    },
+                    {
+                        term: "修復式正義",
+                        en: "Restorative Justice",
+                        desc: "在確保受害者安全與意願的前提下，引導行為人理解「匿名留言對真實生命的傷害」、承擔修復責任並協助被害人復原。",
+                        action: "實務關鍵：核心在於「修復關係與責任承擔」，而非僅止於懲罰記過。"
+                    },
+                    {
+                        term: "旁觀者賦能",
+                        en: "Upstander Empowerment",
+                        desc: "透過班級輔導打破網路群眾效應，將「沉默旁觀者」轉化為「正義挺身者」，做到不按讚、不轉傳、主動通報與陪伴。",
+                        action: "實務關鍵：網路霸凌常因旁觀者起鬨而擴大，賦能全班最能止血。"
+                    }
+                ]
+            },
+            {
+                id: "digital_gbv",
+                shortTitle: "數位性別暴力",
+                icon: "🚨",
+                gradient: "from-rose-600 to-pink-600",
+                btnActive: "border-rose-600 bg-rose-50 text-rose-900 ring-2 ring-rose-200",
+                badgeClass: "bg-rose-100 text-rose-700",
+                accentBorder: "border-l-rose-500",
+                symptom: "遭誘騙拍攝私密影像、影像外流威脅（性勒索）、Deepfake 合成影像傷害。",
+                mnemonic: "「24、五四、去責、下架」→ 24小時通報、五不四要、去責備化、跨系統下架！",
+                methods: [
+                    {
+                        term: "24 小時法定責任通報",
+                        en: "Mandatory 24-Hour Reporting",
+                        desc: "依《性別平等教育法》與《兒少性剝削防制條例》，教師知悉後須於 24 小時內完成校安通報及社政／警政通報。",
+                        action: "實務關鍵：法定保密原則！除權責單位外，嚴禁在辦公室或班級談論案情。"
+                    },
+                    {
+                        term: "「五不四要」防護原則",
+                        en: "5 Don'ts & 4 Dos Prevention",
+                        desc: "預防教育核心：不違反意願、不聽從自拍、不倉促傳訊、不轉寄私照、不取笑被害；要告訴師長、要截圖存證、要記得報警、要檢舉對方。",
+                        action: "實務關鍵：若遭性勒索，務必教導「絕對不要配合繼續拍更多照片或付錢」。"
+                    },
+                    {
+                        term: "去責備化與創傷知情照護",
+                        en: "De-blaming & Trauma-Informed Care",
+                        desc: "嚴禁檢討被害人（如責問「你為什麼要拍？」），以穩定、接納的態度同理學生的恐懼與羞恥感，避免造成二次創傷。",
+                        action: "實務關鍵：告訴學生「錯的是散播與威脅的人，不是你，我們一起處理」。"
+                    },
+                    {
+                        term: "跨系統轉介與性影像下架",
+                        en: "Cross-System Referral (iWIN / 性影像處理中心)",
+                        desc: "立即協助通報衛福部「性影像處理中心」或 iWIN 網路內容防護機構申請影像移除下架，並串聯警政、社工與三級心理師。",
+                        action: "實務關鍵：黃金時間申請下架，能大幅降低被害學生的恐慌與長期創傷。"
+                    }
+                ]
+            },
+            {
+                id: "anxiety_scam",
+                shortTitle: "社群焦慮與網路詐騙",
+                icon: "🎭",
+                gradient: "from-amber-500 to-orange-600",
+                btnActive: "border-amber-500 bg-amber-50 text-amber-900 ring-2 ring-amber-200",
+                badgeClass: "bg-amber-100 text-amber-800",
+                accentBorder: "border-l-amber-500",
+                symptom: "錯失恐懼症（FOMO）、向上社會比較引發的自卑、網路交友詐騙或遊戲點數詐騙。",
+                mnemonic: "「認、媒、正、165」→ 認知重建破比較、媒體素養防詐騙、正念排毒＋165！",
+                methods: [
+                    {
+                        term: "認知重建（認知行為治療）",
+                        en: "Cognitive Restructuring / CBT",
+                        desc: "協助學生覺察並挑戰「別人光鮮亮麗＝我不如人」的非理性信念，看穿社群濾鏡與人設包裝，緩解向上社會比較的自卑感。",
+                        action: "實務關鍵：引導比較「螢幕裡的精選集」與「真實生活的幕後花絮」。"
+                    },
+                    {
+                        term: "媒體素養與數位韌性",
+                        en: "Media Literacy & Digital Resilience",
+                        desc: "教導識別演算法推播機制、假帳號與常見詐騙話術（如購買遊戲點數、索取簡訊驗證碼、假網拍），培養資訊查核能力。",
+                        action: "實務關鍵：用真實青少年詐騙案例進行情境演練，提升防詐免疫力。"
+                    },
+                    {
+                        term: "正念減壓與數位排毒",
+                        en: "Mindfulness & Digital Detox",
+                        desc: "透過呼吸覺察緩解錯失恐懼症（FOMO）帶來的不安，鼓勵規劃「無手機時段」或取消追蹤引發焦慮的帳號，找回心理平靜。",
+                        action: "實務關鍵：練習把「FOMO（怕錯過）」轉化為「JOMO（享受錯過的自在）」。"
+                    },
+                    {
+                        term: "165 反詐騙連結與親師合作",
+                        en: "165 Anti-Fraud & Parent-Teacher Collaboration",
+                        desc: "遇詐騙時立即協助保存對話與匯款紀錄並撥打 165 反詐騙專線報案，同時聯繫家長共同建立安全的網路交友與金錢使用界線。",
+                        action: "實務關鍵：受騙學生常因怕被罵而隱瞞，老師需先安撫再協助報案止損。"
+                    }
+                ]
+            }
+        ];
+
+        let currentIssueId = "addiction";
+        let isTermsMasked = false;
+
+        // =========================================================================
+        // 2. 主分頁切換
+        // =========================================================================
+        function switchMainTab(tabName) {
+            document.querySelectorAll('.main-panel').forEach(p => p.classList.add('hidden'));
+            const target = document.getElementById(`panel-${tabName}`);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.main-tab-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-sm');
+                btn.classList.add('bg-slate-100', 'text-slate-600', 'hover:bg-slate-200');
+            });
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('bg-slate-100', 'text-slate-600', 'hover:bg-slate-200');
+                activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-sm');
+            }
+        }
+
+        // =========================================================================
+        // 3. 渲染分頁一：四大樣態切換器與輔導卡片
+        // =========================================================================
+        function renderIssueSelector() {
+            const container = document.getElementById("issue-selector");
+            container.innerHTML = digitalIssuesData.map(issue => {
+                const isActive = issue.id === currentIssueId;
+                const styleClass = isActive
+                    ? issue.btnActive
+                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50";
+                return `
+                    <button
+                        onclick="selectIssue('${issue.id}')"
+                        class="p-3.5 rounded-2xl border-2 text-left transition-all shadow-sm flex items-center gap-2.5 ${styleClass}"
+                    >
+                        <span class="text-2xl flex-shrink-0">${issue.icon}</span>
+                        <div class="min-w-0">
+                            <div class="font-black text-xs sm:text-sm truncate">${issue.shortTitle}</div>
+                            <div class="text-[11px] opacity-75 font-medium">4 大專業名詞</div>
+                        </div>
+                    </button>
+                `;
+            }).join("");
+        }
+
+        function renderActiveIssueContent() {
+            const issue = digitalIssuesData.find(i => i.id === currentIssueId);
+            if (!issue) return;
+
+            // 渲染頂部樣態橫幅
+            const banner = document.getElementById("active-issue-banner");
+            banner.className = `rounded-2xl p-5 text-white shadow-sm bg-gradient-to-r ${issue.gradient}`;
+            banner.innerHTML = `
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="space-y-1.5">
+                        <div class="inline-flex items-center gap-1.5 text-xs font-bold bg-white/20 px-2.5 py-0.5 rounded-full">
+                            <span>${issue.icon}</span> 問題樣態特徵
+                        </div>
+                        <h2 class="text-xl font-black">${issue.shortTitle}</h2>
+                        <p class="text-sm text-white/95 leading-relaxed">${issue.symptom}</p>
+                    </div>
+                    <div class="bg-black/20 backdrop-blur-sm border border-white/20 rounded-xl p-3.5 md:min-w-[270px] flex-shrink-0">
+                        <div class="text-[11px] font-bold text-amber-200 uppercase tracking-wider mb-1">💡 考場速記口訣</div>
+                        <div class="text-xs sm:text-sm font-bold leading-relaxed">${issue.mnemonic}</div>
+                    </div>
+                </div>
+            `;
+
+            // 渲染 4 張輔導策略卡
+            const cardsContainer = document.getElementById("counseling-cards");
+            cardsContainer.innerHTML = issue.methods.map((m, idx) => {
+                const maskClass = isTermsMasked ? "term-masked" : "";
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200 border-l-4 ${issue.accentBorder} p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-3">
+                        <div class="space-y-2.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div onclick="revealSingleTerm(this)" class="transition-all px-1 -mx-1 ${maskClass}">
+                                    <h3 class="text-lg font-black text-slate-900 leading-snug">${m.term}</h3>
+                                    <div class="text-xs font-bold text-slate-400 mt-0.5">${m.en}</div>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-lg text-xs font-black flex-shrink-0 ${issue.badgeClass}">0${idx + 1}</span>
+                            </div>
+                            <p class="text-sm text-slate-700 leading-relaxed">${m.desc}</p>
+                        </div>
+                        <div class="pt-3 border-t border-slate-100 text-xs font-semibold text-slate-500 bg-slate-50 -mx-5 -mb-5 px-5 py-3 rounded-b-2xl">
+                            👉 ${m.action}
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function selectIssue(id) {
+            currentIssueId = id;
+            renderIssueSelector();
+            renderActiveIssueContent();
+        }
+
+        function toggleMaskTerms() {
+            isTermsMasked = !isTermsMasked;
+            const btn = document.getElementById("btn-mask-terms");
+            if (isTermsMasked) {
+                btn.textContent = "👁️ 顯示全部專業名詞";
+                btn.classList.replace("bg-slate-800", "bg-indigo-600");
+            } else {
+                btn.textContent = "🙈 遮住專業名詞自我測驗";
+                btn.classList.replace("bg-indigo-600", "bg-slate-800");
+            }
+            renderActiveIssueContent();
+        }
+
+        function revealSingleTerm(el) {
+            if (el.classList.contains("term-masked")) {
+                el.classList.remove("term-masked");
+            }
+        }
+
+        // =========================================================================
+        // 4. 渲染分頁二：16大名詞總表
+        // =========================================================================
+        function renderSummaryTable() {
+            const tbody = document.getElementById("summary-table-body");
+            tbody.innerHTML = digitalIssuesData.map(issue => {
+                const termsHtml = issue.methods.map(m =>
+                    `<span class="inline-block px-2.5 py-1 rounded-lg text-xs font-bold mr-1.5 mb-1.5 ${issue.badgeClass}">${m.term}</span>`
+                ).join("");
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="p-3.5 font-black text-slate-900 whitespace-nowrap align-top">
+                            <span class="mr-1.5">${issue.icon}</span>${issue.shortTitle}
+                        </td>
+                        <td class="p-3.5 text-xs font-bold text-slate-600 align-top max-w-[220px]">
+                            ${issue.mnemonic}
+                        </td>
+                        <td class="p-3.5 align-top">
+                            <div class="flex flex-wrap">${termsHtml}</div>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        // =========================================================================
+        // 5. 分頁三：校園情境實戰快測
+        // =========================================================================
+        const quizData = [
+            {
+                tag: "網路成癮・輔導策略",
+                q: "小杰每天熬夜滑短影音導致上課打瞌睡，導師想協助他改善，若採用「動機式晤談 (MI)」，第一步最適合怎麼做？",
+                options: [
+                    "立刻沒收手機並要求家長切斷家中 Wi-Fi",
+                    "同理並詢問他滑短影音帶來的樂趣與困擾，協助其覺察改變的動機",
+                    "在全班面前公開他的螢幕使用時間給予警惕",
+                    "直接記小過處分以達到行為削弱的效果"
+                ],
+                correct: 1,
+                explain: "動機式晤談 (MI) 強調避免對立與硬搶，先同理並引導學生自我覺察行為利弊，激發內在改變動機。"
+            },
+            {
+                tag: "網路霸凌・第一時間處置",
+                q: "班上女學生哭著表示自己在匿名社群遭同學惡意造謠與人身攻擊，老師第一時間應指導她採取哪一項「證據保全」原則？",
+                options: [
+                    "立刻在底下留言反擊並要求對方道歉",
+                    "馬上刪除帳號並把所有貼文與對話清空眼不見為淨",
+                    "「三不原則（不回應、不轉傳、不刪除）」並立即截圖保存網址、帳號與時間",
+                    "把貼文轉傳給全班同學，請大家幫忙投票評理"
+                ],
+                correct: 2,
+                explain: "面對網路霸凌應落實「不回應、不轉傳、不刪除」並完整截圖存證，同時啟動校安通報程序。"
+            },
+            {
+                tag: "數位性別暴力・法定紅線",
+                q: "導師意外得知班上學生遭網友誘騙拍攝私密照並被威脅外流（性勒索），依相關法規，老師最關鍵的法定責任與處置為何？",
+                options: [
+                    "考量學生名譽，先私下聯絡對方網友談判刪照，不要通報學校",
+                    "於知悉後 24 小時內完成法定通報，並協助聯繫「性影像處理中心／iWIN」下架影像",
+                    "先責備學生缺乏警覺心，並請全班討論此案例作為警惕",
+                    "等對方真的把照片外流之後再報警處理"
+                ],
+                correct: 1,
+                explain: "數位性別暴力屬兒少性剝削與性平範疇，必須於 24 小時內法定通報、嚴格保密、去責備化，並儘速申請性影像下架。"
+            },
+            {
+                tag: "數位性別暴力・創傷知情",
+                q: "輔導遭 Deepfake 合成私密影像受害的青少年時，老師說「這不是你的錯，錯的是合成與散布的人，我們會陪你一起處理」，這最符合下列哪個專業概念？",
+                options: [
+                    "去責備化與創傷知情照護 (De-blaming & Trauma-Informed Care)",
+                    "系統減敏感法 (Systematic Desensitization)",
+                    "行為契約 (Behavioral Contracting)",
+                    "旁觀者效應 (Bystander Effect)"
+                ],
+                correct: 0,
+                explain: "避免檢討被害人、消除其羞恥與自責感，是「去責備化」與「創傷知情照護」的核心精神。"
+            },
+            {
+                tag: "社群焦慮・認知重建",
+                q: "小美每天滑 IG 看到網紅出國與修圖美照，覺得自己又醜又失敗而產生嚴重自卑（向上社會比較）。老師引導她辨識「社群濾鏡並非真實全貌」，此做法屬於？",
+                options: [
+                    "修復式正義 (Restorative Justice)",
+                    "認知重建 (Cognitive Restructuring / CBT)",
+                    "24 小時法定通報",
+                    "替代性增強"
+                ],
+                correct: 1,
+                explain: "挑戰「網路精選集＝真實人生」的非理性信念，調整負向自我評價，屬於認知行為治療中的「認知重建」。"
+            },
+            {
+                tag: "網路霸凌・班級經營",
+                q: "為避免網路霸凌在班級群組中因群眾起鬨而擴大，老師設計活動讓原本沉默觀望的同學學會「不按讚、不轉傳、主動通報並陪伴受害者」，這稱為？",
+                options: [
+                    "數位排毒 (Digital Detox)",
+                    "旁觀者賦能 (Upstander Empowerment)",
+                    "現實治療法 (Reality Therapy)",
+                    "五不四要原則"
+                ],
+                correct: 1,
+                explain: "將沉默旁觀者轉化為願意制止或協助通報的正義挺身者，即為「旁觀者賦能」。"
+            },
+            {
+                tag: "網路成癮・行為輔導",
+                q: "導師與家長、學生三方坐下來共同簽署《手機使用公約》，約定每天寫完功課可使用 1 小時並由學生自行記錄時數，這結合了哪一項輔導策略？",
+                options: [
+                    "行為契約與自我監控 (Behavioral Contracting & Self-Monitoring)",
+                    "創傷知情照護",
+                    "165 反詐騙資源連結",
+                    "修復式正義"
+                ],
+                correct: 0,
+                explain: "共同訂定明確規則與獎懲約定為「行為契約」，由學生自行記錄使用時間則為「自我監控」。"
+            },
+            {
+                tag: "社群焦慮與詐騙・實務資源",
+                q: "學生在手遊認識網友，對方以「免費代儲值」為由索取超商遊戲點數與手機簡訊驗證碼。老師在班級宣導防範此類陷阱，並告知遇詐時的求助管道，對應哪兩項專業策略？",
+                options: [
+                    "修復式正義＋三不原則",
+                    "媒體素養與數位韌性＋165 反詐騙資源連結",
+                    "動機式晤談＋現實治療法",
+                    "五不四要＋性影像處理中心"
+                ],
+                correct: 1,
+                explain: "辨識詐騙話術屬於「媒體素養與數位韌性」，遇詐時保留紀錄並撥打專線則是「165 反詐騙資源連結」。"
+            }
+        ];
+
+        let qIdx = 0;
+        let qScore = 0;
+        let qLocked = false;
+
+        function renderQuiz() {
+            const item = quizData[qIdx];
+            qLocked = false;
+
+            document.getElementById("quiz-num").textContent = qIdx + 1;
+            document.getElementById("quiz-total").textContent = quizData.length;
+            document.getElementById("quiz-score").textContent = qScore;
+            document.getElementById("quiz-tag").textContent = item.tag;
+            document.getElementById("quiz-question").textContent = item.q;
+
+            const optsEl = document.getElementById("quiz-options");
+            optsEl.innerHTML = "";
+            item.options.forEach((opt, i) => {
+                const btn = document.createElement("button");
+                btn.className = "quiz-opt text-left p-3.5 sm:p-4 rounded-xl border-2 border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 transition font-medium text-slate-700 text-sm sm:text-base";
+                btn.textContent = `${String.fromCharCode(65 + i)}. ${opt}`;
+                btn.onclick = () => checkAnswer(i, btn);
+                optsEl.appendChild(btn);
+            });
+
+            document.getElementById("quiz-feedback").classList.add("hidden");
+            document.getElementById("quiz-next-btn").classList.add("hidden");
+        }
+
+        function checkAnswer(selected, btn) {
+            if (qLocked) return;
+            qLocked = true;
+
+            const item = quizData[qIdx];
+            const allBtns = document.querySelectorAll(".quiz-opt");
+            const fb = document.getElementById("quiz-feedback");
+
+            allBtns.forEach((b, i) => {
+                b.disabled = true;
+                if (i === item.correct) {
+                    b.classList.remove("border-slate-200", "hover:border-indigo-400");
+                    b.classList.add("border-emerald-500", "bg-emerald-50", "text-emerald-800", "font-bold");
+                }
+            });
+
+            if (selected === item.correct) {
+                qScore++;
+                document.getElementById("quiz-score").textContent = qScore;
+                fb.className = "rounded-xl p-4 text-sm leading-relaxed bg-emerald-50 border border-emerald-200 text-emerald-800";
+                fb.innerHTML = `<strong>✓ 答對了！</strong> ${item.explain}`;
+            } else {
+                btn.classList.remove("border-slate-200");
+                btn.classList.add("border-rose-500", "bg-rose-50", "text-rose-800");
+                fb.className = "rounded-xl p-4 text-sm leading-relaxed bg-rose-50 border border-rose-200 text-rose-800";
+                fb.innerHTML = `<strong>✕ 再記一次：</strong> ${item.explain}`;
+            }
+
+            fb.classList.remove("hidden");
+            const nextBtn = document.getElementById("quiz-next-btn");
+            nextBtn.textContent = qIdx === quizData.length - 1 ? "查看總成績 →" : "下一題 →";
+            nextBtn.classList.remove("hidden");
+        }
+
+        function nextQuiz() {
+            if (qIdx < quizData.length - 1) {
+                qIdx++;
+                renderQuiz();
+            } else {
+                document.getElementById("quiz-active-area").classList.add("hidden");
+                document.getElementById("quiz-result-area").classList.remove("hidden");
+                const pct = Math.round((qScore / quizData.length) * 100);
+                document.getElementById("quiz-final-score").textContent = `${qScore} / ${quizData.length} (${pct}%)`;
+                document.getElementById("quiz-emoji").textContent = pct === 100 ? "🏆" : pct >= 75 ? "🌟" : "💪";
+                document.getElementById("quiz-result-msg").textContent =
+                    pct === 100
+                        ? "太厲害了！四大數位問題的輔導專業名詞與法定紅線你已經完全掌握！"
+                        : pct >= 75
+                        ? "觀念很穩囉！回去看一下「16大名詞總表」就能把小細節補齊拿滿分！"
+                        : "建議先到第一頁開啟「遮住專業名詞自我測驗」練習一輪，再回來挑戰！";
+            }
+        }
+
+        function restartQuiz() {
+            qIdx = 0;
+            qScore = 0;
+            document.getElementById("quiz-result-area").classList.add("hidden");
+            document.getElementById("quiz-active-area").classList.remove("hidden");
+            renderQuiz();
+        }
+
+        // =========================================================================
+        // 6. 初始化
+        // =========================================================================
+        window.addEventListener("DOMContentLoaded", () => {
+            renderIssueSelector();
+            renderActiveIssueContent();
+            renderSummaryTable();
+            renderQuiz();
+        });
+    </script>
+</body>
+</html>
