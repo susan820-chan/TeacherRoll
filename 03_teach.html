@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>教育理論與探究教學策略 - 記憶複習助手</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts (Noto Sans TC & Inter) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        /* 3D 翻轉卡片動畫效果 */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+        /* 自訂滾動條 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-800 selection:bg-indigo-100 selection:text-indigo-800">
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-xl shadow-md shadow-indigo-200">
+                    學
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">探究教學與學習策略・記憶助手</h1>
+                    <p class="text-xs text-slate-500">雙端架構整合 × 主動回憶 × 自我檢測</p>
+                </div>
+            </div>
+            
+            <!-- 學習進度條 -->
+            <div class="flex items-center gap-3 bg-slate-100 px-3.5 py-2 rounded-xl border border-slate-200/60">
+                <span class="text-xs font-semibold text-slate-600">記憶精熟度</span>
+                <div class="w-24 sm:w-32 h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                    <div id="mastery-bar" class="h-full bg-emerald-500 transition-all duration-500 rounded-full" style="width: 0%"></div>
+                </div>
+                <span id="mastery-text" class="text-xs font-bold text-emerald-600">0%</span>
+            </div>
+        </div>
+
+        <!-- 模式切換分頁 -->
+        <nav class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-2 overflow-x-auto pb-0">
+            <button onclick="switchTab('overview')" id="tab-overview" class="tab-btn active px-4 py-3 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap transition-colors">
+                1. 結構心智與遮罩背誦
+            </button>
+            <button onclick="switchTab('flashcards')" id="tab-flashcards" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition-colors">
+                2. 翻轉記憶卡 (Active Recall)
+            </button>
+            <button onclick="switchTab('fillblank')" id="tab-fillblank" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition-colors">
+                3. 關鍵詞填空挑戰
+            </button>
+            <button onclick="switchTab('quiz')" id="tab-quiz" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition-colors">
+                4. 理論配對與模擬測驗
+            </button>
+        </nav>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ==================== 分頁 1：結構心智與遮罩背誦 ==================== -->
+        <section id="view-overview" class="space-y-6">
+            <!-- 控制面板 -->
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-base font-bold text-slate-800">核心架構總覽 & 遮罩背誦模式</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">點擊「開啟關鍵詞遮罩」隱藏重點，點擊個別黑框即可偷看或確認記憶！</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="toggle-mask-btn" onclick="toggleAllMasks()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 active:scale-95 transition-all shadow-sm flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path></svg>
+                        <span>開啟關鍵詞遮罩</span>
+                    </button>
+                    <button onclick="markSectionMastered('overview')" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors">
+                        ✓ 標記已熟讀
+                    </button>
+                </div>
+            </div>
+
+            <!-- 記憶口訣提示卡 -->
+            <div class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/80 rounded-2xl p-4 sm:p-5 flex items-start gap-3.5">
+                <div class="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center font-bold shrink-0 mt-0.5">訣</div>
+                <div>
+                    <h3 class="text-sm font-bold text-amber-900">白話記憶口訣：『師給鷹架多元評，生喚舊知寫反思』</h3>
+                    <p class="text-xs sm:text-sm text-amber-800/90 mt-1 leading-relaxed">
+                        <strong>老師怎麼教：</strong>剛開始給「<span class="underline decoration-amber-400 decoration-2">鷹架</span>」提示，熟練後慢慢放手；用「<span class="underline decoration-amber-400 decoration-2">多元評量</span>」看過程，不只看考試分數。<br>
+                        <strong>學生怎麼學：</strong>探究前先「<span class="underline decoration-amber-400 decoration-2">喚回舊知識</span>」減輕大腦負擔；過程中「<span class="underline decoration-amber-400 decoration-2">寫反思</span>」檢查自己哪裡卡住。
+                    </p>
+                </div>
+            </div>
+
+            <!-- 雙欄結構卡片 -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                
+                <!-- 一、教師教學端 -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                    <div class="bg-blue-600 px-5 py-4 text-white">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase tracking-wider bg-blue-500/80 px-2.5 py-1 rounded-md">面向一：教師端</span>
+                            <span class="text-xs text-blue-100">給鷹架 ＋ 多元評量</span>
+                        </div>
+                        <h3 class="text-lg font-bold mt-2">一、教師教學端：提供鷹架引導與多元評量</h3>
+                    </div>
+                    <div class="p-5 space-y-5 flex-grow">
+                        <!-- 重點 1.1 -->
+                        <div class="p-4 rounded-xl bg-blue-50/60 border border-blue-100 space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h4 class="font-bold text-blue-950 text-base">1. 先給鷹架提示，熟練後慢慢放手</h4>
+                                <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
+                                    理論：<span class="cloze-word cursor-pointer px-1 rounded transition-all" onclick="revealWord(this)">鷹架理論</span>
+                                </span>
+                            </div>
+                            <p class="text-sm text-slate-700 leading-relaxed">
+                                剛開始由老師提供<span class="cloze-word cursor-pointer px-1 rounded transition-all font-semibold text-blue-900" onclick="revealWord(this)">引導式學習單</span>（幫忙列出變因、給問題提示）；等學生熟悉流程後，逐步減少幫忙（<span class="cloze-word cursor-pointer px-1 rounded transition-all font-semibold text-blue-900" onclick="revealWord(this)">漸進退場 Fading</span>），把<span class="cloze-word cursor-pointer px-1 rounded transition-all font-semibold text-blue-900" onclick="revealWord(this)">學習主控權</span>還給學生，讓他們獨立探索。
+                            </p>
+                        </div>
+
+                        <!-- 重點 1.2 -->
+                        <div class="p-4 rounded-xl bg-blue-50/60 border border-blue-100 space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h4 class="font-bold text-blue-950 text-base">2. 訂定清楚的評分標準，看重學習過程</h4>
+                                <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
+                                    工具：<span class="cloze-word cursor-pointer px-1 rounded transition-all" onclick="revealWord(this)">評分規準 Rubrics</span>
+                                </span>
+                            </div>
+                            <p class="text-sm text-slate-700 leading-relaxed">
+                                事先訂好涵蓋「<span class="cloze-word cursor-pointer px-1 rounded transition-all font-semibold text-blue-900" onclick="revealWord(this)">提問好不好、實驗怎麼設計、會不會用證據推論、能不能自我反思</span>」的評分表，在過程中隨時給回饋（<span class="cloze-word cursor-pointer px-1 rounded transition-all font-semibold text-blue-900" onclick="revealWord(this)">形成性評量</span>），減輕只靠一次紙筆考試的壓力。
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 二、學生學習端 -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                    <div class="bg-teal-600 px-5 py-4 text-white">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase tracking-wider bg-teal-500/80 px-2.5 py-1 rounded-md">面向二：學生端</span>
+                            <span class="text-xs text-teal-100">喚回舊知識 ＋ 培養後設認知</span>
+                        </div>
+                        <h3 class="text-lg font-bold mt-2">二、學生學習端：喚回先備知識與培養後設認知</h3>
+                    </div>
+                    <div class="p-5 space-y-5 flex-grow">
+                        <!-- 重點 2.1 -->
+                        <div class="p-4 rounded-xl bg-teal-50/60 border border-teal-100 space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h4 class="font-bold text-teal-950 text-base">1. 探究前先整理舊知識，減輕大腦負擔</h4>
+                                <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-teal-100 text-teal-800 border border-teal-200">
+                                    理論：<span class="cloze-word cursor-pointer px-1 rounded transition-all" onclick="revealWord(this)">訊息處理理論</span>
+                                </span>
+                            </div>
+                            <p class="text-sm text-slate-700 leading-relaxed">
+                                開始探究前，先畫<span class="cloze-word cursor-pointer px-1 rounded transition-all font-semibold text-teal-900" onclick="revealWord(this)">心智圖（概念構圖）或做小測驗</span>喚醒舊經驗，降低學習新知識的難度（<span class="cloze-word cursor-pointer px-1 rounded transition-all font-semibold text-teal-900" onclick="revealWord(this)">內在認知負荷</span>），讓有限的<span class="cloze-word cursor-pointer px-1 rounded transition-all font-semibold text-teal-900" onclick="revealWord(this)">大腦短期記憶（工作記憶）</span>能專心思考實驗假設。
+                            </p>
+                        </div>
+
+                        <!-- 重點 2.2 -->
+                        <div class="p-4 rounded-xl bg-teal-50/60 border border-teal-100 space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h4 class="font-bold text-teal-950 text-base">2. 寫反思日誌，學會監控自己的思考</h4>
+                                <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-teal-100 text-teal-800 border border-teal-200">
+                                    理論：<span class="cloze-word cursor-pointer px-1 rounded transition-all" onclick="revealWord(this)">自我調整學習 (SRL)</span>
+                                </span>
+                            </div>
+                            <p class="text-sm text-slate-700 leading-relaxed">
+                                讓學生在過程中寫「<span class="cloze-word cursor-pointer px-1 rounded transition-all font-semibold text-teal-900" onclick="revealWord(this)">反思日誌</span>」（例如：今天遇到什麼困難？我用了什麼方法解決？），訓練學生自己檢查思考盲點（後設認知），培養不怕失敗的<span class="cloze-word cursor-pointer px-1 rounded transition-all font-semibold text-teal-900" onclick="revealWord(this)">成長型心態</span>。
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ==================== 分頁 2：翻轉記憶卡 ==================== -->
+        <section id="view-flashcards" class="hidden space-y-6">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold text-slate-800">主動回憶翻轉卡 (Flashcards)</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">先在腦中回想答案，再點擊卡片翻面核對，並標記熟悉程度。</p>
+                </div>
+                <div class="text-sm font-bold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-xl self-start sm:self-auto">
+                    卡片進度：<span id="card-counter">1 / 6</span>
+                </div>
+            </div>
+
+            <!-- 卡片容器 -->
+            <div class="max-w-2xl mx-auto">
+                <div class="perspective-1000 w-full h-80 sm:h-72 cursor-pointer" onclick="flipCard()">
+                    <div id="flashcard-inner" class="relative w-full h-full transform-style-3d shadow-lg rounded-3xl">
+                        
+                        <!-- 卡片正面 -->
+                        <div class="absolute inset-0 backface-hidden bg-white border-2 border-indigo-100 rounded-3xl p-6 sm:p-8 flex flex-col justify-between">
+                            <div class="flex items-center justify-between">
+                                <span id="fc-tag" class="text-xs font-bold px-3 py-1 rounded-full bg-blue-100 text-blue-700">教師教學端</span>
+                                <span class="text-xs text-slate-400 flex items-center gap-1">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                                    點擊翻看答案
+                                </span>
+                            </div>
+                            <div class="my-auto text-center">
+                                <h3 id="fc-question" class="text-xl sm:text-2xl font-bold text-slate-800 leading-snug">
+                                    題目載入中...
+                                </h3>
+                            </div>
+                            <div class="text-center text-xs text-slate-400">
+                                提示：試著說出核心理論名稱與具體作法
+                            </div>
+                        </div>
+
+                        <!-- 卡片背面 -->
+                        <div class="absolute inset-0 backface-hidden rotate-y-180 bg-indigo-900 text-white rounded-3xl p-6 sm:p-8 flex flex-col justify-between">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold px-3 py-1 rounded-full bg-indigo-700 text-indigo-200">核心解答</span>
+                                <span id="fc-theory" class="text-xs font-bold text-amber-300">理論依據</span>
+                            </div>
+                            <div class="my-auto space-y-3">
+                                <p id="fc-answer" class="text-base sm:text-lg font-medium leading-relaxed text-indigo-50">
+                                    解答載入中...
+                                </p>
+                            </div>
+                            <div class="text-center text-xs text-indigo-300">
+                                點擊卡片可翻回正面
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- 卡片操作按鈕 -->
+                <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
+                    <button onclick="prevCard()" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 active:scale-95 transition-all">
+                        ← 上一張
+                    </button>
+
+                    <div class="flex items-center gap-2">
+                        <button onclick="rateCard(false)" class="px-4 py-2.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-sm hover:bg-rose-100 active:scale-95 transition-all">
+                            還不熟 (稍後複習)
+                        </button>
+                        <button onclick="rateCard(true)" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white font-semibold text-sm hover:bg-emerald-700 active:scale-95 transition-all shadow-sm">
+                            ✓ 我記住了！
+                        </button>
+                    </div>
+
+                    <button onclick="nextCard()" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 active:scale-95 transition-all">
+                        下一張 →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 分頁 3：關鍵詞填空挑戰 ==================== -->
+        <section id="view-fillblank" class="hidden space-y-6">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold text-slate-800">申論關鍵詞填空挑戰</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">從下方「詞庫」點擊正確的專業術語填入空格中，訓練精準作答能力！</p>
+                </div>
+                <button onclick="resetFillBlank()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors self-start sm:self-auto">
+                    ↻ 重新測驗
+                </button>
+            </div>
+
+            <!-- 詞庫區 -->
+            <div class="bg-indigo-50/80 border border-indigo-200 rounded-2xl p-4">
+                <div class="text-xs font-bold text-indigo-800 mb-2.5 flex items-center justify-between">
+                    <span>📌 待選關鍵詞庫（先點擊空格，再點選下方詞彙；或直接依序填入）：</span>
+                    <span id="fb-score-badge" class="bg-indigo-600 text-white px-2.5 py-0.5 rounded-full">已完成 0 / 8</span>
+                </div>
+                <div id="word-bank" class="flex flex-wrap gap-2">
+                    <!-- 由 JS 動態生成 -->
+                </div>
+            </div>
+
+            <!-- 填空文章區 -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7 space-y-6 text-sm sm:text-base leading-loose text-slate-700">
+                <div>
+                    <h3 class="font-bold text-blue-800 text-base mb-2 border-l-4 border-blue-600 pl-2.5">一、教師教學端：提供鷹架引導與多元評量</h3>
+                    <p>
+                        1. <strong>先給提示，熟練後慢慢放手（<button data-blank="0" onclick="selectBlank(0)" class="blank-slot inline-block min-w-[90px] px-2 py-0.5 mx-1 border-b-2 border-dashed border-indigo-400 bg-indigo-50/50 text-indigo-700 font-bold rounded text-center">① 點此作答</button>）：</strong>剛開始老師先提供引導學習單（幫忙列出變因、給問題提示），等學生熟悉後，逐步減少幫忙（<button data-blank="1" onclick="selectBlank(1)" class="blank-slot inline-block min-w-[80px] px-2 py-0.5 mx-1 border-b-2 border-dashed border-indigo-400 bg-indigo-50/50 text-indigo-700 font-bold rounded text-center">② 點此作答</button>），把學習主控權還給學生。
+                    </p>
+                    <p class="mt-2">
+                        2. <strong>訂定清楚的評分表，看重學習過程（<button data-blank="2" onclick="selectBlank(2)" class="blank-slot inline-block min-w-[80px] px-2 py-0.5 mx-1 border-b-2 border-dashed border-indigo-400 bg-indigo-50/50 text-indigo-700 font-bold rounded text-center">③ 點此作答</button>）：</strong>包含「提問品質、實驗設計、證據推論、批判反思」四個面向，在過程中隨時給回饋（<button data-blank="3" onclick="selectBlank(3)" class="blank-slot inline-block min-w-[100px] px-2 py-0.5 mx-1 border-b-2 border-dashed border-indigo-400 bg-indigo-50/50 text-indigo-700 font-bold rounded text-center">④ 點此作答</button>），減輕只靠紙筆考試的壓力。
+                    </p>
+                </div>
+
+                <hr class="border-slate-100">
+
+                <div>
+                    <h3 class="font-bold text-teal-800 text-base mb-2 border-l-4 border-teal-600 pl-2.5">二、學生學習端：喚回先備知識與培養後設認知</h3>
+                    <p>
+                        1. <strong>探究前先整理舊知識，減輕大腦負擔（<button data-blank="4" onclick="selectBlank(4)" class="blank-slot inline-block min-w-[110px] px-2 py-0.5 mx-1 border-b-2 border-dashed border-indigo-400 bg-indigo-50/50 text-indigo-700 font-bold rounded text-center">⑤ 點此作答</button>）：</strong>探究前先畫概念圖或做先備知識小測驗，降低學習難度（<button data-blank="5" onclick="selectBlank(5)" class="blank-slot inline-block min-w-[110px] px-2 py-0.5 mx-1 border-b-2 border-dashed border-indigo-400 bg-indigo-50/50 text-indigo-700 font-bold rounded text-center">⑥ 點此作答</button>），讓有限的工作記憶能專心思考實驗假設。
+                    </p>
+                    <p class="mt-2">
+                        2. <strong>寫反思日誌，學會監控自己的思考（<button data-blank="6" onclick="selectBlank(6)" class="blank-slot inline-block min-w-[130px] px-2 py-0.5 mx-1 border-b-2 border-dashed border-indigo-400 bg-indigo-50/50 text-indigo-700 font-bold rounded text-center">⑦ 點此作答</button>）：</strong>要求學生寫「反思日誌」（例如：遇到什麼困難？怎麼解決？），練習自我檢查盲點（後設認知），培養不怕失敗的<button data-blank="7" onclick="selectBlank(7)" class="blank-slot inline-block min-w-[100px] px-2 py-0.5 mx-1 border-b-2 border-dashed border-indigo-400 bg-indigo-50/50 text-indigo-700 font-bold rounded text-center">⑧ 點此作答</button>。
+                    </p>
+                </div>
+            </div>
+
+            <!-- 提示訊息框 -->
+            <div id="fb-feedback" class="hidden p-4 rounded-xl text-sm font-medium"></div>
+        </section>
+
+        <!-- ==================== 分頁 4：理論配對與模擬測驗 ==================== -->
+        <section id="view-quiz" class="hidden space-y-6">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                <div>
+                    <h2 class="text-base font-bold text-slate-800">教育理論與教學實務・綜合測驗</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">檢驗是否能將理論（鷹架、訊息處理、SRL、Rubrics）與教學情境精準連結。</p>
+                </div>
+                <span id="quiz-progress" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700">第 1 / 5 題</span>
+            </div>
+
+            <div id="quiz-container" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+                <!-- 測驗內容由 JS 動態渲染 -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-400">
+        專為教甄 / 教育學科複習設計 ・ 支援主動回憶與間隔強化練習
+    </footer>
+
+    <script>
+        // ==================== 狀態管理 ====================
+        const state = {
+            currentTab: 'overview',
+            masksEnabled: false,
+            masteredItems: new Set(), // 追蹤各模組精熟度
+            
+            // 翻轉卡資料
+            currentCardIndex: 0,
+            isCardFlipped: false,
+            flashcards: [
+                {
+                    tag: '教師教學端・鷹架理論',
+                    theory: '鷹架理論 (Scaffolding)',
+                    question: '老師在探究初期該怎麼幫學生？熟練後又要怎麼做？',
+                    answer: '初期先提供「引導式學習單」（幫忙列出變因、給問題提示）；等學生熟悉後，逐步減少幫忙（漸進退場 Fading），把學習主控權還給學生，讓他們獨立探索。'
+                },
+                {
+                    tag: '教師教學端・多元評量',
+                    theory: '評分規準 (Rubrics)',
+                    question: '老師訂定的「評分規準」包含哪四個面向？有什麼好處？',
+                    answer: '包含「提問好不好、實驗怎麼設計、會不會用證據推論、能不能自我反思」四個面向。能在過程中隨時給回饋（形成性評量），減輕只靠紙筆考試的壓力。'
+                },
+                {
+                    tag: '學生學習端・喚回舊知識',
+                    theory: '訊息處理理論',
+                    question: '探究前先畫心智圖或做小測驗，在「訊息處理理論」中有什麼作用？',
+                    answer: '能喚醒先備知識，降低學習新知識的難度（內在認知負荷），讓有限的大腦短期記憶（工作記憶）能專心思考實驗假設。'
+                },
+                {
+                    tag: '學生學習端・後設認知',
+                    theory: '自我調整學習 (SRL)',
+                    question: '要求學生在探究過程中寫「反思日誌」的目的是什麼？',
+                    answer: '透過紀錄「遇到什麼困難、怎麼解決」，訓練學生自己檢查思考盲點（後設認知），並培養不怕失敗的「成長型心態」。'
+                },
+                {
+                    tag: '整體架構記憶',
+                    theory: '雙端整合口訣',
+                    question: '「師給鷹架多元評，生喚舊知寫反思」分別對應哪四個核心概念？',
+                    answer: '1. 師給鷹架：鷹架理論與漸進退場\n2. 多元評：評分規準 Rubrics 與形成性評量\n3. 生喚舊知：訊息處理理論與工作記憶\n4. 寫反思：自我調整學習 SRL 與後設認知'
+                }
+            ],
+
+            // 填空挑戰資料
+            selectedBlankIndex: 0,
+            blankAnswers: [
+                '鷹架理論',
+                'Fading',
+                'Rubrics',
+                '形成性評量',
+                '訊息處理理論',
+                '內在認知負荷',
+                '自我調整學習',
+                '成長型心態'
+            ],
+            userBlanks: Array(8).fill(null),
+
+            // 模擬測驗資料
+            currentQuizIndex: 0,
+            quizScore: 0,
+            quizAnswered: false,
+            quizzes: [
+                {
+                    question: '王老師在自然課剛開始教實驗設計時，先發給學生「列出操作變因與控制變因」的提示學習單；幾週後學生熟練了，王老師便不再發提示單，讓學生自己設計。這符合哪種教學策略？',
+                    options: [
+                        '訊息處理理論中的減少外在負荷',
+                        '鷹架理論中的漸進退場 (Fading)',
+                        '自我調整學習中的同儕互評',
+                        '評分規準中的總結性評量'
+                    ],
+                    correct: 1,
+                    explanation: '老師先給予結構化的提示（鷹架），隨學生能力提升逐步撤除協助（Fading），將學習主控權還給學生，正是鷹架理論的核心做法。'
+                },
+                {
+                    question: '為了避免學生在進行複雜的科學探究時大腦「當機」，李老師在實驗前先帶學生畫心智圖，複習上週學過的相關概念。這主要是為了降低哪一種認知負荷？',
+                    options: [
+                        '內在認知負荷',
+                        '增生認知負荷',
+                        '情意焦慮負荷',
+                        '視覺空間負荷'
+                    ],
+                    correct: 0,
+                    explanation: '依據訊息處理理論，先喚回先備知識（概念構圖），能讓新舊知識產生連結，降低材料本身的難度（內在認知負荷），保留工作記憶空間來思考實驗假設。'
+                },
+                {
+                    question: '張老師設計了一份評量表，明確列出「提問品質、實驗設計、證據推論、批判反思」四個向度，並在學生做實驗的過程中隨時給予回饋與修正建議。這屬於何種評量方式？',
+                    options: [
+                        '常模參照的總結性評量',
+                        '標準化紙筆測驗',
+                        '結合評分規準 (Rubrics) 的形成性評量',
+                        '安置性診斷測驗'
+                    ],
+                    correct: 2,
+                    explanation: '透過明確向度的評分規準（Rubrics）在學習歷程中持續給予回饋，屬於「形成性評量」，能減輕學生對單一紙筆測驗的壓力。'
+                },
+                {
+                    question: '陳老師要求學生每次實驗結束後，在學習單寫下：「今天實驗遇到什麼困難？我嘗試了什麼方法解決？」這主要是為了培養學生的哪種能力？',
+                    options: [
+                        '機械式記憶能力',
+                        '後設認知與自我調整學習 (SRL)',
+                        '精熟學習的自動化反應',
+                        '外在動機與獎懲意識'
+                    ],
+                    correct: 1,
+                    explanation: '透過反思日誌檢視自己的思考過程與修正策略，能培養學生的「後設認知」監控能力，屬於自我調整學習（SRL）與成長型心態的實踐。'
+                },
+                {
+                    question: '下列關於「探究教學雙端策略」的配對，哪一項是正確的？',
+                    options: [
+                        '教師端：喚回先備知識 ／ 學生端：提供漸進退場',
+                        '教師端：寫反思日誌 ／ 學生端：制定評分規準',
+                        '教師端：給鷹架與多元評量 ／ 學生端：喚回舊知與後設反思',
+                        '教師端：降低內在認知負荷 ／ 學生端：主導紙筆測驗'
+                    ],
+                    correct: 2,
+                    explanation: '記憶口訣：「師給鷹架多元評，生喚舊知寫反思」。教師負責搭鷹架與多元歷程評量；學生負責活化先備知識與進行後設反思。'
+                }
+            ]
+        };
+
+        // ==================== 分頁切換與進度管理 ====================
+        function switchTab(tabName) {
+            state.currentTab = tabName;
+            
+            // 隱藏所有分頁內容
+            ['overview', 'flashcards', 'fillblank', 'quiz'].forEach(name => {
+                document.getElementById(`view-${name}`).classList.add('hidden');
+                const btn = document.getElementById(`tab-${name}`);
+                btn.classList.remove('border-indigo-600', 'text-indigo-600', 'font-bold');
+                btn.classList.add('border-transparent', 'text-slate-500', 'font-medium');
+            });
+
+            // 顯示選中分頁
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.remove('border-transparent', 'text-slate-500', 'font-medium');
+            activeBtn.classList.add('border-indigo-600', 'text-indigo-600', 'font-bold');
+
+            // 初始化對應分頁內容
+            if (tabName === 'flashcards') renderCard();
+            if (tabName === 'fillblank') initFillBlank();
+            if (tabName === 'quiz') renderQuiz();
+        }
+
+        function updateMastery() {
+            const totalGoals = 4; // 4個分頁各自達成目標
+            const percentage = Math.min(100, Math.round((state.masteredItems.size / totalGoals) * 100));
+            document.getElementById('mastery-bar').style.width = `${percentage}%`;
+            document.getElementById('mastery-text').textContent = `${percentage}%`;
+        }
+
+        function markSectionMastered(sectionKey) {
+            state.masteredItems.add(sectionKey);
+            updateMastery();
+            showToast('太棒了！已更新您的記憶精熟度進度 🎉');
+        }
+
+        // 簡易浮動提示訊息 (取代 alert)
+        function showToast(message) {
+            const existing = document.getElementById('toast-msg');
+            if (existing) existing.remove();
+
+            const toast = document.createElement('div');
+            toast.id = 'toast-msg';
+            toast.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-sm font-medium px-5 py-3 rounded-2xl shadow-xl z-50 transition-opacity duration-300';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 2500);
+        }
+
+        // ==================== 分頁 1：遮罩背誦邏輯 ====================
+        function toggleAllMasks() {
+            state.masksEnabled = !state.masksEnabled;
+            const words = document.querySelectorAll('.cloze-word');
+            const btn = document.getElementById('toggle-mask-btn');
+
+            words.forEach(word => {
+                if (state.masksEnabled) {
+                    word.classList.add('bg-slate-800', 'text-transparent', 'select-none');
+                } else {
+                    word.classList.remove('bg-slate-800', 'text-transparent', 'select-none');
+                }
+            });
+
+            if (state.masksEnabled) {
+                btn.innerHTML = `<span>顯示所有關鍵詞</span>`;
+                btn.classList.replace('bg-indigo-600', 'bg-slate-700');
+                btn.classList.replace('hover:bg-indigo-700', 'hover:bg-slate-800');
+            } else {
+                btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path></svg><span>開啟關鍵詞遮罩</span>`;
+                btn.classList.replace('bg-slate-700', 'bg-indigo-600');
+                btn.classList.replace('hover:bg-slate-800', 'hover:bg-indigo-700');
+            }
+        }
+
+        function revealWord(el) {
+            if (el.classList.contains('bg-slate-800')) {
+                el.classList.remove('bg-slate-800', 'text-transparent', 'select-none');
+            } else if (state.masksEnabled) {
+                el.classList.add('bg-slate-800', 'text-transparent', 'select-none');
+            }
+        }
+
+        // ==================== 分頁 2：翻轉記憶卡邏輯 ====================
+        function renderCard() {
+            const card = state.flashcards[state.currentCardIndex];
+            const inner = document.getElementById('flashcard-inner');
+            
+            // 確保切換卡片時回到正面
+            state.isCardFlipped = false;
+            inner.classList.remove('rotate-y-180');
+
+            document.getElementById('card-counter').textContent = `${state.currentCardIndex + 1} / ${state.flashcards.length}`;
+            document.getElementById('fc-tag').textContent = card.tag;
+            document.getElementById('fc-question').textContent = card.question;
+            document.getElementById('fc-theory').textContent = card.theory;
+            document.getElementById('fc-answer').innerHTML = card.answer.replace(/\n/g, '<br>');
+        }
+
+        function flipCard() {
+            state.isCardFlipped = !state.isCardFlipped;
+            const inner = document.getElementById('flashcard-inner');
+            if (state.isCardFlipped) {
+                inner.classList.add('rotate-y-180');
+            } else {
+                inner.classList.remove('rotate-y-180');
+            }
+        }
+
+        function nextCard() {
+            state.currentCardIndex = (state.currentCardIndex + 1) % state.flashcards.length;
+            renderCard();
+        }
+
+        function prevCard() {
+            state.currentCardIndex = (state.currentCardIndex - 1 + state.flashcards.length) % state.flashcards.length;
+            renderCard();
+        }
+
+        function rateCard(known) {
+            if (known) {
+                showToast('已標記為熟悉！繼續保持 💪');
+                if (state.currentCardIndex === state.flashcards.length - 1) {
+                    state.masteredItems.add('flashcards');
+                    updateMastery();
+                }
+                nextCard();
+            } else {
+                showToast('沒關係，先翻面再看一次重點喔！');
+                if (!state.isCardFlipped) flipCard();
+            }
+        }
+
+        // ==================== 分頁 3：關鍵詞填空挑戰邏輯 ====================
+        function initFillBlank() {
+            renderWordBank();
+            highlightSelectedBlank();
+        }
+
+        function renderWordBank() {
+            const bankEl = document.getElementById('word-bank');
+            bankEl.innerHTML = '';
+
+            // 打亂順序顯示詞庫
+            const shuffled = [...state.blankAnswers].sort((a, b) => a.localeCompare(b, 'zh-TW'));
+
+            shuffled.forEach(word => {
+                const isUsed = state.userBlanks.includes(word);
+                const btn = document.createElement('button');
+                btn.textContent = word;
+                btn.disabled = isUsed;
+                btn.className = isUsed
+                    ? 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-200 text-slate-400 cursor-not-allowed line-through'
+                    : 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-indigo-700 border border-indigo-300 hover:bg-indigo-600 hover:text-white active:scale-95 transition-all shadow-sm';
+                
+                btn.onclick = () => fillWordToSlot(word);
+                bankEl.appendChild(btn);
+            });
+        }
+
+        function selectBlank(index) {
+            state.selectedBlankIndex = index;
+            highlightSelectedBlank();
+        }
+
+        function highlightSelectedBlank() {
+            document.querySelectorAll('.blank-slot').forEach((slot, idx) => {
+                slot.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-100');
+                if (idx === state.selectedBlankIndex && !state.userBlanks[idx]) {
+                    slot.classList.add('ring-2', 'ring-indigo-500', 'bg-indigo-100');
+                }
+            });
+        }
+
+        function fillWordToSlot(word) {
+            const idx = state.selectedBlankIndex;
+            const correctWord = state.blankAnswers[idx];
+            const slotEl = document.querySelector(`.blank-slot[data-blank="${idx}"]`);
+            const feedbackEl = document.getElementById('fb-feedback');
+
+            if (word === correctWord) {
+                state.userBlanks[idx] = word;
+                slotEl.textContent = word;
+                slotEl.className = 'blank-slot inline-block px-2.5 py-0.5 mx-1 bg-emerald-100 text-emerald-800 border-b-2 border-emerald-500 font-bold rounded text-center';
+                
+                feedbackEl.className = 'p-3.5 rounded-xl text-sm font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+                feedbackEl.textContent = `✓ 正確！「${word}」完全符合這個位置的理論核心！`;
+                feedbackEl.classList.remove('hidden');
+
+                // 自動跳到下一個未填寫的空格
+                const nextEmpty = state.userBlanks.findIndex(val => val === null);
+                if (nextEmpty !== -1) {
+                    state.selectedBlankIndex = nextEmpty;
+                }
+
+                renderWordBank();
+                highlightSelectedBlank();
+
+                // 更新完成進度
+                const completedCount = state.userBlanks.filter(v => v !== null).length;
+                document.getElementById('fb-score-badge').textContent = `已完成 ${completedCount} / 8`;
+
+                if (completedCount === 8) {
+                    state.masteredItems.add('fillblank');
+                    updateMastery();
+                    feedbackEl.textContent = '🎉 恭喜完成所有關鍵詞填空！您已經完全掌握核心術語了！';
+                }
+            } else {
+                feedbackEl.className = 'p-3.5 rounded-xl text-sm font-semibold bg-rose-50 text-rose-800 border border-rose-200';
+                feedbackEl.textContent = `✕ 「${word}」放在這裡不太適合喔，再想想看前後文的提示！`;
+                feedbackEl.classList.remove('hidden');
+            }
+        }
+
+        function resetFillBlank() {
+            state.userBlanks = Array(8).fill(null);
+            state.selectedBlankIndex = 0;
+            const labels = ['① 點此作答', '② 點此作答', '③ 點此作答', '④ 點此作答', '⑤ 點此作答', '⑥ 點此作答', '⑦ 點此作答', '⑧ 點此作答'];
+            
+            document.querySelectorAll('.blank-slot').forEach((slot, idx) => {
+                slot.textContent = labels[idx];
+                slot.className = 'blank-slot inline-block min-w-[90px] px-2 py-0.5 mx-1 border-b-2 border-dashed border-indigo-400 bg-indigo-50/50 text-indigo-700 font-bold rounded text-center';
+            });
+            document.getElementById('fb-score-badge').textContent = '已完成 0 / 8';
+            document.getElementById('fb-feedback').classList.add('hidden');
+            initFillBlank();
+        }
+
+        // ==================== 分頁 4：模擬測驗邏輯 ====================
+        function renderQuiz() {
+            const container = document.getElementById('quiz-container');
+            
+            if (state.currentQuizIndex >= state.quizzes.length) {
+                state.masteredItems.add('quiz');
+                updateMastery();
+                container.innerHTML = `
+                    <div class="text-center py-6 space-y-4">
+                        <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-3xl font-bold">
+                            ✓
+                        </div>
+                        <h3 class="text-2xl font-bold text-slate-900">測驗完成！</h3>
+                        <p class="text-slate-600">您的得分：<span class="text-2xl font-black text-indigo-600">${state.quizScore}</span> / ${state.quizzes.length} 題</p>
+                        <p class="text-sm text-slate-500 max-w-md mx-auto">透過情境題練習，您已經能將「鷹架理論、評分規準、訊息處理、自我調整學習」靈活運用在教學現場中！</p>
+                        <button onclick="restartQuiz()" class="mt-4 px-6 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700 transition-colors">
+                            重新挑戰測驗
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            const q = state.quizzes[state.currentQuizIndex];
+            state.quizAnswered = false;
+            document.getElementById('quiz-progress').textContent = `第 ${state.currentQuizIndex + 1} / ${state.quizzes.length} 題`;
+
+            let optionsHtml = q.options.map((opt, idx) => `
+                <button onclick="submitQuizAnswer(${idx})" id="quiz-opt-${idx}" class="w-full text-left p-4 rounded-xl border-2 border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 transition-all font-medium text-slate-700 flex items-start gap-3">
+                    <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${['A', 'B', 'C', 'D'][idx]}</span>
+                    <span>${opt}</span>
+                </button>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="space-y-5">
+                    <h3 class="text-base sm:text-lg font-bold text-slate-900 leading-relaxed">${q.question}</h3>
+                    <div class="space-y-3">${optionsHtml}</div>
+                    <div id="quiz-explanation" class="hidden p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-700 leading-relaxed"></div>
+                    <div id="quiz-next-wrap" class="hidden flex justify-end">
+                        <button onclick="nextQuiz()" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold text-sm hover:bg-indigo-700 transition-colors">
+                            下一題 →
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function submitQuizAnswer(selectedIdx) {
+            if (state.quizAnswered) return;
+            state.quizAnswered = true;
+
+            const q = state.quizzes[state.currentQuizIndex];
+            const isCorrect = selectedIdx === q.correct;
+            if (isCorrect) state.quizScore++;
+
+            q.options.forEach((_, idx) => {
+                const btn = document.getElementById(`quiz-opt-${idx}`);
+                btn.disabled = true;
+                if (idx === q.correct) {
+                    btn.classList.remove('border-slate-200');
+                    btn.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-900');
+                } else if (idx === selectedIdx && !isCorrect) {
+                    btn.classList.remove('border-slate-200');
+                    btn.classList.add('border-rose-500', 'bg-rose-50', 'text-rose-900');
+                }
+            });
+
+            const expEl = document.getElementById('quiz-explanation');
+            expEl.innerHTML = `<strong class="${isCorrect ? 'text-emerald-700' : 'text-rose-700'}">${isCorrect ? '✓ 答對了！' : '✕ 答錯囉！'}</strong><br>${q.explanation}`;
+            expEl.classList.remove('hidden');
+            document.getElementById('quiz-next-wrap').classList.remove('hidden');
+        }
+
+        function nextQuiz() {
+            state.currentQuizIndex++;
+            renderQuiz();
+        }
+
+        function restartQuiz() {
+            state.currentQuizIndex = 0;
+            state.quizScore = 0;
+            renderQuiz();
+        }
+
+        // 頁面載入完成初始化
+        window.onload = function() {
+            updateMastery();
+        };
+    </script>
+</body>
+</html>
