@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>蓋聶 (Gagné) 學習條件論｜圖像化互動記憶神器</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Noto Sans TC 與 Inter 字體 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 隱藏橫向捲軸但維持滑動功能 */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* 金字塔階層 hover 與選中動畫 */
+        .pyramid-step {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .pyramid-step:hover {
+            transform: translateY(-2px) scale(1.015);
+        }
+
+        /* 導引學習心向高亮呼吸光暈 */
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
+            50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+        }
+        .mindset-glow {
+            animation: pulseGlow 1.8s infinite;
+            border-color: #f59e0b !important;
+            background-color: #fffbeb !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased">
+
+    <!-- 頂部導覽與核心摘要 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700">教育心理學・教學原理</span>
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-100 text-teal-700">整合「行為＋認知」學派</span>
+                    </div>
+                    <h1 class="text-xl sm:text-2xl font-black text-slate-900 mt-1 tracking-tight">
+                        蓋聶 (Gagné) 學習條件論｜圖像記憶館
+                    </h1>
+                </div>
+                <div class="text-xs bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2 text-slate-600 max-w-xs">
+                    <strong class="text-slate-900">核心主張：</strong>教學是支持「內在學習歷程」的「外在事件」
+                </div>
+            </div>
+
+            <!-- 四大視覺分頁切換 -->
+            <nav class="flex gap-2 mt-4 overflow-x-auto no-scrollbar pb-1" aria-label="學習模組">
+                <button onclick="switchTab('pyramid')" id="tab-pyramid" class="tab-btn flex-shrink-0 px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-1.5 bg-indigo-600 text-white shadow-sm">
+                    <span>🏔️</span> 八大學習階層
+                </button>
+                <button onclick="switchTab('events')" id="tab-events" class="tab-btn flex-shrink-0 px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200">
+                    <span>🧠</span> 九大教學事件
+                </button>
+                <button onclick="switchTab('outcomes')" id="tab-outcomes" class="tab-btn flex-shrink-0 px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200">
+                    <span>🎯</span> 五大學習結果
+                </button>
+                <button onclick="switchTab('quiz')" id="tab-quiz" class="tab-btn flex-shrink-0 px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200">
+                    <span>⚡</span> 考點實戰快測
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6">
+
+        <!-- =================================================================== -->
+        <!-- 模組一：八大學習階層（累積性學習論金字塔） -->
+        <!-- =================================================================== -->
+        <section id="panel-pyramid" class="tab-panel space-y-5">
+            <!-- 速記口訣橫幅 -->
+            <div class="bg-gradient-to-r from-indigo-600 to-violet-600 rounded-2xl p-4 sm:p-5 text-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div>
+                    <div class="text-xs font-bold text-indigo-200 uppercase tracking-wider">累積性學習論（由下而上・由簡至繁）</div>
+                    <h2 class="text-lg font-black mt-0.5">記憶口訣：「訊、刺、連、語、辨、概、原、問」</h2>
+                    <p class="text-xs sm:text-sm text-indigo-100 mt-1">
+                        聯想故事：收到<strong class="text-amber-300">訊</strong>號受<strong class="text-amber-300">刺</strong>激 → 動作<strong class="text-amber-300">連</strong>鎖接<strong class="text-amber-300">語</strong>文 → 學會<strong class="text-amber-300">辨</strong>別建<strong class="text-amber-300">概</strong>念 → 懂<strong class="text-amber-300">原</strong>則就能解<strong class="text-amber-300">問</strong>題！
+                    </p>
+                </div>
+                <div class="bg-white/15 backdrop-blur-sm rounded-xl px-3.5 py-2.5 text-xs border border-white/20 flex-shrink-0">
+                    <div class="font-bold text-amber-300">💡 點擊金字塔任一層</div>
+                    <div class="text-indigo-50 mt-0.5">查看生活舉例與必考陷阱</div>
+                </div>
+            </div>
+
+            <!-- 金字塔＋詳情雙欄區 -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                <!-- 左側：視覺化金字塔 (7欄) -->
+                <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm">
+                    <div class="flex items-center justify-between text-xs font-bold text-slate-400 mb-4 px-1">
+                        <span class="flex items-center gap-1 text-indigo-600">▲ 高層次・認知學派（複雜）</span>
+                        <span>點選階層觀看詳情</span>
+                    </div>
+
+                    <!-- 金字塔由 8 (頂端) 排到 1 (底端) -->
+                    <div id="pyramid-container" class="flex flex-col items-center gap-2">
+                        <!-- 由 JS 動態生成 8 個漸寬階層 -->
+                    </div>
+
+                    <div class="flex items-center justify-between text-xs font-bold text-slate-400 mt-4 pt-3 border-t border-slate-100 px-1">
+                        <span class="text-emerald-600">▼ 低層次・行為學派（基礎制約）</span>
+                        <span>必須先會下層，才能學上層</span>
+                    </div>
+                </div>
+
+                <!-- 右側：選中階層詳情卡 (5欄) -->
+                <div class="lg:col-span-5 bg-white rounded-2xl border-2 border-indigo-100 shadow-sm overflow-hidden sticky top-36">
+                    <div id="pyramid-detail-header" class="p-5 bg-indigo-50 border-b border-indigo-100">
+                        <div class="flex items-center justify-between mb-2">
+                            <span id="pd-level-badge" class="px-3 py-1 rounded-full text-xs font-black bg-indigo-600 text-white">Level 5</span>
+                            <span id="pd-school-tag" class="px-2.5 py-1 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200">認知過渡期</span>
+                        </div>
+                        <h3 id="pd-title" class="text-2xl font-black text-slate-900">辨別學習</h3>
+                        <p id="pd-en" class="text-xs font-bold text-indigo-600 tracking-wide mt-0.5">Multiple Discrimination</p>
+                    </div>
+
+                    <div class="p-5 space-y-4 text-sm">
+                        <div>
+                            <div class="text-xs font-bold text-slate-400 uppercase mb-1">核心定義</div>
+                            <p id="pd-desc" class="text-slate-700 leading-relaxed font-medium"></p>
+                        </div>
+
+                        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200">
+                            <div class="text-xs font-bold text-slate-500 mb-1">📌 記憶實例</div>
+                            <p id="pd-example" class="text-slate-800 font-bold leading-relaxed"></p>
+                        </div>
+
+                        <div id="pd-trap-box" class="bg-amber-50 rounded-xl p-3.5 border border-amber-200">
+                            <div class="text-xs font-bold text-amber-700 mb-1">🔥 考點雷達／記憶關鍵</div>
+                            <p id="pd-tip" class="text-amber-900 text-xs sm:text-sm leading-relaxed font-medium"></p>
+                        </div>
+
+                        <!-- 上下層切換按鈕 -->
+                        <div class="grid grid-cols-2 gap-2.5 pt-2">
+                            <button onclick="stepPyramid(-1)" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                                ↓ 往下一層（更基礎）
+                            </button>
+                            <button onclick="stepPyramid(1)" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+                                ↑ 往上一層（更進階）
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- 模組二：九大教學事件（外在事件 ⇄ 內在歷程 + 導引學習心向） -->
+        <!-- =================================================================== -->
+        <section id="panel-events" class="tab-panel hidden space-y-5">
+            <!-- 導引學習心向專屬開關與說明卡 -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="space-y-1">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-100 text-amber-800">必考重點</span>
+                        <h2 class="text-base sm:text-lg font-black text-slate-900">九大教學事件：外在教學 ⇄ 內在腦部歷程</h2>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-500">
+                        口訣：<strong class="text-indigo-700">「引、告、刺、呈、輔、發、回、評、遷」</strong>（吸引告知再刺激，呈現輔導發表現，回饋評估促遷移）
+                    </p>
+                </div>
+
+                <!-- 導引學習心向互動按鈕 -->
+                <button id="toggle-mindset-btn" onclick="toggleMindsetHighlight()" class="flex-shrink-0 px-4 py-3 rounded-xl font-bold text-xs sm:text-sm border-2 border-amber-400 bg-amber-50 text-amber-900 hover:bg-amber-100 transition flex items-center justify-center gap-2 shadow-sm">
+                    <span id="mindset-btn-icon">✨</span>
+                    <span id="mindset-btn-text">點我標示「導引學習心向」範疇</span>
+                </button>
+            </div>
+
+            <!-- 導引學習心向展開說明（按下按鈕時顯示） -->
+            <div id="mindset-banner" class="hidden bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 sm:p-5 text-sm text-amber-950 shadow-sm">
+                <div class="flex items-start gap-3">
+                    <div class="text-2xl">🧭</div>
+                    <div class="space-y-1.5">
+                        <h3 class="font-black text-base text-amber-900">什麼是「導引學習心向」（或稱導引注意與期望）？</h3>
+                        <p class="leading-relaxed">
+                            旨在為新知識的學習做好<strong>「認知準備」</strong>。下方發光標示的三個事件皆屬於引導學生進入學習心向的範疇：
+                        </p>
+                        <div class="flex flex-wrap gap-2 pt-1">
+                            <span class="px-3 py-1 rounded-lg bg-white border border-amber-300 text-xs font-bold text-amber-900">② 告知學習目標</span>
+                            <span class="px-3 py-1 rounded-lg bg-white border border-amber-300 text-xs font-bold text-amber-900">③ 回憶起點行為（刺激回想）</span>
+                            <span class="px-3 py-1 rounded-lg bg-white border border-amber-300 text-xs font-bold text-amber-900">④ 呈現教材重點與刺激選擇性知覺</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 記憶模式切換：正常觀看 vs 遮蔽內在歷程自測 -->
+            <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                <div class="text-xs font-bold text-slate-500">
+                    左邊為<span class="text-indigo-600">教師做的外在事件</span>，右邊為<span class="text-teal-600">學生大腦的內在歷程</span>
+                </div>
+                <button id="toggle-internal-mask" onclick="toggleInternalMask()" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white hover:bg-slate-700 transition">
+                    🙈 遮住「內在歷程」自我測驗
+                </button>
+            </div>
+
+            <!-- 九大事件三階段視覺卡片流 -->
+            <div id="events-container" class="space-y-6">
+                <!-- 由 JS 渲染三大階段與 9 張連接卡 -->
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- 模組三：五大學習結果（圖像心智卡） -->
+        <!-- =================================================================== -->
+        <section id="panel-outcomes" class="tab-panel hidden space-y-5">
+            <!-- 總覽橫幅 -->
+            <div class="bg-gradient-to-r from-teal-600 to-emerald-600 rounded-2xl p-5 text-white shadow-sm">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <div class="text-xs font-bold text-teal-100 uppercase tracking-wider">Five Categories of Learning Outcomes</div>
+                        <h2 class="text-xl font-black mt-0.5">五大學習結果：口訣「語・心・認・動・態」</h2>
+                        <p class="text-sm text-teal-50 mt-1">
+                            用身體五個部位來記：<strong>嘴巴說(語)</strong>、<strong>大腦解題(心)</strong>、<strong>大腦管自己(認)</strong>、<strong>四肢操作(動)</strong>、<strong>內心選擇(態)</strong>！
+                        </p>
+                    </div>
+                    <div class="bg-white/15 backdrop-blur-sm rounded-xl p-3.5 text-xs border border-white/20 md:min-w-[230px]">
+                        <div class="font-bold text-amber-200 mb-1">⚡ 考試最愛比一比</div>
+                        <div><strong>語文知識</strong>＝知道「是什麼」(What)</div>
+                        <div><strong>心智技能</strong>＝知道「怎麼做」(How)</div>
+                        <div><strong>認知策略</strong>＝知道「怎麼管自己學」</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 五大結果視覺網格 -->
+            <div id="outcomes-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- 由 JS 渲染 5 張視覺圖卡 -->
+            </div>
+
+            <!-- 易混淆對照表 -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                <h3 class="text-base font-black text-slate-900 mb-3 flex items-center gap-2">
+                    <span>🔍</span> 一秒區分三大「認知領域」學習結果
+                </h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700">
+                                <th class="p-3 rounded-tl-xl font-bold">學習結果</th>
+                                <th class="p-3 font-bold">核心問題</th>
+                                <th class="p-3 rounded-tr-xl font-bold">一句話舉例</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <tr>
+                                <td class="p-3 font-bold text-indigo-700">1. 語文知識</td>
+                                <td class="p-3 text-slate-600">陳述性知識 (Knowing What)</td>
+                                <td class="p-3 text-slate-700">能背出台灣首都是台北、說出九大教學事件名稱。</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3 font-bold text-sky-700">2. 心智技能</td>
+                                <td class="p-3 text-slate-600">程序性知識 (Knowing How)</td>
+                                <td class="p-3 text-slate-700">能用數學公式算出圓面積、分辨動植物細胞差異（對應八大階層後四層！）。</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3 font-bold text-violet-700">3. 認知策略</td>
+                                <td class="p-3 text-slate-600">後設認知／自我調控</td>
+                                <td class="p-3 text-slate-700">自己發明「訊刺連語辨概原問」口訣來幫助背誦、監控自己有沒有分心。</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- 模組四：考點實戰快測 -->
+        <!-- =================================================================== -->
+        <section id="panel-quiz" class="tab-panel hidden">
+            <div class="max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7">
+                <!-- 測驗頂部資訊 -->
+                <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
+                    <div>
+                        <span class="text-xs font-bold text-indigo-600 uppercase">蓋聶學習條件論・必考題庫</span>
+                        <h2 class="text-lg font-black text-slate-900 mt-0.5">
+                            第 <span id="quiz-num">1</span> / <span id="quiz-total">10</span> 題
+                        </h2>
+                    </div>
+                    <div class="px-3.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 font-bold text-sm">
+                        答對：<span id="quiz-score">0</span> 題
+                    </div>
+                </div>
+
+                <!-- 題目作答區 -->
+                <div id="quiz-active-area" class="space-y-4">
+                    <span id="quiz-tag" class="inline-block px-2.5 py-1 rounded-md text-xs font-bold bg-slate-100 text-slate-600"></span>
+                    <p id="quiz-question" class="text-base sm:text-lg font-bold text-slate-800 leading-relaxed"></p>
+                    <div id="quiz-options" class="grid grid-cols-1 gap-2.5"></div>
+                    <div id="quiz-feedback" class="hidden rounded-xl p-4 text-sm leading-relaxed"></div>
+                    <div class="flex justify-end pt-2">
+                        <button id="quiz-next-btn" onclick="nextQuiz()" class="hidden px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 transition">
+                            下一題 →
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 測驗結算區 -->
+                <div id="quiz-result-area" class="hidden text-center py-6 space-y-4">
+                    <div id="quiz-emoji" class="text-5xl">🏆</div>
+                    <h3 class="text-2xl font-black text-slate-900">實戰測驗完成！</h3>
+                    <p class="text-slate-600 font-medium">
+                        總成績：<span id="quiz-final-score" class="text-2xl font-black text-indigo-600"></span>
+                    </p>
+                    <p id="quiz-result-msg" class="text-sm text-slate-500 max-w-md mx-auto leading-relaxed"></p>
+                    <button onclick="restartQuiz()" class="px-6 py-3 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 transition shadow-sm">
+                        再挑戰一次
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="text-center py-5 text-xs text-slate-400 border-t border-slate-200 bg-white mt-auto">
+        蓋聶 (Gagné) 學習條件論圖像記憶網頁｜建議順序：八大階層 → 九大事件 → 五大結果 → 考點實戰快測
+    </footer>
+
+    <!-- 互動腳本 -->
+    <script>
+        // =========================================================================
+        // 1. 分頁切換控制
+        // =========================================================================
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+            const target = document.getElementById(`panel-${tabName}`);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-sm');
+                btn.classList.add('bg-slate-100', 'text-slate-600', 'hover:bg-slate-200');
+            });
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('bg-slate-100', 'text-slate-600', 'hover:bg-slate-200');
+                activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-sm');
+            }
+        }
+
+        // =========================================================================
+        // 2. 八大學習階層（由簡至繁資料與金字塔渲染）
+        // =========================================================================
+        const hierarchyData = [
+            {
+                level: 1,
+                title: "訊號學習",
+                en: "Signal Learning",
+                school: "行為學派・古典制約",
+                widthClass: "w-full",
+                color: "bg-emerald-500",
+                lightBg: "bg-emerald-50",
+                border: "border-emerald-200",
+                badge: "bg-emerald-600",
+                icon: "🔔",
+                desc: "最原始、最基礎的學習，類似巴夫洛夫的「古典制約」，屬於不自主的情緒或生理反射反應。",
+                example: "聽到上課鐘聲就感到緊張、看到紅燈本能煞車。",
+                tip: "關鍵字：「最原始」、「古典制約」、「情緒／反射」。"
+            },
+            {
+                level: 2,
+                title: "刺激—反應學習",
+                en: "S-R Learning",
+                school: "行為學派・操作制約",
+                widthClass: "w-[94%]",
+                color: "bg-teal-500",
+                lightBg: "bg-teal-50",
+                border: "border-teal-200",
+                badge: "bg-teal-600",
+                icon: "🙋",
+                desc: "類似史金納的「操作制約」，對特定刺激做出「單一、具體、自主的動作反應」，並透過增強來穩固。",
+                example: "老師點名，學生舉手答「有」；小狗聽到「坐下」就坐下。",
+                tip: "與第 1 層區分：第 1 層是「不自主反射」，第 2 層是「自主的單一具體動作」。"
+            },
+            {
+                level: 3,
+                title: "連鎖學習",
+                en: "Chaining",
+                school: "行為學派・動作連鎖",
+                widthClass: "w-[88%]",
+                color: "bg-cyan-500",
+                lightBg: "bg-cyan-50",
+                border: "border-cyan-200",
+                badge: "bg-cyan-600",
+                icon: "👟",
+                desc: "將兩個以上的「刺激—反應」依序連結成一套連續動作，通常指「非語文」的動作技能。",
+                example: "拿鑰匙→插進鎖孔→轉動→開門（解鎖開門）、綁鞋帶。",
+                tip: "關鍵字：「多個動作順序連結」、「動作技能」。"
+            },
+            {
+                level: 4,
+                title: "語文聯結學習",
+                en: "Verbal Association",
+                school: "過渡期・語文連鎖",
+                widthClass: "w-[82%]",
+                color: "bg-sky-500",
+                lightBg: "bg-sky-50",
+                border: "border-sky-200",
+                badge: "bg-sky-600",
+                icon: "🍎",
+                desc: "屬於「語文性質」的連鎖學習，將刺激與語文符號（字詞、名稱）建立連結。",
+                example: "看見紅圓的水果能說出「蘋果」；看到英文單字 apple 說出中文「蘋果」。",
+                tip: "與第 3 層配對記：第 3 層是「動作連鎖」，第 4 層是「語文連鎖」。"
+            },
+            {
+                level: 5,
+                title: "辨別學習",
+                en: "Multiple Discrimination",
+                school: "認知學派・區分差異",
+                widthClass: "w-[76%]",
+                color: "bg-blue-500",
+                lightBg: "bg-blue-50",
+                border: "border-blue-200",
+                badge: "bg-blue-600",
+                icon: "🔬",
+                desc: "能區分多個「相似刺激」之間的「相異點」，並做出不同的適當反應。",
+                example: "【重要考點】比較動物細胞與植物細胞的構造差異（如細胞壁、葉綠體）。",
+                tip: "🔥 超高頻考題！看到「比較差異」、「區分相似物（如動植物細胞、b與d）」秒選辨別學習！"
+            },
+            {
+                level: 6,
+                title: "概念學習",
+                en: "Concept Learning",
+                school: "認知學派・歸納共同點",
+                widthClass: "w-[70%]",
+                color: "bg-indigo-500",
+                lightBg: "bg-indigo-50",
+                border: "border-indigo-200",
+                badge: "bg-indigo-600",
+                icon: "🐶",
+                desc: "從一類事物中「歸納出共同屬性」，並加以分類與命名（求同）。",
+                example: "歸納出四隻腳、毛茸茸、會汪汪叫的動物都叫做「狗」。",
+                tip: "與第 5 層對比記：第 5 層辨別是「找不同（求異）」，第 6 層概念是「找共同點分類（求同）」！"
+            },
+            {
+                level: 7,
+                title: "原則／規則學習",
+                en: "Rule Learning",
+                school: "認知學派・概念關係",
+                widthClass: "w-[64%]",
+                color: "bg-violet-500",
+                lightBg: "bg-violet-50",
+                border: "border-violet-200",
+                badge: "bg-violet-600",
+                icon: "🌡️",
+                desc: "理解「兩個或多個概念」之間的關係、定律、公式或因果律。",
+                example: "「水加熱到 100°C 會沸騰」（連結了水、溫度、沸騰三個概念）；「長×寬＝長方形面積」。",
+                tip: "關鍵字：「兩個以上概念的關係」、「因果律／公式／定律」。"
+            },
+            {
+                level: 8,
+                title: "問題解決",
+                en: "Problem Solving",
+                school: "認知學派・最高層次",
+                widthClass: "w-[58%]",
+                color: "bg-purple-600",
+                lightBg: "bg-purple-50",
+                border: "border-purple-200",
+                badge: "bg-purple-700",
+                icon: "🏆",
+                desc: "最高層次的學習！綜合運用並組合「多項原則」，來解決「未曾見過的新情境問題」。",
+                example: "運用多項物理與數學原則，設計出一座能承重 5 公斤的紙橋。",
+                tip: "關鍵字：「最高層次」、「組合多項原則」、「解決新情境問題」。"
+            }
+        ];
+
+        let activeLevel = 5; // 預設停在重要考點「辨別學習」吸引目光
+
+        function renderPyramid() {
+            const container = document.getElementById("pyramid-container");
+            // 由 8 排到 1，形成上窄下寬的金字塔
+            const reversed = [...hierarchyData].reverse();
+            container.innerHTML = reversed.map(item => {
+                const isSelected = item.level === activeLevel;
+                const activeRing = isSelected
+                    ? "ring-4 ring-amber-300 shadow-lg scale-[1.02] z-10"
+                    : "opacity-90 hover:opacity-100";
+                const examBadge = item.level === 5
+                    ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-300 text-amber-950 text-[10px] font-black">必考</span>`
+                    : "";
+                return `
+                    <button
+                        onclick="selectPyramidLevel(${item.level})"
+                        class="pyramid-step ${item.widthClass} ${item.color} ${activeRing} text-white rounded-xl py-2.5 px-3 sm:px-4 flex items-center justify-between shadow-sm cursor-pointer text-left"
+                    >
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-6 h-6 rounded-lg bg-black/20 flex items-center justify-center text-xs font-black flex-shrink-0">${item.level}</span>
+                            <span class="font-black text-sm sm:text-base truncate">${item.title}</span>
+                            ${examBadge}
+                        </div>
+                        <span class="text-base sm:text-lg flex-shrink-0 ml-2">${item.icon}</span>
+                    </button>
+                `;
+            }).join("");
+
+            updatePyramidDetail();
+        }
+
+        function selectPyramidLevel(level) {
+            activeLevel = level;
+            renderPyramid();
+        }
+
+        function stepPyramid(delta) {
+            let next = activeLevel + delta;
+            if (next > 8) next = 1;
+            if (next < 1) next = 8;
+            selectPyramidLevel(next);
+        }
+
+        function updatePyramidDetail() {
+            const item = hierarchyData.find(d => d.level === activeLevel);
+            if (!item) return;
+
+            document.getElementById("pyramid-detail-header").className = `p-5 ${item.lightBg} border-b ${item.border}`;
+            const badgeEl = document.getElementById("pd-level-badge");
+            badgeEl.textContent = `Level ${item.level} / 8`;
+            badgeEl.className = `px-3 py-1 rounded-full text-xs font-black text-white ${item.badge}`;
+
+            document.getElementById("pd-school-tag").textContent = item.school;
+            document.getElementById("pd-title").textContent = `${item.icon} ${item.title}`;
+            document.getElementById("pd-en").textContent = item.en;
+            document.getElementById("pd-desc").textContent = item.desc;
+            document.getElementById("pd-example").textContent = item.example;
+            document.getElementById("pd-tip").textContent = item.tip;
+        }
+
+        // =========================================================================
+        // 3. 九大教學事件（外在事件 ⇄ 內在歷程 + 導引學習心向高亮）
+        // =========================================================================
+        const nineEventsGroups = [
+            {
+                phase: "第一階段：學習準備期（引發動機與建立心向）",
+                phaseColor: "text-indigo-700 bg-indigo-50 border-indigo-200",
+                items: [
+                    { step: 1, external: "引起注意", internal: "接受", tip: "用有趣提問、影片或聲音抓住感官注意。", isMindset: false },
+                    { step: 2, external: "告知目標", internal: "期望", tip: "讓學生知道這堂課學完能做到什麼，建立學習期望。", isMindset: true, mindsetNote: "導引學習心向：告知學習目標" },
+                    { step: 3, external: "刺激回想（先備知識）", internal: "提取", tip: "喚起舊經驗與起點行為，把舊知識從長期記憶提取出來。", isMindset: true, mindsetNote: "導引學習心向：回憶起點行為" }
+                ]
+            },
+            {
+                phase: "第二階段：獲得與表現期（核心教學與練習）",
+                phaseColor: "text-teal-700 bg-teal-50 border-teal-200",
+                items: [
+                    { step: 4, external: "呈現刺激", internal: "示教材、知覺選擇", tip: "呈現核心教材重點，引導學生注意關鍵特徵（選擇性知覺）。", isMindset: true, mindsetNote: "導引學習心向：呈現教材重點與刺激選擇性知覺" },
+                    { step: 5, external: "提供學習輔導", internal: "語意編輯", tip: "給提示、口訣、舉例或心智圖，幫助大腦做深層「語意編碼」。", isMindset: false },
+                    { step: 6, external: "引發表現", internal: "反應", tip: "讓學生實際練習、回答或操作，表現出學到的行為。", isMindset: false },
+                    { step: 7, external: "提供回饋", internal: "增強", tip: "立即告知對錯與改進建議，產生正向增強效果。", isMindset: false }
+                ]
+            },
+            {
+                phase: "第三階段：評量與遷移期（檢核與應用）",
+                phaseColor: "text-violet-700 bg-violet-50 border-violet-200",
+                items: [
+                    { step: 8, external: "評估表現", internal: "增強、喚回", tip: "透過測驗或實作檢核是否達成目標（同時具備增強與喚回）。", isMindset: false },
+                    { step: 9, external: "增進保留與遷移", internal: "喚回、類化", tip: "提供不同情境的延伸練習，讓知識能長期保留並「類化」應用。", isMindset: false }
+                ]
+            }
+        ];
+
+        let mindsetHighlightOn = false;
+        let internalMasked = false;
+
+        function renderNineEvents() {
+            const container = document.getElementById("events-container");
+            container.innerHTML = nineEventsGroups.map(group => {
+                const cardsHtml = group.items.map(ev => {
+                    const glowClass = (mindsetHighlightOn && ev.isMindset) ? "mindset-glow" : "bg-white border-slate-200";
+                    const mindsetTag = (mindsetHighlightOn && ev.isMindset)
+                        ? `<div class="mt-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-200/80 text-amber-950 text-xs font-black">🧭 ${ev.mindsetNote}</div>`
+                        : "";
+                    const maskedStyle = internalMasked
+                        ? "bg-slate-200 text-transparent select-none cursor-pointer hover:bg-slate-300"
+                        : "bg-teal-50 text-teal-800 border border-teal-200";
+
+                    return `
+                        <div class="rounded-2xl border-2 p-4 transition-all shadow-sm ${glowClass}">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <!-- 外在事件 -->
+                                <div class="flex items-start gap-3">
+                                    <span class="w-8 h-8 rounded-xl bg-indigo-600 text-white font-black text-sm flex items-center justify-center flex-shrink-0 mt-0.5">${ev.step}</span>
+                                    <div>
+                                        <div class="text-[11px] font-bold text-slate-400">外在教學事件</div>
+                                        <h4 class="text-base font-black text-slate-900">${ev.external}</h4>
+                                        <p class="text-xs text-slate-500 mt-0.5">${ev.tip}</p>
+                                        ${mindsetTag}
+                                    </div>
+                                </div>
+
+                                <!-- 連接箭頭 + 內在歷程 -->
+                                <div class="flex items-center gap-2 sm:flex-shrink-0 pl-11 sm:pl-0">
+                                    <span class="text-slate-400 font-bold text-sm">➔</span>
+                                    <div
+                                        onclick="revealSingleInternal(this)"
+                                        title="${internalMasked ? '點擊偷看答案' : ''}"
+                                        class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black transition text-center min-w-[130px] ${maskedStyle}"
+                                    >
+                                        <span class="block text-[10px] font-bold ${internalMasked ? 'text-transparent' : 'text-teal-600'}">學生內在歷程</span>
+                                        ${ev.internal}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+
+                return `
+                    <div class="space-y-3">
+                        <div class="inline-block px-3.5 py-1.5 rounded-xl border text-xs font-black ${group.phaseColor}">
+                            ${group.phase}
+                        </div>
+                        <div class="space-y-2.5">
+                            ${cardsHtml}
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function toggleMindsetHighlight() {
+            mindsetHighlightOn = !mindsetHighlightOn;
+            const banner = document.getElementById("mindset-banner");
+            const btnText = document.getElementById("mindset-btn-text");
+            const btn = document.getElementById("toggle-mindset-btn");
+
+            if (mindsetHighlightOn) {
+                banner.classList.remove("hidden");
+                btnText.textContent = "已開啟：導引學習心向高亮（點擊關閉）";
+                btn.classList.add("bg-amber-400", "text-amber-950");
+                btn.classList.remove("bg-amber-50", "text-amber-900");
+            } else {
+                banner.classList.add("hidden");
+                btnText.textContent = "點我標示「導引學習心向」範疇";
+                btn.classList.remove("bg-amber-400", "text-amber-950");
+                btn.classList.add("bg-amber-50", "text-amber-900");
+            }
+            renderNineEvents();
+        }
+
+        function toggleInternalMask() {
+            internalMasked = !internalMasked;
+            const btn = document.getElementById("toggle-internal-mask");
+            if (internalMasked) {
+                btn.textContent = "👁️ 顯示所有「內在歷程」";
+                btn.classList.replace("bg-slate-800", "bg-teal-600");
+            } else {
+                btn.textContent = "🙈 遮住「內在歷程」自我測驗";
+                btn.classList.replace("bg-teal-600", "bg-slate-800");
+            }
+            renderNineEvents();
+        }
+
+        function revealSingleInternal(el) {
+            if (!internalMasked) return;
+            el.classList.remove("bg-slate-200", "text-transparent", "hover:bg-slate-300");
+            el.classList.add("bg-teal-50", "text-teal-800", "border", "border-teal-200");
+            const sub = el.querySelector("span");
+            if (sub) {
+                sub.classList.remove("text-transparent");
+                sub.classList.add("text-teal-600");
+            }
+        }
+
+        // =========================================================================
+        // 4. 五大學習結果渲染
+        // =========================================================================
+        const outcomesData = [
+            {
+                num: "01",
+                title: "語文知識",
+                en: "Verbal Information",
+                bodyPart: "🗣️ 嘴巴說出來",
+                keyword: "Knowing What（陳述性知識）",
+                desc: "能用口語或文字陳述事實、名詞、名稱或資訊內容。",
+                example: "背誦九九乘法表、說出台灣百岳名稱、陳述歷史年代。",
+                accent: "border-t-indigo-500",
+                badge: "bg-indigo-100 text-indigo-700"
+            },
+            {
+                num: "02",
+                title: "心智技能",
+                en: "Intellectual Skills",
+                bodyPart: "🧠 大腦算與判",
+                keyword: "Knowing How（程序性知識）",
+                desc: "運用符號與規則進行辨別、分類、套用公式與解決問題的能力。",
+                example: "分辨動植物細胞、套用面積公式計算、寫出文法正確的英文句子。",
+                accent: "border-t-sky-500",
+                badge: "bg-sky-100 text-sky-700"
+            },
+            {
+                num: "03",
+                title: "認知策略",
+                en: "Cognitive Strategies",
+                bodyPart: "🧭 大腦管自己",
+                keyword: "後設認知・自我學習技巧",
+                desc: "學習者用來調控自己的注意、記憶、思考與解題流程的內在策略。",
+                example: "自己編口訣背書、畫心智圖整理筆記、寫考卷時先跳過難題。",
+                accent: "border-t-violet-500",
+                badge: "bg-violet-100 text-violet-700"
+            },
+            {
+                num: "04",
+                title: "動作技能",
+                en: "Motor Skills",
+                bodyPart: "🏃 四肢協調做",
+                keyword: "身體肌肉協調與流暢度",
+                desc: "透過練習使身體肌肉動作達到精準、流暢且協調的表現。",
+                example: "騎腳踏車、游泳換氣、打字盲打、投籃姿勢。",
+                accent: "border-t-emerald-500",
+                badge: "bg-emerald-100 text-emerald-700"
+            },
+            {
+                num: "05",
+                title: "態度",
+                en: "Attitudes",
+                bodyPart: "❤️ 內心做選擇",
+                keyword: "情意領域・行為傾向",
+                desc: "影響個人對人、事、物做出特定行動選擇的內在心理傾向。",
+                example: "養成垃圾分類的習慣、尊重不同文化、主動閱讀課外書。",
+                accent: "border-t-rose-500",
+                badge: "bg-rose-100 text-rose-700"
+            }
+        ];
+
+        function renderOutcomes() {
+            const grid = document.getElementById("outcomes-grid");
+            grid.innerHTML = outcomesData.map(item => `
+                <div class="bg-white rounded-2xl border border-slate-200 border-t-4 ${item.accent} p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${item.badge}">${item.bodyPart}</span>
+                            <span class="text-xs font-black text-slate-300">${item.num}</span>
+                        </div>
+                        <h3 class="text-xl font-black text-slate-900">${item.title}</h3>
+                        <div class="text-xs font-semibold text-slate-400 mb-3">${item.en}</div>
+                        <div class="text-xs font-bold text-slate-700 bg-slate-100 inline-block px-2.5 py-1 rounded-lg mb-2.5">
+                            ${item.keyword}
+                        </div>
+                        <p class="text-sm text-slate-600 leading-relaxed">${item.desc}</p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500">
+                        <strong class="text-slate-700">舉例：</strong>${item.example}
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        // =========================================================================
+        // 5. 考點實戰快測題庫與邏輯
+        // =========================================================================
+        const quizData = [
+            {
+                tag: "八大學習階層・必考陷阱",
+                q: "自然課時，老師請學生「比較動物細胞與植物細胞的構造差異」，這屬於蓋聶八大學習階層中的哪一項？",
+                options: ["概念學習 (Concept)", "辨別學習 (Multiple Discrimination)", "原則學習 (Rule)", "語文聯結學習 (Verbal Association)"],
+                correct: 1,
+                explain: "區分相似刺激（動物與植物細胞）中的「相異點」，是典型的【辨別學習】！"
+            },
+            {
+                tag: "八大學習階層・對比題",
+                q: "幼兒觀察後歸納出「四隻腳、會汪汪叫的都是狗」，這種歸納共同屬性並分類命名的學習屬於？",
+                options: ["辨別學習", "概念學習", "語文聯結學習", "訊號學習"],
+                correct: 1,
+                explain: "辨別是「找不同」，而歸納共同屬性並加以分類命名則是【概念學習】。"
+            },
+            {
+                tag: "八大學習階層・基礎層",
+                q: "「聽到上課鐘聲就感到緊張」與「老師點名時學生舉手」，分別對應哪兩個學習階層？",
+                options: [
+                    "訊號學習、刺激—反應學習",
+                    "刺激—反應學習、連鎖學習",
+                    "訊號學習、連鎖學習",
+                    "連鎖學習、語文聯結學習"
+                ],
+                correct: 0,
+                explain: "聽到鐘聲緊張是古典制約（訊號學習）；點名舉手是操作制約的具體單一動作反應（刺激—反應學習）。"
+            },
+            {
+                tag: "八大學習階層・連鎖比較",
+                q: "「綁鞋帶、解鎖開門」與「看到紅圓水果說出『蘋果』」，分別屬於？",
+                options: [
+                    "刺激—反應學習、辨別學習",
+                    "連鎖學習、語文聯結學習",
+                    "連鎖學習、概念學習",
+                    "動作技能、原則學習"
+                ],
+                correct: 1,
+                explain: "多個動作的順序連結是【連鎖學習】；語文性質的連鎖則是【語文聯結學習】。"
+            },
+            {
+                tag: "八大學習階層・高層次",
+                q: "學生理解「水加熱到 100°C 會沸騰」的因果關係，這屬於哪一個學習階層？",
+                options: ["概念學習", "辨別學習", "原則／規則學習", "問題解決"],
+                correct: 2,
+                explain: "理解兩個或多個概念之間的關係與因果律，屬於第 7 層【原則／規則學習】。"
+            },
+            {
+                tag: "九大教學事件・內在歷程",
+                q: "在蓋聶九大教學事件中，教師「提供學習輔導」主要支持學生大腦的哪一項內在歷程？",
+                options: ["知覺選擇", "語意編輯", "提取", "類化"],
+                correct: 1,
+                explain: "呈現刺激對應「知覺選擇」；提供學習輔導對應「語意編輯」（幫助大腦將新知識進行有意義的編碼）。"
+            },
+            {
+                tag: "九大教學事件・導引學習心向",
+                q: "下列哪一組教學事件皆屬於「導引學習心向（為新知識做認知準備）」的範疇？",
+                options: [
+                    "回憶起點行為、告知學習目標、呈現教材重點與刺激選擇性知覺",
+                    "引發表現、提供回饋、評估表現",
+                    "提供學習輔導、引發表現、增進保留與遷移",
+                    "訊號學習、連鎖學習、辨別學習"
+                ],
+                correct: 0,
+                explain: "「回憶起點行為（刺激回想）」、「告知學習目標」、「呈現教材重點與刺激選擇性知覺（呈現刺激）」皆屬導引學習心向的範疇。"
+            },
+            {
+                tag: "九大教學事件・順序與內在歷程",
+                q: "九大教學事件的最後一步「增進保留與遷移」，對應的內在學習歷程是？",
+                options: ["增強、喚回", "接受、期望", "喚回、類化", "反應、增強"],
+                correct: 2,
+                explain: "第 8 步評估表現對應「增強、喚回」；第 9 步增進保留與遷移對應「喚回、類化」。"
+            },
+            {
+                tag: "五大學習結果",
+                q: "下列何者「不屬於」蓋聶所提出的五大學習結果？",
+                options: ["語文知識", "心智技能", "認知策略", "情意鑑賞"],
+                correct: 3,
+                explain: "五大學習結果為：語文知識、心智技能、認知策略、動作技能、「態度」（口訣：語心認動態）。"
+            },
+            {
+                tag: "核心理論定位",
+                q: "關於蓋聶 (Gagné) 學習條件論的核心觀點，下列敘述何者最正確？",
+                options: [
+                    "完全反對行為學派，純粹屬於建構主義",
+                    "整合行為與認知學派，主張教學是支持內在學習歷程的外在事件",
+                    "主張學習不需要先備知識，八大階層可以任意跳躍順序",
+                    "認為學習結果只有動作技能與態度兩種"
+                ],
+                correct: 1,
+                explain: "蓋聶被譽為整合行為與認知學派的大師，強調教學就是安排外在事件來支持學生的內在學習歷程，且八大階層具累積性（由簡至繁）。"
+            }
+        ];
+
+        let qIdx = 0;
+        let qScore = 0;
+        let qLocked = false;
+
+        function renderQuiz() {
+            const item = quizData[qIdx];
+            qLocked = false;
+
+            document.getElementById("quiz-num").textContent = qIdx + 1;
+            document.getElementById("quiz-total").textContent = quizData.length;
+            document.getElementById("quiz-score").textContent = qScore;
+            document.getElementById("quiz-tag").textContent = item.tag;
+            document.getElementById("quiz-question").textContent = item.q;
+
+            const optsEl = document.getElementById("quiz-options");
+            optsEl.innerHTML = "";
+            item.options.forEach((opt, i) => {
+                const btn = document.createElement("button");
+                btn.className = "quiz-opt text-left p-3.5 sm:p-4 rounded-xl border-2 border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 transition font-medium text-slate-700 text-sm sm:text-base";
+                btn.textContent = `${String.fromCharCode(65 + i)}. ${opt}`;
+                btn.onclick = () => checkAnswer(i, btn);
+                optsEl.appendChild(btn);
+            });
+
+            document.getElementById("quiz-feedback").classList.add("hidden");
+            document.getElementById("quiz-next-btn").classList.add("hidden");
+        }
+
+        function checkAnswer(selected, btn) {
+            if (qLocked) return;
+            qLocked = true;
+
+            const item = quizData[qIdx];
+            const allBtns = document.querySelectorAll(".quiz-opt");
+            const fb = document.getElementById("quiz-feedback");
+
+            allBtns.forEach((b, i) => {
+                b.disabled = true;
+                if (i === item.correct) {
+                    b.classList.remove("border-slate-200", "hover:border-indigo-400");
+                    b.classList.add("border-emerald-500", "bg-emerald-50", "text-emerald-800", "font-bold");
+                }
+            });
+
+            if (selected === item.correct) {
+                qScore++;
+                document.getElementById("quiz-score").textContent = qScore;
+                fb.className = "rounded-xl p-4 text-sm leading-relaxed bg-emerald-50 border border-emerald-200 text-emerald-800";
+                fb.innerHTML = `<strong>✓ 答對了！</strong> ${item.explain}`;
+            } else {
+                btn.classList.remove("border-slate-200");
+                btn.classList.add("border-rose-500", "bg-rose-50", "text-rose-800");
+                fb.className = "rounded-xl p-4 text-sm leading-relaxed bg-rose-50 border border-rose-200 text-rose-800";
+                fb.innerHTML = `<strong>✕ 再記一次：</strong> ${item.explain}`;
+            }
+
+            fb.classList.remove("hidden");
+            const nextBtn = document.getElementById("quiz-next-btn");
+            nextBtn.textContent = qIdx === quizData.length - 1 ? "查看總成績 →" : "下一題 →";
+            nextBtn.classList.remove("hidden");
+        }
+
+        function nextQuiz() {
+            if (qIdx < quizData.length - 1) {
+                qIdx++;
+                renderQuiz();
+            } else {
+                document.getElementById("quiz-active-area").classList.add("hidden");
+                document.getElementById("quiz-result-area").classList.remove("hidden");
+                const pct = Math.round((qScore / quizData.length) * 100);
+                document.getElementById("quiz-final-score").textContent = `${qScore} / ${quizData.length} (${pct}%)`;
+                document.getElementById("quiz-emoji").textContent = pct === 100 ? "🏆" : pct >= 70 ? "🌟" : "💪";
+                document.getElementById("quiz-result-msg").textContent =
+                    pct === 100
+                        ? "太強了！蓋聶的五結果、八階層、九事件與導引學習心向你已經全部拿滿分！"
+                        : pct >= 70
+                        ? "觀念很穩囉！回去瞄一眼剛剛錯的階層或事件，下次就能輕鬆滿分！"
+                        : "建議先去玩一下「八大階層金字塔」和「九大事件遮蔽自測」，很快就會記起來！";
+            }
+        }
+
+        function restartQuiz() {
+            qIdx = 0;
+            qScore = 0;
+            document.getElementById("quiz-result-area").classList.add("hidden");
+            document.getElementById("quiz-active-area").classList.remove("hidden");
+            renderQuiz();
+        }
+
+        // 初始化所有視覺模組
+        window.addEventListener("DOMContentLoaded", () => {
+            renderPyramid();
+            renderNineEvents();
+            renderOutcomes();
+            renderQuiz();
+        });
+    </script>
+</body>
+</html>
