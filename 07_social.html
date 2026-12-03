@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>教育社會學與法規｜八大主題記憶艙</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* 3D 翻轉卡片 */
+        .perspective-1000 { perspective: 1000px; }
+        .transform-style-3d { transform-style: preserve-3d; }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .rotate-y-180 { transform: rotateY(180deg); }
+
+        /* 隱藏橫向捲軸 */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* 關鍵字挖空背誦 (Cloze) 樣式 */
+        .kw {
+            font-weight: 700;
+            color: #0f766e;
+            background-color: #f0fdfa;
+            padding: 0.05rem 0.35rem;
+            border-radius: 0.35rem;
+            transition: all 0.2s ease;
+        }
+        .dark .kw {
+            color: #5eead4;
+            background-color: rgba(20, 184, 166, 0.16);
+        }
+
+        /* 遮罩開啟時 */
+        body.cloze-active .kw:not(.revealed) {
+            background-color: #94a3b8;
+            color: transparent !important;
+            cursor: pointer;
+            user-select: none;
+            box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.08);
+        }
+        .dark body.cloze-active .kw:not(.revealed),
+        .dark.cloze-active .kw:not(.revealed) {
+            background-color: #475569;
+        }
+        body.cloze-active .kw:not(.revealed):hover {
+            background-color: #64748b;
+        }
+        body.cloze-active .kw.revealed {
+            background-color: #fef3c7;
+            color: #b45309;
+            cursor: pointer;
+        }
+        .dark body.cloze-active .kw.revealed {
+            background-color: rgba(245, 158, 11, 0.25);
+            color: #fcd34d;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-300">
+
+    <!-- 頂部導覽列 -->
+    <header class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-500 to-cyan-600 flex items-center justify-center text-white shadow-md">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">教育社會學與法規｜主題記憶艙</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">8 大分類主題・關鍵字遮罩背誦・圖解與題庫</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- 整體記憶進度 -->
+                <div class="hidden md:flex items-center gap-2.5 bg-slate-100 dark:bg-slate-800 px-3.5 py-1.5 rounded-xl text-xs font-semibold">
+                    <span class="text-slate-500 dark:text-slate-400">主題記憶進度</span>
+                    <div class="w-24 h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                        <div id="global-progress-bar" class="h-full bg-teal-500 transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <span id="global-progress-text" class="text-teal-600 dark:text-teal-400 font-bold">0%</span>
+                </div>
+
+                <!-- 深淺色模式切換 -->
+                <button id="theme-toggle" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition" title="切換深淺色模式" aria-label="切換深淺色模式">
+                    <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                    </svg>
+                    <svg class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主模式切換列 -->
+    <div class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 py-2.5">
+            <nav class="flex overflow-x-auto no-scrollbar gap-2" id="main-tabs">
+                <button data-tab="topics" class="tab-btn flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition">
+                    <span>📚</span> 八大主題分類記憶
+                </button>
+                <button data-tab="flashcards" class="tab-btn flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition">
+                    <span>🎴</span> 翻轉記憶卡
+                </button>
+                <button data-tab="quiz" class="tab-btn flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition">
+                    <span>⚡</span> 高頻速刷測驗
+                </button>
+            </nav>
+
+            <!-- 關鍵字遮罩背誦按鈕（在主題分頁顯示） -->
+            <button id="btn-cloze-toggle" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-100 text-amber-800 hover:bg-amber-200 dark:bg-amber-900/40 dark:text-amber-300 transition shadow-sm">
+                <span>🙈</span> <span id="cloze-label">開啟關鍵字遮罩背誦</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 主內容區 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+        <!-- ==================== 模式一：八大主題分類記憶 ==================== -->
+        <section id="section-topics" class="tab-section">
+            <div class="flex flex-col lg:flex-row gap-6">
+                
+                <!-- 左側：主題目錄側欄 (手機版為橫向捲動藥丸) -->
+                <aside class="lg:w-72 flex-shrink-0 space-y-3">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-sm lg:sticky lg:top-20">
+                        <div class="flex items-center justify-between mb-2.5 px-1">
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">主題分類導覽</span>
+                            <span id="topic-search-count" class="text-xs text-teal-600 dark:text-teal-400 font-bold">8 大主題</span>
+                        </div>
+                        
+                        <!-- 搜尋框 -->
+                        <div class="relative mb-3">
+                            <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                            </svg>
+                            <input type="text" id="topic-search" placeholder="快搜學者、名詞、數字..." class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-xl bg-slate-100 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-teal-500/40 transition">
+                        </div>
+
+                        <!-- 主題按鈕列表 -->
+                        <div id="topic-nav-list" class="flex lg:flex-col overflow-x-auto lg:overflow-visible no-scrollbar gap-1.5 pb-1 lg:pb-0">
+                            <!-- JS 動態生成 -->
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- 右側：主題詳細知識卡片區 -->
+                <div class="flex-1 min-w-0 space-y-5">
+                    <!-- 主題標題橫幅 -->
+                    <div id="topic-banner" class="bg-gradient-to-r from-teal-600 to-cyan-600 rounded-3xl p-5 sm:p-6 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <div id="banner-badge" class="inline-block px-2.5 py-0.5 rounded-full bg-white/20 text-xs font-bold mb-1.5">主題 1</div>
+                            <h2 id="banner-title" class="text-xl sm:text-2xl font-black">載入中...</h2>
+                            <p id="banner-desc" class="text-xs sm:text-sm text-teal-50 mt-1"></p>
+                        </div>
+                        <div class="flex items-center gap-2 flex-shrink-0">
+                            <button id="btn-reveal-all-in-topic" class="hidden px-3.5 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-bold transition">
+                                👁️ 全部揭曉／重蓋
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 專屬互動視覺圖解區（視主題自動顯示） -->
+                    <div id="topic-visual-slot" class="hidden"></div>
+
+                    <!-- 知識記憶卡片列表 -->
+                    <div id="topic-cards-container" class="space-y-4">
+                        <!-- JS 動態生成 -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 模式二：翻轉記憶卡 ==================== -->
+        <section id="section-flashcards" class="tab-section hidden space-y-6">
+            <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row gap-3 justify-between items-stretch sm:items-center">
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="fc-topic-filter" class="text-sm px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-semibold outline-none cursor-pointer">
+                        <option value="all">全部 8 大主題</option>
+                    </select>
+                    <select id="fc-status-filter" class="text-sm px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-semibold outline-none cursor-pointer">
+                        <option value="all">全部卡片</option>
+                        <option value="unmastered">只看未精熟</option>
+                        <option value="review">只看待加強 ⭐</option>
+                    </select>
+                </div>
+                <button id="fc-shuffle" class="px-4 py-2 text-sm font-bold rounded-xl bg-teal-50 text-teal-700 hover:bg-teal-100 dark:bg-teal-950/60 dark:text-teal-300 transition">
+                    🔀 隨機洗牌
+                </button>
+            </div>
+
+            <div id="fc-stage" class="max-w-2xl mx-auto">
+                <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2 px-1">
+                    <span id="fc-counter">第 1 / 1 張</span>
+                    <span class="hidden sm:inline">空白鍵翻面・左右鍵切換</span>
+                </div>
+                <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden mb-5">
+                    <div id="fc-progress-bar" class="h-full bg-gradient-to-r from-teal-500 to-cyan-500 transition-all duration-300" style="width: 10%"></div>
+                </div>
+
+                <div class="perspective-1000 w-full min-h-[340px] sm:min-h-[370px] cursor-pointer select-none" id="flashcard-wrapper">
+                    <div id="flashcard-inner" class="relative w-full min-h-[340px] sm:min-h-[370px] transition-transform duration-500 transform-style-3d">
+                        <!-- 正面 -->
+                        <div class="absolute inset-0 backface-hidden bg-white dark:bg-slate-900 rounded-3xl shadow-lg border border-slate-200 dark:border-slate-800 p-6 sm:p-8 flex flex-col justify-between">
+                            <div class="flex items-center justify-between gap-2">
+                                <span id="fc-front-cat" class="px-3 py-1 rounded-full text-xs font-bold bg-teal-100 text-teal-700 dark:bg-teal-900/50 dark:text-teal-300">分類</span>
+                                <span id="fc-status-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full hidden"></span>
+                            </div>
+                            <div class="my-auto text-center space-y-3 py-4">
+                                <h2 id="fc-front-title" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white leading-snug"></h2>
+                                <p id="fc-front-hint" class="text-sm sm:text-base text-slate-500 dark:text-slate-400"></p>
+                            </div>
+                            <div class="text-center text-xs font-semibold text-teal-600 dark:text-teal-400">👆 點擊翻面查看核心記憶點與口訣</div>
+                        </div>
+
+                        <!-- 背面 -->
+                        <div class="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-teal-50 to-white dark:from-slate-800 dark:to-slate-900 rounded-3xl shadow-lg border-2 border-teal-200 dark:border-teal-800 p-6 sm:p-8 flex flex-col justify-between overflow-y-auto">
+                            <div class="flex items-center justify-between gap-2 pb-3 border-b border-teal-100 dark:border-slate-700">
+                                <span id="fc-back-title" class="text-sm font-bold text-teal-700 dark:text-teal-300"></span>
+                                <span class="text-xs text-slate-400">點擊翻回正面</span>
+                            </div>
+                            <div class="my-auto py-4 space-y-3">
+                                <div id="fc-back-content" class="text-sm sm:text-base leading-relaxed text-slate-700 dark:text-slate-200 space-y-2"></div>
+                                <div class="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 rounded-xl p-3 text-xs sm:text-sm text-amber-900 dark:text-amber-200">
+                                    <strong>💡 秒殺口訣／陷阱：</strong><span id="fc-back-tip"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-5 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <div class="flex gap-2 w-full sm:w-auto">
+                        <button id="fc-prev" class="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold text-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">← 上一張</button>
+                        <button id="fc-next" class="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold text-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">下一張 →</button>
+                    </div>
+                    <div class="flex gap-2 w-full sm:w-auto">
+                        <button id="fc-mark-review" class="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 font-bold text-sm transition">⭐ 待加強</button>
+                        <button id="fc-mark-mastered" class="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm transition shadow-sm">✅ 已精熟</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="fc-empty" class="hidden text-center py-14 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800">
+                <div class="text-4xl mb-2">🎉</div>
+                <p class="font-bold text-slate-700 dark:text-slate-200 mb-3">沒有符合條件的記憶卡</p>
+                <button id="fc-reset" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-sm font-bold">顯示全部卡片</button>
+            </div>
+        </section>
+
+        <!-- ==================== 模式三：高頻速刷測驗 ==================== -->
+        <section id="section-quiz" class="tab-section hidden space-y-6">
+            <div id="quiz-start-screen" class="max-w-2xl mx-auto bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-6">
+                <div class="text-center space-y-2">
+                    <div class="w-14 h-14 mx-auto rounded-2xl bg-teal-100 dark:bg-teal-900/50 text-teal-600 dark:text-teal-300 flex items-center justify-center text-2xl">⚡</div>
+                    <h2 class="text-2xl font-extrabold">教育社會學與法規速刷測驗</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">涵蓋三大派典、性別障礙、班級體系、委員會計算、十二年國教與比較教育。</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-xs font-bold text-slate-400 block mb-1">選擇測驗主題</label>
+                        <select id="quiz-topic-select" class="w-full p-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold outline-none">
+                            <option value="all">全部主題綜合測驗</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-slate-400 block mb-1">題數設定</label>
+                        <select id="quiz-count-select" class="w-full p-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold outline-none">
+                            <option value="5">快速暖身（5 題）</option>
+                            <option value="10" selected>標準刷題（10 題）</option>
+                            <option value="99">全部題庫挑戰（20 題）</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3 pt-1">
+                    <button id="btn-start-quiz" class="flex-1 py-3.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold shadow-md transition">開始測驗</button>
+                    <button id="btn-retry-wrong" class="hidden py-3.5 px-5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 font-bold text-sm transition">
+                        🔥 專攻錯題 (<span id="wrong-count">0</span>)
+                    </button>
+                </div>
+            </div>
+
+            <div id="quiz-play-screen" class="hidden max-w-2xl mx-auto space-y-5">
+                <div class="flex items-center justify-between bg-white dark:bg-slate-900 px-5 py-3.5 rounded-2xl border border-slate-200 dark:border-slate-800">
+                    <div class="flex items-center gap-2.5">
+                        <span id="quiz-progress" class="text-sm font-bold text-teal-600 dark:text-teal-400">第 1 / 10 題</span>
+                        <span id="quiz-cat-badge" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 font-medium">主題</span>
+                    </div>
+                    <div class="text-sm font-bold text-emerald-600 dark:text-emerald-400">得分：<span id="quiz-score">0</span></div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-5">
+                    <h3 id="quiz-q-text" class="text-lg sm:text-xl font-bold leading-relaxed"></h3>
+                    <div id="quiz-opts" class="space-y-3"></div>
+                    <div id="quiz-exp" class="hidden rounded-2xl p-4 text-sm leading-relaxed border">
+                        <div id="quiz-exp-title" class="font-bold text-base mb-1"></div>
+                        <p id="quiz-exp-text" class="text-slate-700 dark:text-slate-300"></p>
+                    </div>
+                    <div class="flex justify-between items-center pt-2">
+                        <button id="btn-quit-quiz" class="text-xs font-semibold text-slate-400 hover:text-slate-600">返回設定</button>
+                        <button id="btn-next-q" class="hidden px-6 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm transition">下一題 →</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="quiz-result-screen" class="hidden max-w-2xl mx-auto bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 sm:p-8 text-center space-y-6">
+                <div id="res-emoji" class="text-5xl">🏆</div>
+                <div>
+                    <h2 class="text-2xl font-extrabold mb-1">測驗完成！</h2>
+                    <p id="res-msg" class="text-sm text-slate-500 dark:text-slate-400"></p>
+                </div>
+                <div class="grid grid-cols-3 gap-3 max-w-md mx-auto">
+                    <div class="bg-slate-50 dark:bg-slate-800/70 p-4 rounded-2xl">
+                        <div class="text-xs text-slate-500 mb-1">正確率</div>
+                        <div id="res-acc" class="text-2xl font-black text-teal-600 dark:text-teal-400">0%</div>
+                    </div>
+                    <div class="bg-emerald-50 dark:bg-emerald-950/40 p-4 rounded-2xl">
+                        <div class="text-xs text-emerald-600 mb-1">答對</div>
+                        <div id="res-ok" class="text-2xl font-black text-emerald-600">0</div>
+                    </div>
+                    <div class="bg-rose-50 dark:bg-rose-950/40 p-4 rounded-2xl">
+                        <div class="text-xs text-rose-600 mb-1">答錯</div>
+                        <div id="res-bad" class="text-2xl font-black text-rose-600">0</div>
+                    </div>
+                </div>
+                <div class="flex flex-wrap justify-center gap-3">
+                    <button id="btn-restart-quiz" class="px-6 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm">再測一次</button>
+                    <button id="btn-retry-session-wrong" class="hidden px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm">重練本次錯題</button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Toast 提示框 -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-bold shadow-xl opacity-0 pointer-events-none transition-all duration-300 translate-y-4">
+        提示訊息
+    </div>
+
+    <script>
+        /* =========================================================================
+           1. 八大主題分類完整資料庫 (內含 <span class="kw"> 供一鍵遮罩背誦)
+           ========================================================================= */
+        const TOPICS_DATA = [
+            {
+                id: 't1',
+                num: '01',
+                icon: '🏛️',
+                shortTitle: '三大派典與學者',
+                title: '主題一：教育社會學三大派典與核心學者',
+                desc: '掌握鉅觀（結構功能論、衝突理論）與微觀（解釋理論）的核心命題與代表學者秒殺對照。',
+                cards: [
+                    {
+                        id: 'c1-1',
+                        title: '教育社會學三大派典總覽',
+                        tag: '必考核心',
+                        body: `
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-xs sm:text-sm text-left border-collapse min-w-[540px]">
+                                    <thead>
+                                        <tr class="bg-slate-100 dark:bg-slate-800">
+                                            <th class="p-2.5 rounded-tl-lg">學派典範</th>
+                                            <th class="p-2.5">視角與核心觀點</th>
+                                            <th class="p-2.5">關鍵概念</th>
+                                            <th class="p-2.5 rounded-tr-lg">常考學者</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                                        <tr>
+                                            <td class="p-2.5 font-bold text-teal-700 dark:text-teal-400">結構功能論<br><span class="text-xs font-normal text-slate-400">(共識・鉅觀)</span></td>
+                                            <td class="p-2.5">社會如有機體、強調整合穩定；學校透過<span class="kw">功績主義</span>分配成就地位。</td>
+                                            <td class="p-2.5"><span class="kw">社會化</span>(小學道德)、<span class="kw">選擇</span>(中學能力)、顯/隱性功能、有機連帶。</td>
+                                            <td class="p-2.5">涂爾幹、帕森士、墨頓</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="p-2.5 font-bold text-rose-600 dark:text-rose-400">衝突理論<br><span class="text-xs font-normal text-slate-400">(衝突・鉅觀)</span></td>
+                                            <td class="p-2.5">社會充滿階級鬥爭；學校是統治階級合法化不平等與<span class="kw">階級再製</span>的工具。</td>
+                                            <td class="p-2.5"><span class="kw">文化資本</span>、<span class="kw">象徵暴力</span>、<span class="kw">符應原則</span>、抗拒文化、精緻/限制語言碼。</td>
+                                            <td class="p-2.5">馬克思、布迪爾、包爾斯與金帝斯、威里斯、伯恩斯坦、艾波</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="p-2.5 font-bold text-indigo-600 dark:text-indigo-400">解釋理論學派<br><span class="text-xs font-normal text-slate-400">(詮釋・微觀)</span></td>
+                                            <td class="p-2.5">關注教室內部師生互動；社會真實由行動者主觀詮釋與<span class="kw">情境定義</span>建構。</td>
+                                            <td class="p-2.5">自我實現預言、常規建立三階段、<span class="kw">新教育社會學</span>、破壞實驗。</td>
+                                            <td class="p-2.5">米德、布魯默、楊格、哈格里夫斯、貝克、葛芬柯</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        `,
+                        tip: '口訣：功能看「和諧功績」、衝突看「權力再製」、解釋看「教室微觀互動」。'
+                    },
+                    {
+                        id: 'c1-2',
+                        title: '結構功能論三巨頭：涂爾幹、帕森士、墨頓',
+                        tag: '高頻學者',
+                        body: `
+                            <ul class="space-y-2.5 text-sm leading-relaxed">
+                                <li><strong>1. 涂爾幹（教育社會學之父）：</strong>主張教育是年輕一代的系統性社會化。區分傳統同質的<span class="kw">機械連帶</span>與現代分工互賴的<span class="kw">有機連帶</span>。《道德教育》三要素：<span class="kw">紀律精神</span>、<span class="kw">對社會群體的依附</span>、<span class="kw">自主意志</span>（具約束力與引力）。</li>
+                                <li><strong>2. 帕森士（Parsons）：</strong>
+                                    <br>• 學校功能：國小重<span class="kw">社會化</span>（普遍性價值與道德責任）、國中以上重<span class="kw">選擇</span>（能力分流）、<span class="kw">照顧保護與延遲就業</span>屬隱性功能。主張以個人努力（成就地位）取代出身（先賦地位）＝<span class="kw">功績主義</span>。
+                                    <br>• 五組模式抉擇：感情性/感情中性、<span class="kw">廣布性/專門性</span>（傳統全人 vs 現代學以致用）、普遍性/獨特性、成就/歸因、自我/集體導向。
+                                </li>
+                                <li><strong>3. 墨頓（Merton）：</strong>
+                                    <br>• 三功能：<span class="kw">顯性功能</span>（預期公開，如傳授知識）、<span class="kw">隱性功能</span>（未預期，如交友聯誼、延遲就業）、<span class="kw">反功能</span>（負面破壞，如考試挫折）。
+                                    <br>• 結構緊張論五模式（目標／手段）：順從(+/+)、<span class="kw">創新(+/-)</span>、<span class="kw">儀式(-/+)</span>、退縮(-/-)、叛逆(以新替舊)。
+                                </li>
+                            </ul>
+                        `,
+                        tip: '考古題秒殺：傳統教師重完整人格、現代教師重學以致用＝「廣布性對專門性」。'
+                    },
+                    {
+                        id: 'c1-3',
+                        title: '衝突理論五大代表：布迪爾、包爾斯、伯恩斯坦、威里斯、艾波',
+                        tag: '考點核心',
+                        body: `
+                            <ul class="space-y-2.5 text-sm leading-relaxed">
+                                <li><strong>1. 布迪爾（Bourdieu）文化再製：</strong>四大資本為經濟、社會(人脈)、象徵(名譽)與<span class="kw">文化資本</span>（分三形態：<span class="kw">身體化</span>氣質談吐、<span class="kw">客體化</span>書籍樂器、<span class="kw">制度化</span>學歷證照）。學校將優勢階級文化包裝成客觀中立並強加於學生，稱為<span class="kw">象徵暴力</span>。</li>
+                                <li><strong>2. 包爾斯與金帝斯（Bowles & Gintis）：</strong>提出<span class="kw">符應原則</span>，學校結構、權威與獎懲對應資本主義職場（對勞工子女重服從守時；對菁英子女重自主領導）。</li>
+                                <li><strong>3. 伯恩斯坦（Bernstein）：</strong>中產階級用<span class="kw">精緻型符碼</span>（抽象邏輯），勞工階級用<span class="kw">限制型符碼</span>（情境依賴）。課程分<span class="kw">聚集型課程</span>（強分類、傳統分科）與<span class="kw">統合型課程</span>（弱分類、跨領域統整）。</li>
+                                <li><strong>4. 威里斯（Willis）《學習成為勞工》：</strong>勞工階級頑童 (Lads) 發展出鄙視文憑的<span class="kw">反學校文化（抗拒文化）</span>，雖非被動受害者，卻因抗拒而自我邊緣化，最終主動掉入階級複製陷阱。</li>
+                                <li><strong>5. 艾波（Apple）《意識形態與課程》：</strong>批判教科書為<span class="kw">官方知識</span>（不中立，藏霸權）；透過<span class="kw">潛在課程</span>灌輸順從；商業套裝教材導致教師<span class="kw">去技術化 (Deskilling)</span>、行政評鑑導致<span class="kw">密集化</span>；與貝恩合著倡導<span class="kw">民主學校</span>。</li>
+                                <li><strong>6. 吉洛斯（Giroux）：</strong>倡導教師成為<span class="kw">轉化型知識分子</span>，引導批判意識形態。</li>
+                            </ul>
+                        `,
+                        tip: '艾波口訣：「官方知識不中立，霸權意識藏裡面；套裝教材去技術，倡導民主學校來轉化！」'
+                    },
+                    {
+                        id: 'c1-4',
+                        title: '解釋理論學派（微觀）與特諾社會流動',
+                        tag: '微觀互動',
+                        body: `
+                            <ul class="space-y-2 text-sm leading-relaxed">
+                                <li><strong>新教育社會學（楊格 M. Young）：</strong>核心提問「<span class="kw">是誰的知識最有價值？</span>」，主張知識是社會權力建構與協商的產物。</li>
+                                <li><strong>常規建立三階段（哈格里夫斯 D. Hargreaves）：</strong><span class="kw">試探 (Speculation)</span> → <span class="kw">澄清 (Clarification)</span> → <span class="kw">鞏固 (Stabilization)</span>。</li>
+                                <li><strong>標籤理論（Becker 等）：</strong>教師主觀期待與偏差標籤迫使學生內化，形成<span class="kw">自我實現預言（比馬龍效應）</span>。</li>
+                                <li><strong>俗民方法論（Garfinkel）：</strong>研究日常常識性知識與潛在互動規則，常用<span class="kw">破壞實驗</span>揭露潛在規範。</li>
+                                <li><strong>特諾（Turner）社會流動：</strong><span class="kw">競爭性流動</span>（如美國，延緩分流、公平競爭） vs. <span class="kw">贊助性流動</span>（如英國早期，菁英提早挑選培植）。</li>
+                            </ul>
+                        `,
+                        tip: '看到「試探→澄清→鞏固」選哈格里夫斯；看到「破壞實驗」選俗民方法論。'
+                    }
+                ]
+            },
+            {
+                id: 't2',
+                num: '02',
+                icon: '⚖️',
+                shortTitle: '機會均等與文化',
+                title: '主題二：教育機會均等、文化資本與經典名著',
+                desc: '釐清兩大經典報告書、財政公平、文化雜食、涵化 vs 同化，以及四本常混淆的教育名著。',
+                cards: [
+                    {
+                        id: 'c2-1',
+                        title: '教育機會均等三層次、兩大報告書與財政公平',
+                        tag: '必背報告',
+                        body: `
+                            <ul class="space-y-2.5 text-sm leading-relaxed">
+                                <li><strong>均等三層次：</strong><span class="kw">基本條件均等</span>（入學機會與硬體）→ <span class="kw">歷程均等</span>（因材施教、消除偏見）→ <span class="kw">結果均等</span>（弱勢群體成功比例相仿）。</li>
+                                <li><strong>柯爾曼報告書 (1966，美)：</strong>發現影響學業成就的決定性關鍵是<span class="kw">家庭社經背景（社會資本）</span>而非學校資源，催化「結果均等」理念。</li>
+                                <li><strong>普勞頓報告書 (1967，英)：</strong>提出<span class="kw">積極性差別待遇</span>，給予不利地區更多補償資源，為<span class="kw">教育優先區</span>濫觴。</li>
+                                <li><strong>財政公平原則：</strong><span class="kw">水平公平</span>＝同等條件給予相同待遇；<span class="kw">垂直公平</span>＝對弱勢不利者提供額外資源補助。</li>
+                            </ul>
+                        `,
+                        tip: '口訣：柯爾曼看「家庭背景」；普勞頓推「積極差別待遇／教育優先區」；垂直公平救弱勢！'
+                    },
+                    {
+                        id: 'c2-2',
+                        title: '文化雜食、品味區判、青少年次文化與「涵化」辨析',
+                        tag: '觀念陷阱',
+                        body: `
+                            <ul class="space-y-2.5 text-sm leading-relaxed">
+                                <li><strong>文化雜食 (Cultural Omnivore)：</strong>非消除階級！而是兼具高雅與大眾文化，形成具跨階級溝通優勢的新「秀異」<span class="kw">優勢文化資本</span>。</li>
+                                <li><strong>品味區判（布迪爾秀異理論）：</strong>透過對音樂、藝術、服飾的品味劃定團體界線，高階品味藉由貶抑大眾通俗品味維持優越感。</li>
+                                <li><strong>青少年次文化：</strong>青少年為追求同儕歸屬感，發展出有別於成人主流的語言、風格與流行偏好，常帶抗拒成人權威與求自主特質。</li>
+                                <li><strong>涵化 vs. 同化 vs. 調適 vs. 示範：</strong>
+                                    <br>• <span class="kw">涵化 (Acculturation)</span>：兩個不同文化持續接觸、雙方互相影響調適（多元文化學生在原生家庭與主流學校間的適應）。
+                                    <br>• <span class="kw">同化 (Assimilation)</span>：少數族群完全被主流文化吞併、失去原有特色。
+                                    <br>• 調適 (皮亞傑)：修改內在認知基模；示範作用 (班杜拉)：觀察模仿行為。
+                                </li>
+                            </ul>
+                        `,
+                        tip: '陷阱：題目問多元文化學生在家庭與學校間互動適應＝「涵化」（不是同化！）。'
+                    },
+                    {
+                        id: 'c2-3',
+                        title: '四本常考教育社會學／改革名著辨析',
+                        tag: '書名配對',
+                        body: `
+                            <ul class="space-y-2 text-sm leading-relaxed">
+                                <li>• <strong>伊利希 (Ivan Illich)《非學校化社會》：</strong>解構學校對學習的壟斷，建立開放去中心化的<span class="kw">學習網絡</span>。</li>
+                                <li>• <strong>葛拉塞 (Glasser)《沒有失敗的學校》：</strong>基於<span class="kw">抉擇理論</span>，營造溫暖支持、免除失敗恐懼的環境，建立成功認同。</li>
+                                <li>• <strong>康茲 (Counts)《學校敢勇於建立新的社會秩序嗎？》：</strong><span class="kw">社會重建主義</span>奠基作，主張學校應主導社會改革。</li>
+                                <li>• <strong>赫許 (Hirsch)《我們所需要的學校》：</strong>倡導<span class="kw">文化素養 (Cultural Literacy)</span> 與核心知識論（偏傳統課程觀）。</li>
+                            </ul>
+                        `,
+                        tip: '看到「學習網絡／去學校化」秒選伊利希 (Illich)！'
+                    }
+                ]
+            },
+            {
+                id: 't3',
+                num: '03',
+                icon: '⚧️',
+                shortTitle: '性別議題與性平法',
+                title: '主題三：性別議題、潛在課程與性平法規',
+                desc: '職場四大隱喻、水平與垂直隔離、薩克夫婦七偏見、女性主義三流派與性平法必背數字。',
+                cards: [
+                    {
+                        id: 'c3-1',
+                        title: '性別社會化、隔離與職場四大屏障隱喻',
+                        tag: '高頻考點',
+                        body: `
+                            <ul class="space-y-2 text-sm leading-relaxed">
+                                <li><strong>水平性別隔離（性別社會化）：</strong>女性內化「溫柔照顧」期待進入教保與基礎教育（母職延伸）；男性被連結於「理性權威」導致國高中男師比率上升。</li>
+                                <li><strong>垂直性別隔離（性別階層化）：</strong>女性圈限基層教學，決策職位（校長）由男性壟斷。</li>
+                                <li><strong>職場四大隱喻：</strong>
+                                    <br>1. <span class="kw">玻璃天花板 (Glass Ceiling)</span>：阻礙女性晉升高級主管／校長的無形障礙。
+                                    <br>2. <span class="kw">玻璃手扶梯 (Glass Escalator)</span>：男性進入女性為主行業（幼教、國小、護理）反而升遷更快、薪資更高。
+                                    <br>3. <span class="kw">黏地板 (Sticky Floor)</span>：基層女性因低薪、家庭照顧被黏在低階職位難以流動。
+                                    <br>4. <span class="kw">玻璃懸崖 (Glass Cliff)</span>：組織陷入重大危機衰退時才任命女性當最高領導人，承擔高失敗風險。
+                                </li>
+                            </ul>
+                        `,
+                        tip: '口訣：女升不上去＝天花板；男在女校升超快＝手扶梯；女卡底層＝黏地板；危機才推女上台＝懸崖。'
+                    },
+                    {
+                        id: 'c3-2',
+                        title: '薩克夫婦 (Sadker & Sadker) 教材七大性別偏見',
+                        tag: '申論必備',
+                        body: `
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm">
+                                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70"><strong>1. <span class="kw">消逝不見／排除</span>：</strong>女性或少數族群在插圖、文字出現次數遠低於男性。</div>
+                                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70"><strong>2. <span class="kw">刻板印象化</span>：</strong>將特定人格、職業、家庭角色直接與性別畫上等號。</div>
+                                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70"><strong>3. <span class="kw">不平衡與選擇性</span>：</strong>只呈現男性主體歷史與科學視角，忽視女性貢獻。</div>
+                                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70"><strong>4. <span class="kw">不真實／虛飾</span>：</strong>粉飾太平，假裝社會上沒有性別不平等與歧視。</div>
+                                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70"><strong>5. <span class="kw">片段化與隔離</span>：</strong>把女性題材單獨放在側邊欄或附錄，未自然融入主流。</div>
+                                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70"><strong>6. <span class="kw">語言偏見</span>：</strong>男性中心字彙（英文用 man 代指人類、中文萬用「他」）。</div>
+                                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 sm:col-span-2"><strong>7. <span class="kw">唯美主義／畫餅充飢 (Cosmetic Bias)</span>：</strong>封面放女生照片應付審查，內頁卻無女性實質貢獻內容。</div>
+                            </div>
+                        `,
+                        tip: '特別留意第 5 項（放側邊欄＝片段隔離）與第 7 項（封面有女生、內頁沒內容＝唯美主義）。'
+                    },
+                    {
+                        id: 'c3-3',
+                        title: '課堂潛在偏見、性別強化辨析、女性主義與族群偏見',
+                        tag: '細節比較',
+                        body: `
+                            <ul class="space-y-2 text-sm leading-relaxed">
+                                <li><strong>課堂潛在偏見與歸因：</strong>男生發言關注較多；成功時稱讚男生「聰明有天賦（<span class="kw">能力歸因</span>）」、稱讚女生「認真乖巧（<span class="kw">努力聽話歸因</span>）」。理想目標為 Bem 提出的<span class="kw">雙性化人格 (Androgyny)</span>（兼具獨立果決與溫柔同理）。</li>
+                                <li><strong>四個易混淆名詞：</strong><span class="kw">性別強化</span>（青春期初期僵化認同傳統刻板印象，如大雄拒做家事）；性別分化（幼兒期起習得社會期望性別行為）；性別認同（3-4歲接納生理性別）；性別區隔（國小中年級前遊戲只找同性）。</li>
+                                <li><strong>女性主義三流派：</strong><span class="kw">自由主義</span>（追求機會與法律平等、破除男女分科）；<span class="kw">基進／激進主義</span>（顛覆<span class="kw">父權體制</span>壓迫）；<span class="kw">社會主義</span>（父權＋<span class="kw">資本主義</span>雙重剝削、關注家務不計酬）。</li>
+                                <li><strong>性平法三大數字：</strong>性平會女性委員<span class="kw">≥ 1/2</span>；知悉校園性平事件<span class="kw">24 小時內</span>通報；國中小每學期性平課程活動（採融入式教學）至少<span class="kw">4 小時</span>。</li>
+                                <li><strong>族群偏見三大表現：</strong>主流族群中心主義（史觀偏頗）、角色刻板印象與不可見性、文化抹煞與同化觀點。</li>
+                            </ul>
+                        `,
+                        tip: '性平法數字口訣：「女半(1/2)、日通(24h)、學四(4小時)」。'
+                    }
+                ]
+            },
+            {
+                id: 't4',
+                num: '04',
+                icon: '🏫',
+                shortTitle: '班級體系與教養',
+                title: '主題四：班級社會體系、教師文化與父母教養',
+                desc: '含蓋哲爾與謝倫社會系統互動圖、三大領導型態、角色衝突、哈格里夫斯教學文化與包姆林教養四象限。',
+                visual: 'visual-social-system',
+                cards: [
+                    {
+                        id: 'c4-1',
+                        title: '蓋哲爾與謝倫：三大領導型態與調適機制',
+                        tag: '極高頻考點',
+                        body: `
+                            <div class="overflow-x-auto mb-3">
+                                <table class="w-full text-xs sm:text-sm text-left border-collapse min-w-[540px]">
+                                    <thead>
+                                        <tr class="bg-slate-100 dark:bg-slate-800">
+                                            <th class="p-2.5 rounded-tl-lg">領導型態</th>
+                                            <th class="p-2.5">導向與比重</th>
+                                            <th class="p-2.5">對應調適機制</th>
+                                            <th class="p-2.5 rounded-tr-lg">實務特徵</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                                        <tr>
+                                            <td class="p-2.5 font-bold">規範型 (Nomothetic)</td>
+                                            <td class="p-2.5">制度中心 (<span class="kw">R > P</span>)</td>
+                                            <td class="p-2.5"><span class="kw">人格社會化</span>（壓抑個人符法規）</td>
+                                            <td class="p-2.5">依法行政、標準 SOP、重視紀律權威</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="p-2.5 font-bold">觀點型 (Ideographic)</td>
+                                            <td class="p-2.5">個人中心 (<span class="kw">P > R</span>)</td>
+                                            <td class="p-2.5"><span class="kw">角色人格化</span>（彈性修規顧個人）</td>
+                                            <td class="p-2.5">關懷個別差異、重視情感與彈性</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="p-2.5 font-bold text-teal-600 dark:text-teal-400">權變型 (Transactional)</td>
+                                            <td class="p-2.5">動態平衡 (<span class="kw">R ≈ P</span>)</td>
+                                            <td class="p-2.5">動態調適（最理想型態）</td>
+                                            <td class="p-2.5">依情境權衡，藉良好班級氣氛達雙贏</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p class="text-sm"><strong>擴充第三維度（人類學／文化維度）：</strong>氣氛 (Ethos) → 價值 (Values) → 實踐 (Practices)。</p>
+                        `,
+                        tip: '口訣：「壓抑自己叫『人格社會化』，發揮特色叫『角色人格化』，不求回報叫『組織公民行為』！」'
+                    },
+                    {
+                        id: 'c4-2',
+                        title: '三大角色衝突、哈格里夫斯教學文化、倦怠與權力基礎',
+                        tag: '現場必考',
+                        body: `
+                            <ul class="space-y-2 text-sm leading-relaxed">
+                                <li><strong>三大角色衝突：</strong>
+                                    <br>• <span class="kw">角色內衝突 (Intra-role)</span>：同一角色（導師）面對不同對象（行政 vs 家長）的矛盾期待。
+                                    <br>• <span class="kw">角色間衝突 (Inter-role)</span>：身兼兩角色（學務主任又是違規學生的父親）。
+                                    <br>• <span class="kw">角色與人格衝突</span>：組織角色期望（要陳老師續任組長）與個人需求傾向（想進修碩士）抵觸。
+                                </li>
+                                <li><strong>哈格里夫斯四種教學文化：</strong><span class="kw">個人主義</span>（孤立獨行）、<span class="kw">合作文化</span>（自發對等觀課研討）、<span class="kw">強制領導</span>（行政由上而下強迫合作，生束縛感）、<span class="kw">巴爾幹化</span>（依學科劃分派系、競爭對立）。</li>
+                                <li><strong>教師倦怠三向度：</strong><span class="kw">情緒耗竭</span>、個人成就低落、<span class="kw">人格解體</span>（對學生冷漠疏離、視為威脅）。</li>
+                                <li><strong>法蘭奇與拉芬五權力：</strong>法職權、強制權、酬賞權、<span class="kw">專家權</span>（專業教學力）、<span class="kw">參照權</span>（道德人格感召）。</li>
+                            </ul>
+                        `,
+                        tip: '巴爾幹化＝校內分成國文派、數學派等小團體互不往來甚至對立！'
+                    }
+                ]
+            },
+            {
+                id: 't5',
+                num: '05',
+                icon: '🤖',
+                shortTitle: 'AI 異化與咖啡館',
+                title: '主題五：當代議題（AI 異化、世界咖啡館、學校文化）',
+                desc: '教檢綜合題新寵！掌握生成式 AI 帶來的教師異化、世界咖啡館七原則與學校文化三層次。',
+                cards: [
+                    {
+                        id: 'c5-1',
+                        title: '生成式 AI 與教師「異化現象」及避免策略',
+                        tag: '申論熱門',
+                        body: `
+                            <ul class="space-y-2 text-sm leading-relaxed">
+                                <li><strong>異化現象內涵：</strong>教師產生<span class="kw">去技能化 (Deskilling)</span> 與主體性喪失。過度依賴者直接複製貼上，從「教學創作者」降格為「被動傳遞者」；抗拒者則感專業權威受脅迫而對教學產生疏離感。</li>
+                                <li><strong>避免方式（二策略）：</strong>
+                                    <br>1. 堅守「<span class="kw">教師為決策主體</span>」之人機協作定位：AI 僅為輔助，教師須進行批判審查、檢驗與二次轉化創作。
+                                    <br>2. 透過專業社群（如世界咖啡館）實施「<span class="kw">痛點導向</span>」AI 素養研習：學習精準下達提示詞 (Prompt) 與除錯檢驗，提升專業勝任感。
+                                </li>
+                            </ul>
+                        `,
+                        tip: '作答關鍵字：去技能化、主體性喪失、人機協作、二次轉化創作、痛點導向研習。'
+                    },
+                    {
+                        id: 'c5-2',
+                        title: '世界咖啡館 (World Café) 七大溝通原則 & 學校文化三層次',
+                        tag: '實務必背',
+                        body: `
+                            <div class="space-y-3 text-sm">
+                                <div>
+                                    <strong>世界咖啡館七大原則：</strong>
+                                    <ol class="list-decimal list-inside mt-1 space-y-1 text-slate-700 dark:text-slate-300">
+                                        <li>為議題<span class="kw">設定情境</span> (Set the Context)</li>
+                                        <li>營造<span class="kw">友善空間</span> (Create Welcoming Space)</li>
+                                        <li>探討<span class="kw">攸關緊要的問題</span> (Explore Questions that Matter)</li>
+                                        <li>鼓勵<span class="kw">人人貢獻</span> (Encourage Everyone's Contribution)</li>
+                                        <li>交流與<span class="kw">連結不同觀點</span> (Connect Diverse Perspectives)</li>
+                                        <li>共同<span class="kw">傾聽深層見解</span> (Listen Together for Insights)</li>
+                                        <li>分享<span class="kw">集體智慧</span> (Share Collective Discoveries)</li>
+                                    </ol>
+                                </div>
+                                <div class="p-3 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800">
+                                    <strong>學校文化三層次：</strong><span class="kw">物質文化</span>（如校園環境再造、視覺美感、實體硬體）、<span class="kw">制度文化</span>（校規、行政組織）、<span class="kw">精神文化</span>（校訓、核心價值、師生信念）。
+                                </div>
+                            </div>
+                        `,
+                        tip: '考題看到「校園環境再造、視覺美感景觀改善」＝物質文化！'
+                    }
+                ]
+            },
+            {
+                id: 't6',
+                num: '06',
+                icon: '📋',
+                shortTitle: '校園流程與委員會',
+                title: '主題六：校園事件處理流程、委員會比例與教師法',
+                desc: '圖解不適任教師處理流程（校事會議、教評會、考核會、專審會），並一次背熟 11 大委員會法定比例！',
+                visual: 'visual-campus-flow',
+                cards: [
+                    {
+                        id: 'c6-1',
+                        title: '11 大委員會法定組成與性別比例秒殺表',
+                        tag: '數字必考',
+                        body: `
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-xs sm:text-sm text-left border-collapse min-w-[560px]">
+                                    <thead>
+                                        <tr class="bg-slate-100 dark:bg-slate-800">
+                                            <th class="p-2.5 rounded-tl-lg">委員會</th>
+                                            <th class="p-2.5">設置單位</th>
+                                            <th class="p-2.5">特殊委員或人數比例</th>
+                                            <th class="p-2.5 rounded-tr-lg">性別比例</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                                        <tr><td class="p-2 font-bold">中央性平會</td><td class="p-2">教育部</td><td class="p-2">專家/民間/學生/實務 <span class="kw">≥ 2/3</span></td><td class="p-2">女性<span class="kw">≥ 1/2</span>；任一<span class="kw">≥ 1/3</span></td></tr>
+                                        <tr><td class="p-2 font-bold">地方性平會</td><td class="p-2">縣市政府</td><td class="p-2">專家/民間/學生/實務 <span class="kw">≥ 1/3</span></td><td class="p-2">女性<span class="kw">≥ 1/2</span></td></tr>
+                                        <tr><td class="p-2 font-bold">學校性平會</td><td class="p-2">各級學校</td><td class="p-2">教師、職工、家長、學生、專家</td><td class="p-2">女性<span class="kw">≥ 1/2</span></td></tr>
+                                        <tr><td class="p-2 font-bold">教評會</td><td class="p-2">高中以下</td><td class="p-2">5-19人；未兼行政/董事教師 <span class="kw">≥ 1/2</span></td><td class="p-2">任一性別<span class="kw">≥ 1/3</span></td></tr>
+                                        <tr><td class="p-2 font-bold">考核會</td><td class="p-2">公立高中以下</td><td class="p-2">每 <span class="kw">3 人至少 1 名</span>未兼行政教師</td><td class="p-2">任一性別<span class="kw">≥ 1/3</span></td></tr>
+                                        <tr><td class="p-2 font-bold text-rose-600 dark:text-rose-400">教師申評會</td><td class="p-2">學校／主管機關</td><td class="p-2">未兼行政教師 <span class="kw">≥ 2/3</span>（21人至少14位）</td><td class="p-2">任一性別<span class="kw">≥ 1/3</span></td></tr>
+                                        <tr><td class="p-2 font-bold">特諮會／鑑輔會</td><td class="p-2">各級主管機關</td><td class="p-2">行政類代表合計 <span class="kw">≤ 1/2</span></td><td class="p-2">任一性別<span class="kw">≥ 1/3</span></td></tr>
+                                        <tr><td class="p-2 font-bold">特推會</td><td class="p-2">學校</td><td class="p-2">特教學生及家長代表</td><td class="p-2">任一性別<span class="kw">≥ 1/3</span></td></tr>
+                                        <tr><td class="p-2 font-bold">遴輔會</td><td class="p-2">技藝教育國中</td><td class="p-2"><span class="kw">7～15人</span>；校長、輔導主任當然委員</td><td class="p-2">任一性別<span class="kw">≥ 1/3</span></td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        `,
+                        tip: '秒殺法則：只要叫「性平會」都是女性≥1/2；其餘幾乎都是任一性別≥1/3！未兼行政教師比例：申評會(2/3) > 教評會(1/2) > 考核會(1/3)。'
+                    },
+                    {
+                        id: 'c6-2',
+                        title: '《教師法》權利與義務（第 31、32 條）',
+                        tag: '法規基本盤',
+                        body: `
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                                <div class="p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-800">
+                                    <div class="font-bold text-emerald-700 dark:text-emerald-400 mb-1.5">教師權利（第 31 條）</div>
+                                    <ul class="list-disc list-inside space-y-1">
+                                        <li>對教學及行政提興革意見</li>
+                                        <li>享有<span class="kw">專業自主權</span>（教學與評量）</li>
+                                        <li>依法參加在職進修、研究交流</li>
+                                        <li>權益受侵害依法提起<span class="kw">申訴</span></li>
+                                    </ul>
+                                </div>
+                                <div class="p-3.5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-800">
+                                    <div class="font-bold text-amber-700 dark:text-amber-400 mb-1.5">教師義務（第 32 條）</div>
+                                    <ul class="list-disc list-inside space-y-1">
+                                        <li>遵守聘約，維護校譽</li>
+                                        <li>維護學生受教權益與校園安全</li>
+                                        <li>依規定安排<span class="kw">擔任導師</span></li>
+                                        <li>恪遵專業倫理、充實專業知能</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        `,
+                        tip: '注意：「擔任導師」是法定義務；「在職進修」同時具權利與專業成長義務色彩。'
+                    }
+                ]
+            },
+            {
+                id: 't7',
+                num: '07',
+                icon: '📜',
+                shortTitle: '國教・扶助・實驗',
+                title: '主題七：十二年國教、學習扶助、實驗三法與教育法規',
+                desc: '彙整所有教檢最愛考的「法規數字陷阱」：免試比例、學習歷程件數、寒暑假節數、實驗三法。',
+                cards: [
+                    {
+                        id: 'c7-1',
+                        title: '十二年國教、高級中等教育法與學習歷程檔案',
+                        tag: '法規數字',
+                        body: `
+                            <ul class="space-y-2 text-sm leading-relaxed">
+                                <li><strong>法源分工：</strong>前 9 年國民教育依《國民教育法》及《<span class="kw">強迫入學條例</span>》（強迫、免費）；後 3 年高級中等教育依《高級中等教育法》（<span class="kw">非強迫入學</span>）。</li>
+                                <li><strong>高中四類型：</strong><span class="kw">普通型</span>、技術型、綜合型、<span class="kw">單科型</span>。</li>
+                                <li><strong>升學入學：</strong>以<span class="kw">免試入學</span>為主（占核定名額 <span class="kw">75% 以上</span>）、特色招生為輔（分甄選與考試分發，且特招<span class="kw">應於免試入學後辦理</span>）；全國劃分 <span class="kw">15 個就學區</span>，共同就學區免遷戶口。</li>
+                                <li><strong>學習歷程檔案：</strong>每學年自行登錄至多 <span class="kw">10 項多元表現</span>；每學期至多 <span class="kw">6 件課程學習成果</span>；經學生同意勾選後釋出予大專招聯會。</li>
+                            </ul>
+                        `,
+                        tip: '口訣：「免試75%先辦、特招在後；歷程多元一年10、課程一學期6」。'
+                    },
+                    {
+                        id: 'c7-2',
+                        title: '學習扶助（補救教學）與實驗教育三法',
+                        tag: '陷阱密集區',
+                        body: `
+                            <ul class="space-y-2 text-sm leading-relaxed">
+                                <li><strong>學習扶助（補救教學）：</strong>
+                                    <br>• 師資資格：大二以上師資生修完「<span class="kw">18 小時</span>學習扶助師資研習」證書即可授課。
+                                    <br>• 開班人數：每班 <span class="kw">6 至 12 人</span>為原則。
+                                    <br>• 實施科目：國、數為 1-9 年級；<span class="kw">英語自 3 至 9 年級</span>（一、二年級不實施）。
+                                    <br>• 寒暑假節數：寒假 <span class="kw">20 節</span>（非40節）、暑假 <span class="kw">80 節</span>；正式課採抽離式或課餘辦理。
+                                </li>
+                                <li><strong>實驗教育三法（民國 103 年公布）：</strong>
+                                    <br>• 保障學生學習權與家長教育選擇權（在家自學法源）；招收學齡 <span class="kw">6 至 18 歲</span>。
+                                    <br>• <span class="kw">團體實驗教育</span>：指 <span class="kw">3 人以上</span>學生於共同時間場所實施（屬非學校型態實驗教育實施條例）。
+                                    <br>• 私立實驗教育學校停辦時：無法留校，須依學生意願<span class="kw">輔導轉入其他學校</span>。
+                                </li>
+                            </ul>
+                        `,
+                        tip: '兩大超愛考陷阱：① 英語學習扶助 1-2 年級不辦！② 寒假是 20 節（不是 40 節）！'
+                    },
+                    {
+                        id: 'c7-3',
+                        title: '教育基本法、師培法、兩公約與師培白皮書',
+                        tag: '綜合條文',
+                        body: `
+                            <ul class="space-y-2 text-sm leading-relaxed">
+                                <li><strong>教育基本法（中央權限）：</strong>教育制度規劃設計、對地方適法監督、統計評鑑政策研究、執行全國性事務並協調或補助地方發展。</li>
+                                <li><strong>師資培育法（中央權責）：</strong>訂定「<span class="kw">師資職前教育課程基準</span>」。</li>
+                                <li><strong>兩公約：</strong>《<span class="kw">公民與政治權利國際公約</span>》及《<span class="kw">經濟社會文化權利國際公約</span>》。</li>
+                                <li><strong>101 年師資培育白皮書（教師圖像）：</strong>具備<span class="kw">教育愛、專業力、執行力</span>的新時代良師，含九項核心內涵（教育愛、專業倫理、基礎素養、學科知能、教育知能、溝通合作、創新發展、解決問題、自我精進）。</li>
+                            </ul>
+                        `,
+                        tip: '兩公約記法：「公政」＋「經社文」。'
+                    }
+                ]
+            },
+            {
+                id: 't8',
+                num: '08',
+                icon: '🌍',
+                shortTitle: '比較教育與國際評量',
+                title: '主題八：各國教育制度與國際評量 (PISA)',
+                desc: '一口氣記住美、德、法、英、日五國教育體制關鍵特色與 OECD PISA 評量重點。',
+                cards: [
+                    {
+                        id: 'c8-1',
+                        title: '五國學制與教育行政秒殺對照表',
+                        tag: '比較教育',
+                        body: `
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-xs sm:text-sm text-left border-collapse min-w-[500px]">
+                                    <thead>
+                                        <tr class="bg-slate-100 dark:bg-slate-800">
+                                            <th class="p-2.5 rounded-tl-lg w-24">國家／組織</th>
+                                            <th class="p-2.5 rounded-tr-lg">必背核心考點</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                                        <tr><td class="p-2.5 font-bold">🇺🇸 美國</td><td class="p-2.5"><span class="kw">綜合高中 (Comprehensive High School)</span> 典範：不早期分流，普通與職業課程兼具、橫向多元銜接。</td></tr>
+                                        <tr><td class="p-2.5 font-bold">🇩🇪 德國</td><td class="p-2.5">歐洲最著名「<span class="kw">早期分流</span>」國家：國小畢業即分發至文理中學、實科中學、主幹中學。</td></tr>
+                                        <tr><td class="p-2.5 font-bold">🇫🇷 法國</td><td class="p-2.5">教育行政分中央、<span class="kw">大學區</span>、地方三級；大學區專為教育劃分，與普通行政完全分立不受干預。</td></tr>
+                                        <tr><td class="p-2.5 font-bold">🇬🇧 英國</td><td class="p-2.5">公布《<span class="kw">教學的重要性：2010 學校白皮書</span>》，主張校長與教師是學校進步與鬆綁核心。</td></tr>
+                                        <tr><td class="p-2.5 font-bold">🇯🇵 日本</td><td class="p-2.5">中等學校課程由「<span class="kw">文部科學省</span>」頒制課程標準實施。</td></tr>
+                                        <tr><td class="p-2.5 font-bold">🌐 OECD</td><td class="p-2.5">推動 <span class="kw">PISA（國際學生評量方案）</span>：每 <span class="kw">3 年</span>針對 <span class="kw">15 歲</span>學生評量閱讀、數學、科學素養。</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        `,
+                        tip: '秒殺配對：綜合高中＝美；早期分流＝德；大學區＝法；2010白皮書＝英；文部科學省＝日；PISA＝OECD(15歲/3年)。'
+                    }
+                ]
+            }
+        ];
+
+        /* =========================================================================
+           2. 專屬視覺化 SVG 圖解模板
+           ========================================================================= */
+        const VISUAL_TEMPLATES = {
+            'visual-social-system': `
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                    <!-- 蓋哲爾與謝倫社會系統互動模型 -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-extrabold text-sm sm:text-base">📐 蓋哲爾與謝倫：社會系統互動模型</h3>
+                            <span class="text-xs px-2 py-0.5 rounded-full bg-teal-100 text-teal-700 dark:bg-teal-900/50 dark:text-teal-300 font-bold">B = f(R × P)</span>
+                        </div>
+                        <svg viewBox="0 0 460 190" class="w-full h-auto bg-slate-50 dark:bg-slate-800/50 rounded-xl p-2">
+                            <!-- 標籤 -->
+                            <text x="230" y="18" text-anchor="middle" fill="#0d9488" font-size="11" font-weight="bold">規範層面（制度面 R：機構 → 角色 → 期待）</text>
+                            <text x="230" y="180" text-anchor="middle" fill="#d97706" font-size="11" font-weight="bold">個人層面（心理面 P：個人 → 人格 → 需求傾向）</text>
+                            <!-- 左側社會系統 -->
+                            <rect x="10" y="72" width="68" height="44" rx="8" fill="#334155"/>
+                            <text x="44" y="98" text-anchor="middle" fill="white" font-size="12" font-weight="bold">社會系統</text>
+                            <!-- 上排節點 -->
+                            <rect x="105" y="34" width="64" height="34" rx="8" fill="#0d9488"/><text x="137" y="55" text-anchor="middle" fill="white" font-size="12" font-weight="bold">機構</text>
+                            <rect x="200" y="34" width="64" height="34" rx="8" fill="#0d9488"/><text x="232" y="55" text-anchor="middle" fill="white" font-size="12" font-weight="bold">角色</text>
+                            <rect x="295" y="34" width="68" height="34" rx="8" fill="#0d9488"/><text x="329" y="55" text-anchor="middle" fill="white" font-size="12" font-weight="bold">期待</text>
+                            <!-- 下排節點 -->
+                            <rect x="105" y="122" width="64" height="34" rx="8" fill="#d97706"/><text x="137" y="143" text-anchor="middle" fill="white" font-size="12" font-weight="bold">個人</text>
+                            <rect x="200" y="122" width="64" height="34" rx="8" fill="#d97706"/><text x="232" y="143" text-anchor="middle" fill="white" font-size="12" font-weight="bold">人格</text>
+                            <rect x="295" y="122" width="68" height="34" rx="8" fill="#d97706"/><text x="329" y="143" text-anchor="middle" fill="white" font-size="12" font-weight="bold">需求傾向</text>
+                            <!-- 右側社會行為 -->
+                            <rect x="385" y="72" width="65" height="44" rx="8" fill="#4f46e5"/>
+                            <text x="417" y="98" text-anchor="middle" fill="white" font-size="12" font-weight="bold">社會行為</text>
+                            <!-- 箭頭連線 -->
+                            <g stroke="#64748b" stroke-width="2" fill="none">
+                                <line x1="78" y1="84" x2="103" y2="55"/>
+                                <line x1="78" y1="104" x2="103" y2="135"/>
+                                <line x1="169" y1="51" x2="198" y2="51"/>
+                                <line x1="264" y1="51" x2="293" y2="51"/>
+                                <line x1="169" y1="139" x2="198" y2="139"/>
+                                <line x1="264" y1="139" x2="293" y2="139"/>
+                                <line x1="363" y1="55" x2="385" y2="84"/>
+                                <line x1="363" y1="135" x2="385" y2="104"/>
+                                <!-- 上下交互作用箭頭 -->
+                                <line x1="137" y1="72" x2="137" y2="118" stroke-dasharray="3"/>
+                                <line x1="232" y1="72" x2="232" y2="118" stroke-dasharray="3"/>
+                                <line x1="329" y1="72" x2="329" y2="118" stroke-dasharray="3"/>
+                            </g>
+                        </svg>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">實例：陳老師想全時進修碩士（個人需求傾向）與學校希望續任教學組長（機構角色期待）摩擦＝<strong>角色與人格衝突</strong>。</p>
+                    </div>
+
+                    <!-- 包姆林父母管教方式四象限 -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-extrabold text-sm sm:text-base">👨‍👩‍👧 包姆林 (Baumrind) 父母管教四象限</h3>
+                            <span class="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 font-bold">要求 × 回應</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5 text-center text-xs sm:text-sm">
+                            <div class="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800">
+                                <div class="text-[11px] font-bold text-rose-500 mb-0.5">高要求・低回應</div>
+                                <div class="font-black text-base text-rose-700 dark:text-rose-300">獨裁型 (專制)</div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">嚴格管教少溝通，易影響青少年自尊心</div>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border-2 border-emerald-400 dark:border-emerald-700">
+                                <div class="text-[11px] font-bold text-emerald-600 mb-0.5">高要求・高回應 ⭐最理想</div>
+                                <div class="font-black text-base text-emerald-700 dark:text-emerald-300">權威型 (開明)</div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">有原則亦溫暖傾聽，孩子自信獨立</div>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+                                <div class="text-[11px] font-bold text-slate-500 mb-0.5">低要求・低回應</div>
+                                <div class="font-black text-base text-slate-700 dark:text-slate-200">忽略型 (冷漠)</div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">不管教不關心，缺乏依附與規範</div>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
+                                <div class="text-[11px] font-bold text-amber-600 mb-0.5">低要求・高回應</div>
+                                <div class="font-black text-base text-amber-700 dark:text-amber-300">溺愛型 (寬容)</div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">過度寵愛無規範，易衝動自我中心</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `,
+            'visual-campus-flow': `
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="font-extrabold text-sm sm:text-base">⚖️ 不適任教師與校園事件處理流程總覽</h3>
+                        <span class="text-xs text-slate-500 dark:text-slate-400">區分「校事會議(5人)」、「考核會」、「教評會(5-19人)」、「專審會(11-19人)」</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs sm:text-sm">
+                        <div class="p-3.5 rounded-2xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 space-y-1.5">
+                            <div class="font-black text-sky-700 dark:text-sky-300">① 第一線初篩：學校端</div>
+                            <p class="text-slate-600 dark:text-slate-300">接獲檢舉／外部交辦 → 顯屬合理管教直接結案；輕微違失由校內調查移送<strong>考核會</strong>（申誡、記過）。</p>
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 space-y-1.5">
+                            <div class="font-black text-indigo-700 dark:text-indigo-300">② 調查核心：校事會議 (5人制)</div>
+                            <p class="text-slate-600 dark:text-slate-300">組外聘調查小組 → 未達解聘送<strong>考核會</strong>；教學不力申請輔導送<strong>專審會</strong>；重大不適任／輔導無效送<strong>教評會 (5-19人)</strong> 審議解聘、停聘、資遣。</p>
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 space-y-1.5">
+                            <div class="font-black text-rose-700 dark:text-rose-300">③ 主管機關與專審會 (11-19人)</div>
+                            <p class="text-slate-600 dark:text-slate-300">教評會決議須報主管機關核准／退回復議。若<strong>教評會失靈</strong>（教師法第26條），主管機關逕送<strong>專審會代行教評會職權</strong>（決議視同教評會）。</p>
+                        </div>
+                    </div>
+                </div>
+            `
+        };
+
+        /* =========================================================================
+           3. 翻轉記憶卡與選擇題庫
+           ========================================================================= */
+        const FLASHCARDS_DATA = [
+            { id: 'f1', topic: 't1', cat: '01 三大派典', front: '涂爾幹《道德教育》三大要素與連帶類型', hint: '教育社會學之父', back: '<strong>連帶：</strong>機械連帶（傳統同質） vs. 有機連帶（現代分工互賴）。<br><strong>道德三要素：</strong>紀律精神、對社會群體的依附、自主意志。', tip: '道德規範藉由集體力量對個體產生「約束力」與「引力」。' },
+            { id: 'f2', topic: 't1', cat: '01 三大派典', front: '帕森士 (Parsons) 學校功能與模式抉擇', hint: '國小 vs 中學？傳統全人 vs 現代學以致用？', back: '國小重「社會化」（普遍價值、道德責任）；中學重「選擇」（能力分流）；照顧保護與延遲就業屬「隱性功能」。<br>傳統全人 vs 現代學以致用＝<strong>廣布性對專門性</strong>。', tip: '主張以個人能力（成就地位）取代出身（先賦地位）＝功績主義。' },
+            { id: 'f3', topic: 't1', cat: '01 三大派典', front: '布迪爾 (Bourdieu) 文化資本三形態與象徵暴力', hint: '哪三種形態？什麼是象徵暴力？', back: '<strong>文化資本三形態：</strong>身體化（氣質談吐）、客體化（書籍樂器）、制度化（學歷證照）。<br><strong>象徵暴力：</strong>學校將統治階級文化強加於全體學生，並使其顯得合法、自然與客觀。', tip: '四大資本：經濟、文化、社會(人脈)、象徵(名譽)。' },
+            { id: 'f4', topic: 't1', cat: '01 三大派典', front: '伯恩斯坦 (Bernstein) 語言符碼與課程類型', hint: '中產 vs 勞工？聚集型 vs 統合型？', back: '中產階級＝<strong>精緻型符碼</strong>（抽象邏輯）；勞工階級＝<strong>限制型符碼</strong>（情境依賴）。<br><strong>聚集型課程：</strong>強分類、傳統分科；<strong>統合型課程：</strong>弱分類、跨領域統整。', tip: '學校評量偏好精緻符碼，導致勞工子弟學業落差。' },
+            { id: 'f5', topic: 't1', cat: '01 三大派典', front: '艾波 (Apple) 的四大課程批判核心', hint: '《意識形態與課程》、套裝教材的影響', back: '1. 教科書是「官方知識」（藏霸權不中立）。<br>2. 潛在課程灌輸順從與階級分工。<br>3. 套裝教材導致教師「去技術化 (Deskilling)」、行政評鑑導致「密集化」。<br>4. 倡導「民主學校」。', tip: '口訣：官方知識不中立，套裝教材去技術！' },
+            { id: 'f6', topic: 't1', cat: '01 三大派典', front: '威里斯 (Willis)《學習成為勞工》的考點反轉', hint: '勞工階級頑童 (Lads) 是被動受害者嗎？', back: '不同於傳統衝突論視學生為被動受害者，威里斯指出頑童是<strong>主動抗拒</strong>學校主流文化，但這種反學校文化反而促成自我邊緣化，最終主動完成階級再製。', tip: '關鍵字：抗拒文化 (Resistance)、反學校文化、主動落入複製陷阱。' },
+            { id: 'f7', topic: 't2', cat: '02 機會均等與文化', front: '柯爾曼報告書 (1966) vs. 普勞頓報告書 (1967)', hint: '美 vs 英，各自催生什麼概念？', back: '<strong>柯爾曼 (美)：</strong>發現家庭社經背景（社會資本）才是成就決定關鍵，催化「結果均等」。<br><strong>普勞頓 (英)：</strong>提出「積極性差別待遇」，給予不利地區更多補助，為「教育優先區」濫觴。', tip: '對應財政公平：垂直公平＝對弱勢提供額外補助。' },
+            { id: 'f8', topic: 't2', cat: '02 機會均等與文化', front: '「文化雜食」與「涵化 (Acculturation)」的考點陷阱', hint: '文化雜食代表階級消失嗎？多元文化適應是同化嗎？', back: '<strong>文化雜食：</strong>非消除階級！而是兼具高雅與大眾文化的新優勢文化資本。<br><strong>涵化：</strong>兩文化持續接觸互相影響調適（非被吞併的「同化」）。', tip: '多元文化學生在家庭與學校間互動適應＝涵化！' },
+            { id: 'f9', topic: 't3', cat: '03 性別與性平法', front: '職場四大性別隱喻：天花板、手扶梯、黏地板、懸崖', hint: '男性進入國小／幼教升遷更快是哪一個？', back: '• <strong>玻璃天花板：</strong>女性升遷高層受阻。<br>• <strong>玻璃手扶梯：</strong>男性進入女性為主行業反而升更快。<br>• <strong>黏地板：</strong>基層女性被黏在低薪職位。<br>• <strong>玻璃懸崖：</strong>組織危機時才任命女性當高層背鍋。', tip: '男師在國小升校長快＝玻璃手扶梯！' },
+            { id: 'f10', topic: 't3', cat: '03 性別與性平法', front: '性別強化 vs. 性別分化 vs. 性別區隔', hint: '青春期大雄突然拒做家事是哪一個？', back: '• <strong>性別強化：</strong>青春期初期僵化認同傳統刻板印象。<br>• <strong>性別分化：</strong>幼兒期起習得社會期望性別行為。<br>• <strong>性別區隔：</strong>國小中年級前遊戲只找同性。', tip: '青春期突然變極端傳統＝性別強化 (Gender Intensification)！' },
+            { id: 'f11', topic: 't3', cat: '03 性別與性平法', front: '《性別平等教育法》必背三大法定數字', hint: '委員比例、通報時限、課程時數', back: '1. 性平會女性委員 <strong>≥ 1/2</strong>。<br>2. 知悉疑似校園性平事件 <strong>24 小時內</strong>通報。<br>3. 國中小每學期性平課程或活動（採融入式教學）至少 <strong>4 小時</strong>。', tip: '口訣：女半(1/2)、日通(24h)、學四(4h)。' },
+            { id: 'f12', topic: 't4', cat: '04 班級與教養', front: '蓋哲爾與謝倫：人格社會化 vs. 角色人格化', hint: '分別對應哪一種領導型態？', back: '• <strong>人格社會化：</strong>壓抑個人以符合組織規範（對應<strong>規範型領導 R > P</strong>）。<br>• <strong>角色人格化：</strong>彈性調整規範以發揮個人特色（對應<strong>觀點型領導 P > R</strong>）。<br>• <strong>權變型 (R ≈ P)：</strong>最理想，動態平衡。', tip: '壓抑自己＝人格社會化；發揮特色＝角色人格化。' },
+            { id: 'f13', topic: 't4', cat: '04 班級與教養', front: '哈格里夫斯 (Hargreaves) 四種教師教學文化', hint: '分科小團體對立叫什麼？行政強迫合作叫什麼？', back: '1. <strong>個人主義：</strong>孤立獨行。<br>2. <strong>合作文化：</strong>自發對等觀課研討。<br>3. <strong>強制領導：</strong>行政由上而下強迫合作。<br>4. <strong>巴爾幹化：</strong>以學科劃分小團體、競爭對立。', tip: '「巴爾幹化」最愛考！指校內不同學科領域各自為政。' },
+            { id: 'f14', topic: 't5', cat: '05 AI與當代議題', front: '生成式 AI 帶來的教師「異化現象」與兩大解方', hint: '過度依賴與抗拒分別造成什麼問題？', back: '<strong>異化：</strong>產生「去技能化」與主體性喪失（從創作者降格為被動傳遞者）。<br><strong>解方：</strong>1. 堅守「教師為決策主體」人機協作與二次轉化；2. 透過社群辦「痛點導向」AI 素養研習。', tip: '關鍵字：去技能化、主體性、人機協作、痛點導向。' },
+            { id: 'f15', topic: 't6', cat: '06 流程與委員會', front: '教評會、考核會、教師申評會「未兼行政教師」比例', hint: '21人的申評會至少要有幾位未兼行政教師？', back: '• <strong>教師申評會：</strong>不得少於 <strong>2/3</strong>（21人至少 14 位）。<br>• <strong>教評會：</strong>不得少於 <strong>1/2</strong>。<br>• <strong>考核會：</strong>每 3 人至少 1 名（<strong>1/3</strong>）。', tip: '口訣：申評(2/3) > 教評(1/2) > 考核(1/3)，三者皆任一性別 ≥ 1/3！' },
+            { id: 'f16', topic: 't6', cat: '06 流程與委員會', front: '不適任教師處理：校事會議 vs. 教評會 vs. 專審會', hint: '教評會失靈時誰能代行職權？', back: '• <strong>校事會議 (5人)：</strong>調查審議核心，組外聘調查小組。<br>• <strong>教評會 (5-19人)：</strong>審議解聘、不續聘、停聘。<br>• <strong>專審會 (11-19人)：</strong>主管機關層級，提供教學不力輔導；教評會失靈時（教師法26條）可<strong>代行教評會職權</strong>。', tip: '輕微違失（申誡記過）送「考核會」；重大不適任送「教評會」。' },
+            { id: 'f17', topic: 't7', cat: '07 國教與實驗法', front: '學習扶助（補救教學）四大必背數字', hint: '研習時數、開班人數、英語年級、寒暑假節數', back: '1. 大二以上師資生修完 <strong>18 小時</strong>研習。<br>2. 每班 <strong>6～12 人</strong>。<br>3. 英語自 <strong>3～9 年級</strong>實施（1-2年級不辦）。<br>4. 寒假 <strong>20 節</strong>、暑假 <strong>80 節</strong>。', tip: '最常出陷阱：英語 1-2 年級不實施、寒假是 20 節！' },
+            { id: 'f18', topic: 't7', cat: '07 國教與實驗法', front: '十二年國教、學習歷程與實驗三法數字', hint: '免試比例、就學區、學習歷程上限、團體實驗人數', back: '• 免試入學占核定名額 <strong>75% 以上</strong>（特招於免試後辦）；全國 <strong>15 個</strong>就學區。<br>• 學習歷程：每學年多元表現至多 <strong>10 項</strong>、每學期課程學習成果至多 <strong>6 件</strong>。<br>• 團體實驗教育：<strong>3 人以上</strong>；實驗學校招收 <strong>6～18 歲</strong>。', tip: '《強迫入學條例》僅適用前 9 年國民教育！' },
+            { id: 'f19', topic: 't8', cat: '08 比較教育', front: '美、德、法、英、日五國教育制度一句話秒殺', hint: '綜合高中？早期分流？大學區？文部科學省？', back: '• <strong>美：</strong>綜合高中（橫向多元不分流）。<br>• <strong>德：</strong>國小後早期分流。<br>• <strong>法：</strong>中央/大學區/地方三級（大學區獨立於普通行政）。<br>• <strong>英：</strong>2010《教學的重要性》學校白皮書。<br>• <strong>日：</strong>文部科學省頒制課程標準。', tip: 'PISA 由 OECD 主辦，每 3 年評量 15 歲學生。' }
+        ];
+
+        const QUIZ_DATA = [
+            { id: 'q1', topic: 't1', cat: '01 三大派典', q: '依據帕森士 (T. Parsons) 的模式抉擇，傳統教師主張完整人格的教育，現代教師重視選擇功能、要求學以致用，這屬於哪一組對比模式？', options: ['成就對歸因', '廣布性對專門性', '普遍性對獨特性', '自我導向對集體導向'], ans: 1, exp: '傳統全人照顧屬於「廣布性 (Diffuseness)」，現代聚焦特定專業與學以致用屬於「專門性 (Specificity)」。' },
+            { id: 'q2', topic: 't1', cat: '01 三大派典', q: '下列關於布迪爾 (P. Bourdieu) 文化再製理論的敘述，何者正確？', options: ['學歷證照屬於「身體化」的文化資本', '書籍與樂器屬於「制度化」的文化資本', '學校將優勢階級文化包裝為中立客觀並強加於全體學生，稱為「象徵暴力」', '布迪爾屬於微觀的解釋理論學派'], ans: 2, exp: '身體化＝氣質談吐；客體化＝書籍樂器；制度化＝學歷證照。布迪爾屬鉅觀衝突理論。' },
+            { id: 'q3', topic: 't1', cat: '01 三大派典', q: '艾波 (M. Apple) 批判商業書商大量提供現成的詳盡教案、PPT 與測驗卷，使教師只需照本宣科、喪失自主設計課程的專業能力，這稱為什麼現象？', options: ['去技術化 (Deskilling)', '巴爾幹化 (Balkanization)', '有機連帶', '積極性差別待遇'], ans: 0, exp: '艾波指出商業套裝教材導致教師「去技術化 (Deskilling)」，淪為機械式執行者；繁瑣行政評鑑則導致「密集化 (Intensification)」。' },
+            { id: 'q4', topic: 't1', cat: '01 三大派典', q: '伯恩斯坦 (B. Bernstein) 提出「聚集型課程」與「統合型課程」，若一所學校強調跨學科、跨領域的統整學習，學科界線模糊（弱分類），屬於何者？', options: ['聚集型課程 (Collection Code)', '統合型課程 (Integrated Code)', '限制型符碼', '符應原則課程'], ans: 1, exp: '強分類、傳統分科壁壘分明＝聚集型課程；弱分類、跨領域統整＝統合型課程。' },
+            { id: 'q5', topic: 't1', cat: '01 三大派典', q: '依據哈格里夫斯 (D. Hargreaves) 符號互動論觀點，師生在教室建立常規的三個階段順序為何？', options: ['鞏固 → 試探 → 澄清', '試探 → 澄清 → 鞏固', '澄清 → 試探 → 鞏固', '模仿 → 內化 → 認同'], ans: 1, exp: '教室常規建立三階段依序為：試探 (Speculation) → 澄清 (Clarification) → 鞏固 (Stabilization)。' },
+            { id: 'q6', topic: 't2', cat: '02 機會均等與文化', q: '英國《普勞頓報告書 (1967)》提出哪一項重要主張，成為後來「教育優先區」政策的濫觴？', options: ['發行教育券促進市場競爭', '積極性差別待遇，給予不利地區更多補償資源', '全面推動早期分流與菁英贊助', '廢除學校建立學習網絡'], ans: 1, exp: '普勞頓報告書提出「積極性差別待遇」，主張公權力對弱勢地區投入額外補償資源（垂直公平）。' },
+            { id: 'q7', topic: 't2', cat: '02 機會均等與文化', q: '多元文化背景的學生在原生家庭文化與主流學校文化持續接觸互動中，雙方相互影響、調適並適應的歷程，最適宜用哪個概念解釋？', options: ['同化 (Assimilation)', '涵化 (Acculturation)', '調適 (Accommodation)', '示範作用 (Modeling)'], ans: 1, exp: '涵化指兩不同文化持續接觸產生互相影響與適應；同化則是少數族群完全被主流文化吞併而失去原有特色。' },
+            { id: 'q8', topic: 't2', cat: '02 機會均等與文化', q: '關於「文化雜食 (Cultural Omnivore)」現象的社會學意涵，下列何者正確？', options: ['代表社會階級界線已經徹底消失', '指底層勞工完全放棄大眾通俗文化', '指優勢階級兼具高雅與大眾文化，形成具跨階級溝通優勢的新文化資本', '指學校強制推行單一官方教科書'], ans: 2, exp: '文化雜食並非消除階級，而是形成新的「秀異」形態與優勢文化資本。' },
+            { id: 'q9', topic: 't2', cat: '02 機會均等與文化', q: '主張解構學校對學習的壟斷、建立去中心化「學習網絡」的經典著作《非學校化社會》，其作者為誰？', options: ['伊利希 (Ivan Illich)', '葛拉塞 (W. Glasser)', '康茲 (G. Counts)', '赫許 (E. D. Hirsch)'], ans: 0, exp: '伊利希《非學校化社會》主張建立學習網絡；葛拉塞《沒有失敗的學校》；康茲《學校敢勇於建立新的社會秩序嗎？》；赫許主張文化素養。' },
+            { id: 'q10', topic: 't3', cat: '03 性別與性平法', q: '在以女性教師為主的國小教育現場中，少數男性教師往往更容易被賦予行政領導期待、比女性同儕更快升任校長。此現象稱為？', options: ['玻璃天花板 (Glass Ceiling)', '玻璃手扶梯 (Glass Escalator)', '黏地板 (Sticky Floor)', '玻璃懸崖 (Glass Cliff)'], ans: 1, exp: '男性進入傳統以女性為主的行業反而享有隱性晉升優勢，稱為「玻璃手扶梯／玻璃電梯」。' },
+            { id: 'q11', topic: 't3', cat: '03 性別與性平法', q: '某教科書為了應付性平審查，在封面放了女科學家的照片，但翻開內頁課文卻完全沒有介紹任何女性的實質貢獻。依據薩克夫婦分類，這屬於哪一種性別偏見？', options: ['語言偏見', '片段化與隔離', '唯美主義／畫餅充飢 (Cosmetic Bias)', '不真實／虛飾'], ans: 2, exp: '僅在封面或插圖裝飾性放女生照片，內頁無實質內容＝唯美主義／畫餅充飢 (Cosmetic Bias)。' },
+            { id: 'q12', topic: 't3', cat: '03 性別與性平法', q: '大雄小時候會主動幫忙家務，但升上國中進入青春期初期後，卻突然僵化地認為「做家事是女人的工作」而拒絕幫忙。這最符合下列哪一概念？', options: ['性別強化 (Gender Intensification)', '性別認同 (Gender Identity)', '雙性化人格 (Androgyny)', '性別區隔 (Gender Segregation)'], ans: 0, exp: '「性別強化」常見於青春期初期，因生理與同儕壓力使青少年對傳統性別刻板印象認同度顯著提升。' },
+            { id: 'q13', topic: 't4', cat: '04 班級與教養', q: '林老師原本個性溫和，但接任生教組長後，為了符合學校嚴格管教的職位期待，刻意壓抑自己溫和的本性變得嚴厲。依蓋哲爾與謝倫理論，這屬於？', options: ['角色人格化', '人格社會化', '組織公民行為', '權變型領導'], ans: 1, exp: '個人克制改變自身人格以符合組織角色期望＝「人格社會化」；若組織彈性調整規定順應個人特色＝「角色人格化」。' },
+            { id: 'q14', topic: 't4', cat: '04 班級與教養', q: '王組長在學校是負責懲處違規學生的學務主管，同時又是本次違規學生的父親，因而陷入兩難。這屬於哪一種角色衝突？', options: ['角色內衝突 (Intra-role)', '角色間衝突 (Inter-role)', '角色與人格衝突', '巴爾幹化衝突'], ans: 1, exp: '個體同時兼具兩種以上不同身分角色（學務主管 vs 父親）產生的拉扯，屬於「角色間衝突 (Inter-role)」。' },
+            { id: 'q15', topic: 't4', cat: '04 班級與教養', q: '依據包姆林 (Baumrind) 的父母管教模型，高要求且高回應、有原則又能溫暖傾聽孩子想法的最理想教養類型為？', options: ['獨裁型', '權威型', '溺愛型', '忽略型'], ans: 1, exp: '高要求＋高回應＝權威型（開明專制）；高要求＋低回應＝獨裁型（嚴格少溝通，易傷自尊）。' },
+            { id: 'q16', topic: 't6', cat: '06 流程與委員會', q: '某縣市「教師申訴評議委員會」委員計有 21 人，依法未兼行政職務之教師至少應有幾位？', options: ['7 位', '11 位', '14 位', '15 位'], ans: 2, exp: '教師申評會依法未兼行政教師不得少於「三分之二」，21 × (2/3) = 14 位！' },
+            { id: 'q17', topic: 't6', cat: '06 流程與委員會', q: '關於校園不適任教師處理機制，若學校「教評會」失靈（《教師法》第 26 條），主管機關得逕送哪一個委員會「代行教評會職權」？', options: ['成績考核委員會', '校園事件處理會議', '教師專業審查會（專審會）', '特殊教育推行委員會'], ans: 2, exp: '主管機關層級之「教師專業審查會（專審會，11-19人）」負責教學不力專業輔導，且於教評會失靈時得代行教評會職權。' },
+            { id: 'q18', topic: 't7', cat: '07 國教與實驗法', q: '關於國民中小學「學習扶助（補救教學）」之規定，下列何者「錯誤」？', options: ['開班人數每班以 6 至 12 人為原則', '英語科自一年級至九年級全面實施', '寒假每班教學總節數原則上為 20 節，暑假為 80 節', '大二以上師資生修完 18 小時研習證書得擔任授課教師'], ans: 1, exp: '超大陷阱！國語文與數學為 1-9 年級，但「英語（文）」是自 3 至 9 年級始得實施（1-2 年級不予實施）。' },
+            { id: 'q19', topic: 't7', cat: '07 國教與實驗法', q: '依據十二年國教與《高級中等教育法》相關規定，下列敘述何者正確？', options: ['《強迫入學條例》適用於十二年國教全部 12 年階段', '特色招生應於免試入學「之前」辦理', '免試入學名額應占該就學區總核定招生名額的 75% 以上', '高中生每學期可登錄至多 10 件課程學習成果'], ans: 2, exp: 'A 錯（強迫入學僅前9年）；B 錯（特招應於免試後辦理）；D 錯（課程學習成果每學期至多6件，多元表現每學年至多10項）。' },
+            { id: 'q20', topic: 't8', cat: '08 比較教育', q: '哪一個國家的教育行政體系分為中央、大學區及地方三級，且「大學區」與普通行政完全分立不受干預？', options: ['美國', '德國', '法國', '日本'], ans: 2, exp: '法國採中央、大學區、地方三級制；美國重綜合高中；德國採早期分流；日本由文部科學省頒制課程標準。' }
+        ];
+
+        /* =========================================================================
+           4. 狀態管理與 LocalStorage
+           ========================================================================= */
+        const STORAGE_KEY = 'edu_soc_topics_v2';
+        let state = {
+            doneCards: [],     // 主題知識卡已記熟 ID
+            fcMastered: [],    // 翻轉卡已精熟 ID
+            fcReview: [],      // 翻轉卡待加強 ID
+            wrongQuiz: [],     // 測驗錯題 ID
+            darkMode: false
+        };
+
+        let activeTopicId = 't1';
+        let isClozeActive = false;
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) state = { ...state, ...JSON.parse(raw) };
+                else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) state.darkMode = true;
+            } catch (e) {}
+        }
+
+        function saveState() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+            updateGlobalProgress();
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.remove('opacity-0', 'translate-y-4');
+            clearTimeout(window._tTimer);
+            window._tTimer = setTimeout(() => el.classList.add('opacity-0', 'translate-y-4'), 2000);
+        }
+
+        function updateGlobalProgress() {
+            const total = TOPICS_DATA.reduce((sum, t) => sum + t.cards.length, 0);
+            const done = state.doneCards.length;
+            const pct = total ? Math.round((done / total) * 100) : 0;
+            document.getElementById('global-progress-bar').style.width = `${pct}%`;
+            document.getElementById('global-progress-text').textContent = `${pct}%`;
+
+            const retryBtn = document.getElementById('btn-retry-wrong');
+            const wrongCount = document.getElementById('wrong-count');
+            if (state.wrongQuiz.length > 0) {
+                retryBtn.classList.remove('hidden');
+                wrongCount.textContent = state.wrongQuiz.length;
+            } else {
+                retryBtn.classList.add('hidden');
+            }
+        }
+
+        /* =========================================================================
+           5. 主題切換、深色模式與關鍵字遮罩 (Cloze)
+           ========================================================================= */
+        function applyTheme() {
+            document.documentElement.classList.toggle('dark', state.darkMode);
+        }
+
+        document.getElementById('theme-toggle').addEventListener('click', () => {
+            state.darkMode = !state.darkMode;
+            applyTheme();
+            saveState();
+        });
+
+        function switchMainTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                const active = btn.dataset.tab === tab;
+                btn.className = `tab-btn flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition ${
+                    active ? 'bg-teal-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`;
+            });
+            document.querySelectorAll('.tab-section').forEach(sec => {
+                sec.classList.toggle('hidden', sec.id !== `section-${tab}`);
+            });
+            document.getElementById('btn-cloze-toggle').classList.toggle('hidden', tab !== 'topics');
+        }
+
+        document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchMainTab(b.dataset.tab)));
+
+        // 關鍵字遮罩背誦切換
+        document.getElementById('btn-cloze-toggle').addEventListener('click', () => {
+            isClozeActive = !isClozeActive;
+            document.body.classList.toggle('cloze-active', isClozeActive);
+            document.getElementById('cloze-label').textContent = isClozeActive ? '關閉關鍵字遮罩' : '開啟關鍵字遮罩背誦';
+            document.getElementById('btn-reveal-all-in-topic').classList.toggle('hidden', !isClozeActive);
+            document.querySelectorAll('.kw').forEach(el => el.classList.remove('revealed'));
+            showToast(isClozeActive ? '🙈 遮罩開啟！點擊灰色方塊即可單獨翻開答案' : '👀 已顯示所有關鍵字');
+        });
+
+        document.getElementById('btn-reveal-all-in-topic').addEventListener('click', () => {
+            const kws = document.querySelectorAll('#topic-cards-container .kw');
+            const anyHidden = Array.from(kws).some(el => !el.classList.contains('revealed'));
+            kws.forEach(el => el.classList.toggle('revealed', anyHidden));
+        });
+
+        // 委派點擊單一關鍵字翻開
+        document.getElementById('topic-cards-container').addEventListener('click', (e) => {
+            if (!isClozeActive) return;
+            const kw = e.target.closest('.kw');
+            if (kw) kw.classList.toggle('revealed');
+        });
+
+        /* =========================================================================
+           6. 模式一：八大主題分類渲染與即時搜尋
+           ========================================================================= */
+        function renderTopicNav() {
+            const nav = document.getElementById('topic-nav-list');
+            nav.innerHTML = TOPICS_DATA.map(t => {
+                const doneCount = t.cards.filter(c => state.doneCards.includes(c.id)).length;
+                const isActive = t.id === activeTopicId;
+                return `
+                    <button data-tid="${t.id}" class="topic-nav-btn flex-shrink-0 lg:w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-left text-xs sm:text-sm font-bold transition ${
+                        isActive
+                            ? 'bg-teal-600 text-white shadow-sm'
+                            : 'bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    }">
+                        <span class="flex items-center gap-2 truncate">
+                            <span>${t.icon}</span>
+                            <span class="truncate">${t.num} ${t.shortTitle}</span>
+                        </span>
+                        <span class="text-[11px] px-1.5 py-0.5 rounded-md ${isActive ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400'}">${doneCount}/${t.cards.length}</span>
+                    </button>
+                `;
+            }).join('');
+
+            nav.querySelectorAll('.topic-nav-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.getElementById('topic-search').value = '';
+                    activeTopicId = btn.dataset.tid;
+                    renderTopicNav();
+                    renderTopicContent();
+                });
+            });
+        }
+
+        function renderTopicContent(searchQuery = '') {
+            const visualSlot = document.getElementById('topic-visual-slot');
+            const cardsContainer = document.getElementById('topic-cards-container');
+            const q = searchQuery.trim().toLowerCase();
+
+            if (q) {
+                // 全站關鍵字搜尋模式
+                const matched = [];
+                TOPICS_DATA.forEach(t => {
+                    t.cards.forEach(c => {
+                        const text = (t.title + c.title + c.body + c.tip).replace(/<[^>]+>/g, '').toLowerCase();
+                        if (text.includes(q)) matched.push({ topic: t, card: c });
+                    });
+                });
+
+                document.getElementById('banner-badge').textContent = '跨主題搜尋結果';
+                document.getElementById('banner-title').textContent = `搜尋「${searchQuery}」`;
+                document.getElementById('banner-desc').textContent = `共找到 ${matched.length} 張相關記憶卡片`;
+                visualSlot.classList.add('hidden');
+                visualSlot.innerHTML = '';
+
+                if (matched.length === 0) {
+                    cardsContainer.innerHTML = `<div class="text-center py-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-slate-400 font-bold">找不到相關內容，請嘗試其他關鍵字。</div>`;
+                    return;
+                }
+                cardsContainer.innerHTML = matched.map(m => buildCardHTML(m.card, m.topic.shortTitle)).join('');
+                return;
+            }
+
+            // 一般主題瀏覽模式
+            const topic = TOPICS_DATA.find(t => t.id === activeTopicId) || TOPICS_DATA[0];
+            document.getElementById('banner-badge').textContent = `${topic.icon} 主題 ${topic.num}`;
+            document.getElementById('banner-title').textContent = topic.title;
+            document.getElementById('banner-desc').textContent = topic.desc;
+
+            if (topic.visual && VISUAL_TEMPLATES[topic.visual]) {
+                visualSlot.innerHTML = VISUAL_TEMPLATES[topic.visual];
+                visualSlot.classList.remove('hidden');
+            } else {
+                visualSlot.classList.add('hidden');
+                visualSlot.innerHTML = '';
+            }
+
+            cardsContainer.innerHTML = topic.cards.map(c => buildCardHTML(c)).join('');
+        }
+
+        function buildCardHTML(card, topicLabel = '') {
+            const isDone = state.doneCards.includes(card.id);
+            return `
+                <article class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border ${isDone ? 'border-teal-400 dark:border-teal-700' : 'border-slate-200 dark:border-slate-800'} p-5 sm:p-6 space-y-4 transition">
+                    <div class="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2">
+                                ${topicLabel ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-500">${topicLabel}</span>` : ''}
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-100 text-teal-700 dark:bg-teal-900/50 dark:text-teal-300">${card.tag}</span>
+                            </div>
+                            <h3 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">${card.title}</h3>
+                        </div>
+                        <button onclick="toggleCardDone('${card.id}')" class="flex-shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                            isDone
+                                ? 'bg-teal-600 text-white shadow-sm'
+                                : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-teal-50 hover:text-teal-700'
+                        }">
+                            ${isDone ? '✅ 已記熟' : '⬜ 標記記熟'}
+                        </button>
+                    </div>
+                    <div class="text-slate-700 dark:text-slate-200">${card.body}</div>
+                    <div class="bg-amber-50 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/50 rounded-xl p-3 text-xs sm:text-sm text-amber-900 dark:text-amber-200">
+                        <strong>💡 記憶口訣／考題提示：</strong>${card.tip}
+                    </div>
+                </article>
+            `;
+        }
+
+        window.toggleCardDone = function(cardId) {
+            if (state.doneCards.includes(cardId)) {
+                state.doneCards = state.doneCards.filter(x => x !== cardId);
+            } else {
+                state.doneCards.push(cardId);
+                showToast('✅ 太棒了！已計入主題記憶進度');
+            }
+            saveState();
+            renderTopicNav();
+            renderTopicContent(document.getElementById('topic-search').value);
+        };
+
+        document.getElementById('topic-search').addEventListener('input', (e) => {
+            renderTopicContent(e.target.value);
+        });
+
+        /* =========================================================================
+           7. 模式二：翻轉記憶卡邏輯
+           ========================================================================= */
+        let fcPool = [...FLASHCARDS_DATA];
+        let fcIdx = 0;
+        let fcFlipped = false;
+
+        function initFilters() {
+            const fcSel = document.getElementById('fc-topic-filter');
+            const qSel = document.getElementById('quiz-topic-select');
+            TOPICS_DATA.forEach(t => {
+                const opt1 = new Option(`${t.icon} ${t.num} ${t.shortTitle}`, t.id);
+                const opt2 = new Option(`${t.icon} ${t.num} ${t.shortTitle}`, t.id);
+                fcSel.add(opt1);
+                qSel.add(opt2);
+            });
+        }
+
+        function filterFlashcards() {
+            const tVal = document.getElementById('fc-topic-filter').value;
+            const sVal = document.getElementById('fc-status-filter').value;
+            fcPool = FLASHCARDS_DATA.filter(c => {
+                if (tVal !== 'all' && c.topic !== tVal) return false;
+                if (sVal === 'unmastered' && state.fcMastered.includes(c.id)) return false;
+                if (sVal === 'review' && !state.fcReview.includes(c.id)) return false;
+                return true;
+            });
+            fcIdx = 0;
+            fcFlipped = false;
+            renderFlashcard();
+        }
+
+        function renderFlashcard() {
+            const stage = document.getElementById('fc-stage');
+            const empty = document.getElementById('fc-empty');
+            if (fcPool.length === 0) {
+                stage.classList.add('hidden');
+                empty.classList.remove('hidden');
+                return;
+            }
+            stage.classList.remove('hidden');
+            empty.classList.add('hidden');
+
+            const c = fcPool[fcIdx];
+            document.getElementById('flashcard-inner').classList.toggle('rotate-y-180', fcFlipped);
+            document.getElementById('fc-counter').textContent = `第 ${fcIdx + 1} / ${fcPool.length} 張`;
+            document.getElementById('fc-progress-bar').style.width = `${((fcIdx + 1) / fcPool.length) * 100}%`;
+
+            document.getElementById('fc-front-cat').textContent = c.cat;
+            document.getElementById('fc-front-title').textContent = c.front;
+            document.getElementById('fc-front-hint').textContent = c.hint;
+            document.getElementById('fc-back-title').textContent = c.front;
+            document.getElementById('fc-back-content').innerHTML = c.back;
+            document.getElementById('fc-back-tip').textContent = c.tip;
+
+            const badge = document.getElementById('fc-status-badge');
+            if (state.fcMastered.includes(c.id)) {
+                badge.textContent = '✅ 已精熟';
+                badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300';
+            } else if (state.fcReview.includes(c.id)) {
+                badge.textContent = '⭐ 待加強';
+                badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300';
+            } else {
+                badge.className = 'hidden';
+            }
+        }
+
+        document.getElementById('flashcard-wrapper').addEventListener('click', () => {
+            fcFlipped = !fcFlipped;
+            document.getElementById('flashcard-inner').classList.toggle('rotate-y-180', fcFlipped);
+        });
+        document.getElementById('fc-next').addEventListener('click', () => { fcFlipped = false; fcIdx = (fcIdx + 1) % fcPool.length; renderFlashcard(); });
+        document.getElementById('fc-prev').addEventListener('click', () => { fcFlipped = false; fcIdx = (fcIdx - 1 + fcPool.length) % fcPool.length; renderFlashcard(); });
+        document.getElementById('fc-topic-filter').addEventListener('change', filterFlashcards);
+        document.getElementById('fc-status-filter').addEventListener('change', filterFlashcards);
+        document.getElementById('fc-shuffle').addEventListener('click', () => {
+            fcPool.sort(() => Math.random() - 0.5);
+            fcIdx = 0; fcFlipped = false; renderFlashcard();
+            showToast('🔀 已隨機洗牌！');
+        });
+        document.getElementById('fc-mark-mastered').addEventListener('click', () => {
+            if (!fcPool.length) return;
+            const id = fcPool[fcIdx].id;
+            if (!state.fcMastered.includes(id)) state.fcMastered.push(id);
+            state.fcReview = state.fcReview.filter(x => x !== id);
+            saveState(); showToast('✅ 標記精熟！');
+            setTimeout(() => { fcFlipped = false; fcIdx = (fcIdx + 1) % fcPool.length; renderFlashcard(); }, 220);
+        });
+        document.getElementById('fc-mark-review').addEventListener('click', () => {
+            if (!fcPool.length) return;
+            const id = fcPool[fcIdx].id;
+            if (!state.fcReview.includes(id)) state.fcReview.push(id);
+            state.fcMastered = state.fcMastered.filter(x => x !== id);
+            saveState(); renderFlashcard(); showToast('⭐ 已加入待加強');
+        });
+        document.getElementById('fc-reset').addEventListener('click', () => {
+            document.getElementById('fc-topic-filter').value = 'all';
+            document.getElementById('fc-status-filter').value = 'all';
+            filterFlashcards();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (document.getElementById('section-flashcards').classList.contains('hidden')) return;
+            if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+            if (e.code === 'Space') { e.preventDefault(); fcFlipped = !fcFlipped; document.getElementById('flashcard-inner').classList.toggle('rotate-y-180', fcFlipped); }
+            else if (e.code === 'ArrowRight') { fcFlipped = false; fcIdx = (fcIdx + 1) % fcPool.length; renderFlashcard(); }
+            else if (e.code === 'ArrowLeft') { fcFlipped = false; fcIdx = (fcIdx - 1 + fcPool.length) % fcPool.length; renderFlashcard(); }
+        });
+
+        /* =========================================================================
+           8. 模式三：高頻速刷測驗邏輯
+           ========================================================================= */
+        let qList = [], qIdx = 0, qScore = 0, qWrong = [], qLocked = false;
+
+        function startQuiz(custom = null) {
+            if (custom) {
+                qList = [...custom];
+            } else {
+                const t = document.getElementById('quiz-topic-select').value;
+                const cnt = parseInt(document.getElementById('quiz-count-select').value, 10);
+                let pool = t === 'all' ? [...QUIZ_DATA] : QUIZ_DATA.filter(x => x.topic === t);
+                pool.sort(() => Math.random() - 0.5);
+                qList = pool.slice(0, Math.min(cnt, pool.length));
+            }
+            if (!qList.length) { showToast('此分類暫無測驗題'); return; }
+            qIdx = 0; qScore = 0; qWrong = [];
+            document.getElementById('quiz-start-screen').classList.add('hidden');
+            document.getElementById('quiz-result-screen').classList.add('hidden');
+            document.getElementById('quiz-play-screen').classList.remove('hidden');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            qLocked = false;
+            const item = qList[qIdx];
+            document.getElementById('quiz-progress').textContent = `第 ${qIdx + 1} / ${qList.length} 題`;
+            document.getElementById('quiz-cat-badge').textContent = item.cat;
+            document.getElementById('quiz-score').textContent = qScore;
+            document.getElementById('quiz-q-text').textContent = item.q;
+            document.getElementById('quiz-exp').classList.add('hidden');
+            document.getElementById('btn-next-q').classList.add('hidden');
+
+            const letters = ['A', 'B', 'C', 'D'];
+            const optsEl = document.getElementById('quiz-opts');
+            optsEl.innerHTML = item.options.map((txt, i) => `
+                <button data-i="${i}" class="q-opt w-full text-left p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700 hover:border-teal-400 bg-slate-50/50 dark:bg-slate-800/40 transition flex items-start gap-3">
+                    <span class="flex-shrink-0 w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-700 font-bold text-xs flex items-center justify-center mt-0.5">${letters[i]}</span>
+                    <span class="text-sm sm:text-base font-medium leading-relaxed">${txt}</span>
+                </button>
+            `).join('');
+
+            optsEl.querySelectorAll('.q-opt').forEach(b => b.addEventListener('click', () => selectOpt(parseInt(b.dataset.i, 10))));
+        }
+
+        function selectOpt(sel) {
+            if (qLocked) return;
+            qLocked = true;
+            const item = qList[qIdx];
+            const ok = sel === item.ans;
+
+            document.querySelectorAll('.q-opt').forEach((b, i) => {
+                b.disabled = true;
+                b.classList.remove('hover:border-teal-400');
+                if (i === item.ans) b.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/40');
+                else if (i === sel && !ok) b.classList.add('border-rose-500', 'bg-rose-50', 'dark:bg-rose-950/40');
+                else b.classList.add('opacity-60');
+            });
+
+            const exp = document.getElementById('quiz-exp');
+            const title = document.getElementById('quiz-exp-title');
+            exp.className = `rounded-2xl p-4 text-sm leading-relaxed border ${
+                ok ? 'bg-emerald-50 border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-800'
+                   : 'bg-rose-50 border-rose-200 dark:bg-rose-950/30 dark:border-rose-800'
+            }`;
+            if (ok) {
+                qScore++;
+                document.getElementById('quiz-score').textContent = qScore;
+                title.textContent = '✅ 答對了！記憶超精準';
+                title.className = 'font-bold text-base mb-1 text-emerald-700 dark:text-emerald-400';
+                state.wrongQuiz = state.wrongQuiz.filter(id => id !== item.id);
+            } else {
+                qWrong.push(item);
+                title.textContent = '❌ 答錯了！看看考點解析';
+                title.className = 'font-bold text-base mb-1 text-rose-700 dark:text-rose-400';
+                if (!state.wrongQuiz.includes(item.id)) state.wrongQuiz.push(item.id);
+            }
+            saveState();
+            document.getElementById('quiz-exp-text').textContent = item.exp;
+
+            const nextBtn = document.getElementById('btn-next-q');
+            nextBtn.textContent = qIdx === qList.length - 1 ? '查看結算 →' : '下一題 →';
+            nextBtn.classList.remove('hidden');
+        }
+
+        document.getElementById('btn-start-quiz').addEventListener('click', () => startQuiz());
+        document.getElementById('btn-retry-wrong').addEventListener('click', () => startQuiz(QUIZ_DATA.filter(q => state.wrongQuiz.includes(q.id))));
+        document.getElementById('btn-next-q').addEventListener('click', () => {
+            if (qIdx < qList.length - 1) { qIdx++; renderQuestion(); }
+            else {
+                document.getElementById('quiz-play-screen').classList.add('hidden');
+                document.getElementById('quiz-result-screen').classList.remove('hidden');
+                const acc = Math.round((qScore / qList.length) * 100);
+                document.getElementById('res-acc').textContent = `${acc}%`;
+                document.getElementById('res-ok').textContent = qScore;
+                document.getElementById('res-bad').textContent = qList.length - qScore;
+                document.getElementById('res-emoji').textContent = acc >= 90 ? '🏆' : acc >= 70 ? '👏' : '💪';
+                document.getElementById('res-msg').textContent = acc >= 90 ? '滿分實力！教社與法規考點完全掌握！' : '繼續加強錯題，很快就能全部記熟！';
+                document.getElementById('btn-retry-session-wrong').classList.toggle('hidden', qWrong.length === 0);
+            }
+        });
+        document.getElementById('btn-quit-quiz').addEventListener('click', () => {
+            document.getElementById('quiz-play-screen').classList.add('hidden');
+            document.getElementById('quiz-start-screen').classList.remove('hidden');
+        });
+        document.getElementById('btn-restart-quiz').addEventListener('click', () => {
+            document.getElementById('quiz-result-screen').classList.add('hidden');
+            document.getElementById('quiz-start-screen').classList.remove('hidden');
+        });
+        document.getElementById('btn-retry-session-wrong').addEventListener('click', () => startQuiz(qWrong));
+
+        /* =========================================================================
+           9. 初始化啟動
+           ========================================================================= */
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            applyTheme();
+            updateGlobalProgress();
+            initFilters();
+            switchMainTab('topics');
+            renderTopicNav();
+            renderTopicContent();
+            renderFlashcard();
+        });
+    </script>
+</body>
+</html>
