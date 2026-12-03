@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>教檢衝刺｜課程評鑑與評量規準非選題實戰營</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 FontAwesome 圖示 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- 引入 Google Fonts Noto Sans TC & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        /* 3D 翻轉卡片特效 */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 1rem;
+        }
+        .flip-card-back {
+            transform: rotateY(180deg);
+        }
+        /* 自訂捲軸 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-gradient-to-r from-indigo-900 via-indigo-800 to-blue-900 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center gap-3">
+            <div class="flex items-center gap-3">
+                <div class="bg-amber-400 text-indigo-950 w-10 h-10 rounded-xl flex items-center justify-center font-black text-xl shadow-md">
+                    評
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-wide">中等教檢衝刺｜課程評鑑與評量規準</h1>
+                    <p class="text-xs text-indigo-200">《課程教學與評量》非選擇題與綜合題高分實戰營</p>
+                </div>
+            </div>
+            
+            <!-- 學習進度條 -->
+            <div class="flex items-center gap-3 bg-indigo-950/60 px-4 py-2 rounded-xl border border-indigo-700/50 w-full sm:w-auto justify-between sm:justify-start">
+                <div class="text-xs">
+                    <span class="text-indigo-200">實戰演練進度：</span>
+                    <span id="progress-text" class="font-bold text-amber-400">0 / 5 題完成檢核</span>
+                </div>
+                <div class="w-24 bg-indigo-900 rounded-full h-2.5 overflow-hidden">
+                    <div id="progress-bar" class="bg-amber-400 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 分頁切換標籤 -->
+        <nav class="bg-indigo-950/40 border-t border-indigo-800/60">
+            <div class="max-w-6xl mx-auto px-4 flex overflow-x-auto no-scrollbar">
+                <button onclick="switchTab('flashcards')" id="tab-flashcards" class="tab-btn active px-5 py-3 text-sm font-bold border-b-2 border-amber-400 text-amber-300 flex items-center gap-2 whitespace-nowrap transition">
+                    <i class="fa-solid fa-bolt"></i> 1. 核心心法翻轉卡
+                </button>
+                <button onclick="switchTab('practice')" id="tab-practice" class="tab-btn px-5 py-3 text-sm font-medium border-b-2 border-transparent text-indigo-200 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
+                    <i class="fa-solid fa-pen-to-square"></i> 2. 歷屆非選題實戰演練 (5大真題)
+                </button>
+                <button onclick="switchTab('rubrics')" id="tab-rubrics" class="tab-btn px-5 py-3 text-sm font-medium border-b-2 border-transparent text-indigo-200 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
+                    <i class="fa-solid fa-table-list"></i> 3. Rubrics 規準寫作訓練器
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-6 sm:py-8">
+
+        <!-- ==================== 分頁 1：核心心法翻轉卡 ==================== -->
+        <section id="section-flashcards" class="space-y-8">
+            <!-- 考場得分三原則橫幅 -->
+            <div class="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+                <div class="flex items-center gap-2 text-amber-800 font-bold text-lg mb-4">
+                    <i class="fa-solid fa-lightbulb text-amber-500 text-xl"></i>
+                    <h2>考場非選題「秒殺得分三原則」</h2>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white p-4 rounded-xl border border-amber-100 shadow-sm">
+                        <span class="inline-block bg-amber-100 text-amber-800 text-xs font-bold px-2.5 py-1 rounded-md mb-2">原則一：看時機與目的</span>
+                        <p class="text-sm text-slate-700 leading-relaxed">
+                            <strong class="text-indigo-700">歷程中實施</strong> ➔ <span class="underline decoration-amber-400 decoration-2 font-bold">形成性評鑑</span>（回饋與改善現狀）<br>
+                            <strong class="text-indigo-700">結束後實施</strong> ➔ <span class="underline decoration-amber-400 decoration-2 font-bold">總結性評鑑</span>（驗收成果、決定去留）
+                        </p>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl border border-amber-100 shadow-sm">
+                        <span class="inline-block bg-indigo-100 text-indigo-800 text-xs font-bold px-2.5 py-1 rounded-md mb-2">原則二：CIPP 決策功能</span>
+                        <p class="text-sm text-slate-700 leading-relaxed">
+                            <strong>C (背景)</strong> ➔ 訂定目標<br>
+                            <strong>I (輸入)</strong> ➔ 規劃資源方案<br>
+                            <strong>P (過程)</strong> ➔ 動態改善實施<br>
+                            <strong>P (產出)</strong> ➔ 檢驗目標達成度
+                        </p>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl border border-amber-100 shadow-sm">
+                        <span class="inline-block bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-md mb-2">原則三：規準設計三要素</span>
+                        <p class="text-sm text-slate-700 leading-relaxed">
+                            設計 Rubrics 或評選表時，答案必須明確包含：<br>
+                            <strong>① 評量向度</strong> ＋ <strong>② 等級區分</strong> ＋ <strong>③ 可觀察的具體行為描述</strong>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 互動翻轉記憶卡區 -->
+            <div>
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-2">
+                    <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-layer-group text-indigo-600"></i> 點擊卡片翻面背誦關鍵字
+                    </h3>
+                    <button onclick="resetAllCards()" class="text-xs bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1.5 rounded-lg font-medium transition">
+                        <i class="fa-solid fa-rotate-left mr-1"></i> 全部翻回正面
+                    </button>
+                </div>
+
+                <div id="flashcards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <!-- 卡片由 JS 動態生成 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 分頁 2：歷屆非選題實戰演練 ==================== -->
+        <section id="section-practice" class="hidden space-y-6">
+            <!-- 題目選擇器與篩選 -->
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap gap-2" id="question-selector">
+                    <!-- 題目按鈕由 JS 生成 -->
+                </div>
+                <div class="text-xs text-slate-500 flex items-center gap-1">
+                    <i class="fa-solid fa-circle-info text-indigo-500"></i> 建議先在作答區輸入關鍵字，再展開擬答自我檢核
+                </div>
+            </div>
+
+            <!-- 當前題目作答與解析主面板 -->
+            <div id="question-container" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <!-- 動態渲染題目內容 -->
+            </div>
+        </section>
+
+        <!-- ==================== 分頁 3：Rubrics 規準寫作訓練器 ==================== -->
+        <section id="section-rubrics" class="hidden space-y-6">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <div class="border-b border-slate-100 pb-4 mb-5">
+                    <span class="bg-indigo-100 text-indigo-800 text-xs font-bold px-2.5 py-1 rounded-md">110 學年度綜合題第 6 題高頻考點</span>
+                    <h2 class="text-xl font-bold text-slate-800 mt-2">評量規準（Rubrics）等級描述精準度訓練</h2>
+                    <p class="text-sm text-slate-600 mt-1">
+                        閱卷老師在改 Rubrics 題目時，最看重三個等級之間是否有<strong>「明確的程度落差」</strong>與<strong>「具體可觀察的行為指標」</strong>（避免只寫「很好、普通、很差」這類空泛字眼）。請試著選出最適合填入各等級的描述語句！
+                    </p>
+                </div>
+
+                <!-- 情境題目 -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 mb-6">
+                    <p class="text-sm text-slate-700 leading-relaxed">
+                        <strong>【情境】</strong>陳老師於「校園安全專題探究課程」中，擬訂期末評鑑學生企劃書的評量規準。請針對<strong>「可行性 — 人力與工作分配」</strong>向度，將下列選項正確配對至<strong>「優秀」、「普通」、「待加強」</strong>三個等級中：
+                    </p>
+                </div>
+
+                <!-- 互動配對區 -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+                    <!-- 優秀 -->
+                    <div class="border-2 border-emerald-200 bg-emerald-50/40 rounded-xl p-4 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="font-bold text-emerald-800 text-base"><i class="fa-solid fa-award mr-1"></i> (1) 優秀</span>
+                                <span class="text-xs bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded font-semibold">最高標準</span>
+                            </div>
+                            <p class="text-xs text-emerald-700 mb-3">關鍵字：依專長、明確合理互補、權責清晰、全員參與</p>
+                        </div>
+                        <select id="rubric-select-1" class="w-full p-2.5 text-sm bg-white border border-emerald-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none">
+                            <option value="">-- 請選擇對應的評量指標 --</option>
+                            <option value="A">具體列出工作分工與人員配置，但部分職責劃分略顯籠統，或組員間工作量負擔略有不均。</option>
+                            <option value="B">能詳細規劃工作分工，依組員專長進行明確、合理且互補的任務分配，權責清晰，全員皆有具體的工作職責。</option>
+                            <option value="C">未提出具體的工作分工計畫，或分工嚴重失衡、工作職責重疊模糊。</option>
+                        </select>
+                    </div>
+
+                    <!-- 普通 -->
+                    <div class="border-2 border-amber-200 bg-amber-50/40 rounded-xl p-4 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="font-bold text-amber-800 text-base"><i class="fa-solid fa-check-circle mr-1"></i> (2) 普通</span>
+                                <span class="text-xs bg-amber-200 text-amber-900 px-2 py-0.5 rounded font-semibold">基本達標</span>
+                            </div>
+                            <p class="text-xs text-amber-700 mb-3">關鍵字：有列出分工、但部分籠統、勞逸略有不均</p>
+                        </div>
+                        <select id="rubric-select-2" class="w-full p-2.5 text-sm bg-white border border-amber-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none">
+                            <option value="">-- 請選擇對應的評量指標 --</option>
+                            <option value="A">具體列出工作分工與人員配置，但部分職責劃分略顯籠統，或組員間工作量負擔略有不均。</option>
+                            <option value="B">能詳細規劃工作分工，依組員專長進行明確、合理且互補的任務分配，權責清晰，全員皆有具體的工作職責。</option>
+                            <option value="C">未提出具體的工作分工計畫，或分工嚴重失衡、工作職責重疊模糊。</option>
+                        </select>
+                    </div>
+
+                    <!-- 待加強 -->
+                    <div class="border-2 border-rose-200 bg-rose-50/40 rounded-xl p-4 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="font-bold text-rose-800 text-base"><i class="fa-solid fa-triangle-exclamation mr-1"></i> (3) 待加強</span>
+                                <span class="text-xs bg-rose-200 text-rose-900 px-2 py-0.5 rounded font-semibold">未達標準</span>
+                            </div>
+                            <p class="text-xs text-rose-700 mb-3">關鍵字：未提出計畫、嚴重失衡、職責重疊模糊</p>
+                        </div>
+                        <select id="rubric-select-3" class="w-full p-2.5 text-sm bg-white border border-rose-300 rounded-lg focus:ring-2 focus:ring-rose-500 outline-none">
+                            <option value="">-- 請選擇對應的評量指標 --</option>
+                            <option value="A">具體列出工作分工與人員配置，但部分職責劃分略顯籠統，或組員間工作量負擔略有不均。</option>
+                            <option value="B">能詳細規劃工作分工，依組員專長進行明確、合理且互補的任務分配，權責清晰，全員皆有具體的工作職責。</option>
+                            <option value="C">未提出具體的工作分工計畫，或分工嚴重失衡、工作職責重疊模糊。</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="checkRubricMatch()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2.5 rounded-xl shadow-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-spell-check"></i> 檢查配對結果
+                    </button>
+                    <button onclick="resetRubricMatch()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-4 py-2.5 rounded-xl transition">
+                        重新作答
+                    </button>
+                    <div id="rubric-feedback" class="text-sm font-bold"></div>
+                </div>
+
+                <!-- 延伸練習：同一題的「預算與經費」自我仿寫 -->
+                <div class="mt-8 pt-6 border-t border-slate-200">
+                    <h3 class="text-base font-bold text-slate-800 mb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles text-amber-500"></i> 舉一反三：試寫同題另一個向度「預算與經費」
+                    </h3>
+                    <p class="text-xs text-slate-500 mb-3">若考試改考「可行性 — 預算與經費」，請試著模仿上述句型寫出三個等級，完成後可點擊看參考範例。</p>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+                        <textarea id="custom-rubric-1" rows="3" placeholder="(1) 優秀：試著輸入描述..." class="p-3 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+                        <textarea id="custom-rubric-2" rows="3" placeholder="(2) 普通：試著輸入描述..." class="p-3 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+                        <textarea id="custom-rubric-3" rows="3" placeholder="(3) 待加強：試著輸入描述..." class="p-3 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+                    </div>
+                    <button onclick="toggleSampleRubric()" class="text-sm bg-amber-500 hover:bg-amber-600 text-white font-bold px-4 py-2 rounded-xl shadow-sm transition">
+                        <i class="fa-solid fa-eye mr-1"></i> 查看「預算與經費」參考範例
+                    </button>
+                    <div id="sample-rubric-box" class="hidden mt-3 bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-slate-700 space-y-1.5">
+                        <p><strong class="text-emerald-700">(1) 優秀：</strong>能詳細列出各項經費明細與單價，預算編列合理且符合經費上限，具備高度成本效益。</p>
+                        <p><strong class="text-amber-700">(2) 普通：</strong>有列出主要經費項目與總額，但部分細目估算略顯籠統，或少數項目編列稍嫌浮濫。</p>
+                        <p><strong class="text-rose-700">(3) 待加強：</strong>未提出具體經費預算表，或預算編列嚴重脫離現實、超出經費限制甚多。</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="bg-slate-900 text-slate-400 text-xs py-5 text-center mt-12">
+        <p>高級中等學校教師資格考試《課程教學與評量》非選題備考工具｜祝您金榜題名！</p>
+    </footer>
+
+    <!-- 自訂提示訊息框 (取代 alert) -->
+    <div id="toast-msg" class="fixed bottom-5 right-5 bg-slate-800 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center gap-2">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toast-text">已儲存作答紀錄</span>
+    </div>
+
+    <script>
+        // ==================== 1. 翻轉記憶卡資料庫 ====================
+        const flashcardsData = [
+            {
+                tag: "CIPP 模式 (C)",
+                title: "Context 背景評鑑",
+                frontDesc: "在課程規劃初期，主要評估什麼？目的是什麼？",
+                backTitle: "診斷需求，訂定目標",
+                backDesc: "評估整體環境需求、問題背景、學生起點與限制條件，作為「界定與修訂課程目標」的依據。",
+                color: "indigo"
+            },
+            {
+                tag: "CIPP 模式 (I)",
+                title: "Input 輸入評鑑",
+                frontDesc: "確定目標後，進入執行前，主要評估什麼？",
+                backTitle: "盤點資源，規劃方案",
+                backDesc: "評估達成目標所需的資源、經費、設備、師資專業知能與策略方案的可行性。",
+                color: "blue"
+            },
+            {
+                tag: "CIPP 模式 (P1)",
+                title: "Process 過程評鑑",
+                frontDesc: "課程實施進行中，主要評估什麼？功能為何？",
+                backTitle: "動態監控，即時修正",
+                backDesc: "在實施歷程中進行動態監控、課堂觀察與記錄溝通，提供即時回饋以修正教學實施。",
+                color: "teal"
+            },
+            {
+                tag: "CIPP 模式 (P2)",
+                title: "Product 產出評鑑",
+                frontDesc: "課程告一段落或結束時，主要評估什麼？",
+                backTitle: "檢驗成效，決定去留",
+                backDesc: "評量學生的最終學習成效與目標達成度，以決定方案是否繼續、推廣、終止或大幅修正。",
+                color: "emerald"
+            },
+            {
+                tag: "評鑑功能比較",
+                title: "形成性 vs. 總結性評鑑",
+                frontDesc: "兩者在「實施時機」與「核心目的」上有何關鍵差異？",
+                backTitle: "歷程改善 vs. 事後驗收",
+                backDesc: "形成性：課程「進行中」實施，目的在發現盲點、提供回饋以「修正優化」。\n總結性：課程「結束後」實施，目的在全面「驗收成效」與行政決策。",
+                color: "amber"
+            },
+            {
+                tag: "109 教檢必背",
+                title: "教科書評選規準四大向度",
+                frontDesc: "學校選用教科書時，共通的 4 個評鑑向度為何？",
+                backTitle: "內容、教學、編排、資源",
+                backDesc: "1. 內容結構與目標符合度（符應課綱）\n2. 教學與學習適切性（契合認知經驗）\n3. 編排體例與物理外觀（圖文清晰、抗反光）\n4. 教學輔助與周邊資源（教師手冊、數位媒材）",
+                color: "purple"
+            }
+        ];
+
+        // ==================== 2. 歷屆非選題資料庫 ====================
+        const examQuestions = [
+            {
+                id: "q110_7_9",
+                shortTitle: "110 綜合題 7-9 (CIPP)",
+                year: "110 學年度《課程教學與評量》",
+                type: "綜合題第 7–9 題（佔 10 分）",
+                topic: "CIPP 課程評鑑模式與形成性評鑑判定",
+                context: `冬冬國中在新課程綱要實施後，依據課程計畫實施課程評鑑。該校邀請教育領域相關學者專家與校內成員共同組成評鑑小組，研擬評鑑表，檢視教師授課計畫、進行課堂觀察、訪談師生互動感受、查閱學生成績表現，以檢視新課綱實施是否達到預期目標。\n\n評鑑結束後，報告書指出：「部分教師授課內容尚未有效符應課綱訴求；課堂實際教學忽略學生生活經驗，與授課計畫不太相符；導致學生學習成果與課綱期望存在落差，應積極尋求改進。」在學期末時，校長召開課發會討論明年度課程計畫，如何根據委員意見調整課程目標與實施方式。`,
+                questions: [
+                    "第 7 題（4 分）：評鑑小組召集人指出，這次的課程評鑑主要採用「CIPP 模式」，請寫出「C、I、P、P」四個面向的意義。",
+                    "第 8 題（4 分）：依據「CIPP 模式」，請針對 C、I 兩個面向，分別具體提出一項該校應再蒐集的評鑑資料。",
+                    "第 9 題（2 分）：冬冬國中課程評鑑屬於形成性或總結性評鑑？請利用情境中的訊息說明理由。"
+                ],
+                rubricChecklist: [
+                    "【第7題】正確寫出 Context(背景)、Input(輸入)、Process(過程)、Product(產出) 中英文或完整中文名稱及功能",
+                    "【第8題-C】針對「忽略學生生活經驗」提出應蒐集社區文化背景、家長期待或學生學習需求調查資料",
+                    "【第8題-I】針對「授課計畫未符應課綱」提出應蒐集教師增能研習、教材資源庫或跨領域共備時間支援資料",
+                    "【第9題】明確判定為「形成性評鑑」",
+                    "【第9題】引用情境原句說明理由：「於學期末召開課發會討論明年度課程計畫，調整課程目標與實施方式」"
+                ],
+                modelAnswer: `<strong>【第 7 題：CIPP 四面向意義】</strong><br>
+1. <strong>C（Context，背景評鑑）：</strong>評估整體環境需求、問題背景與限制條件，作為界定與修訂課程目標的依據。<br>
+2. <strong>I（Input，輸入評鑑）：</strong>評估達成目標所需的資源、經費、設備、師資專業與策略方案的可行性。<br>
+3. <strong>P（Process，過程評鑑）：</strong>實施歷程中進行動態監控、課堂觀察與記錄溝通，提供即時回饋以修正教學實施。<br>
+4. <strong>P（Product，產出評鑑）：</strong>評量學生的最終學習成效與目標達成度，以決定方案是否繼續、終止或修正。<br><br>
+<strong>【第 8 題：C、I 面向應再蒐集的資料】</strong><br>
+1. <strong>C（背景）面向：</strong>應蒐集「社區家長期待、在地生活文化背景」或「學生起點經驗與學習需求調查」資料（以回應情境中『忽略學生生活經驗』之缺失）。<br>
+2. <strong>I（輸入）面向：</strong>應蒐集「教師參與新課綱增能研習時數、教材資源庫配備」或「跨領域共備時間支援」等資料（以回應情境中『授課內容未符應課綱』之問題）。<br><br>
+<strong>【第 9 題：評鑑性質判定與理由】</strong><br>
+屬於<strong>「形成性評鑑」</strong>。理由為：該校在學期末將評鑑結果提供給校長與課發會討論，其目的並非終止課程，而是作為<strong>「調整明年度課程計畫的課程目標與實施方式」</strong>之滾動式改善回饋依據。`
+            },
+            {
+                id: "q115_1",
+                shortTitle: "115 非選第 1 題 (形成/總結)",
+                year: "115 學年度《課程教學與評量》",
+                type: "非選擇題第 1 題（佔 10 分）",
+                topic: "形成性評鑑與總結性評鑑之目的與具體做法",
+                context: `百合國中擬針對該校課程進行課程評鑑，評鑑將採用「形成性評鑑」和「總結性評鑑」。`,
+                questions: [
+                    "(1) 請分別說明「形成性評鑑」和「總結性評鑑」的評鑑目的。(4 分)",
+                    "(2) 針對「形成性評鑑」提出兩項具體做法。(6 分)"
+                ],
+                rubricChecklist: [
+                    "【第(1)題】說明形成性評鑑於「課程實施歷程中」進行，目的在及時發現問題、回饋並「修正與優化課程」",
+                    "【第(1)題】說明總結性評鑑於「課程結束後」進行，目的在檢視整體成效、做「價值判斷與推廣/停辦決策」",
+                    "【第(2)題】提出做法一（如：公開觀課與專業議課），並具體說明如何依據觀察結果調整教學",
+                    "【第(2)題】提出做法二（如：定期領域共備檢視學生學習單/作業），並具體說明如何滾動修訂教材"
+                ],
+                modelAnswer: `<strong>(1) 評鑑目的：</strong><br>
+• <strong>形成性評鑑目的：</strong>在課程實施與推行歷程中進行，旨在及時發現課程設計與教學現場的問題與盲點，提供即時回饋以<strong>「修正、優化與改善課程設計及教學歷程」</strong>。<br>
+• <strong>總結性評鑑目的：</strong>在課程結束後（或推行成熟階段）進行，旨在全面檢視方案的整體實施成效，對課程方案的整體價值、效益進行<strong>「總結性判斷與成效驗收」</strong>，作為決定推廣、停辦或重大修訂之行政依據。<br><br>
+<strong>(2) 形成性評鑑的兩項具體做法：</strong><br>
+• <strong>做法一（實施課堂公開觀課與專業議課）：</strong>在學期進行中，透過教師同儕入班觀課記錄學生課堂學習反應與互動狀況，於課後議課討論教學策略與教材落差，並即時調整後續單元進度與教法。<br>
+• <strong>做法二（定期召開領域共備與學習成效檢視會議）：</strong>在各單元教學結束後，定期檢視學生學習單、形成性評量結果與學習回饋單，針對學生普遍的迷思概念，滾動式修訂教材內容與學習活動。`
+            },
+            {
+                id: "q110_6",
+                shortTitle: "110 綜合題 6 (Rubrics)",
+                year: "110 學年度《課程教學與評量》",
+                type: "綜合題第 6 題（佔 6 分）",
+                topic: "評量規準（Rubrics）等級指標撰寫",
+                context: `陳老師於校園安全專題探究課程中，提出期末評鑑學生企劃書的評量規準，包含「可行性」與「有效性」兩個面向。其中「可行性」包含「預算與經費」、「人力與工作分配」以及「實施步驟與期程」。`,
+                questions: [
+                    "請協助陳老師完成表中「人力與工作分配」面向優秀、普通、待加強三個等級的評量指標（在答案卷上標示 (1)(2)(3) 作答）。"
+                ],
+                rubricChecklist: [
+                    "【(1) 優秀】明確點出「依組員專長分工」、「權責清晰合理/互補」及「全員皆有具體職責」",
+                    "【(2) 普通】點出「有列出工作分工」，但「部分職責劃分略顯籠統」或「工作量負擔略有不均」",
+                    "【(3) 待加強】點出「未提出具體分工計畫」或「分工嚴重失衡、職責重疊模糊」",
+                    "【格式】三個等級之間的程度落差清晰，且描述語句皆為具體可觀察之行為指標"
+                ],
+                modelAnswer: `<strong>「人力與工作分配」向度評量指標：</strong><br><br>
+• <strong>(1) 優秀：</strong>能詳細規劃工作分工，依組員專長進行明確、合理且互補的任務分配，權責清晰，全員皆有具體的工作職責。<br>
+• <strong>(2) 普通：</strong>具體列出工作分工與人員配置，但部分職責劃分略顯籠統，或組員間工作量負擔略有不均。<br>
+• <strong>(3) 待加強：</strong>未提出具體的工作分工計畫，或分工嚴重失衡、工作職責重疊模糊。`
+            },
+            {
+                id: "q109_1",
+                shortTitle: "109 問答第 1 題 (教科書評選)",
+                year: "109 學年度《中等學校課程與教學》",
+                type: "問答題第 1 題（佔 10 分）",
+                topic: "教科書評選規準四大向度與細項說明",
+                context: `學校雖各自訂有教科書選用辦法，但其仍有共通之評選規準。`,
+                questions: [
+                    "請寫出教科書評選規準的 4 個向度，且每向度各舉出 2 項內容並說明之。(10 分)"
+                ],
+                rubricChecklist: [
+                    "【向度一】內容結構與目標符合度（含2項說明：如符應課綱核心素養、概念邏輯結構性）",
+                    "【向度二】教學與學習適切性（含2項說明：如契合學生認知與生活經驗、提供探究實作活動）",
+                    "【向度三】編排體例與物理外觀（含2項說明：如版面字體行距清晰、紙質抗反光且裝訂牢固）",
+                    "【向度四】教學輔助與周邊資源（含2項說明：如教師手冊詳實、附帶多元數位輔助媒材）"
+                ],
+                modelAnswer: `<strong>教科書評選規準四大向度與內容說明：</strong><br><br>
+<strong>1. 內容結構與目標符合度：</strong><br>
+• <strong>符應課綱素養：</strong>教材內容能緊扣十二年國教課綱核心素養與學習重點，無偏離課綱之虞。<br>
+• <strong>概念邏輯與結構性：</strong>單元編排由淺入深、循序漸進，知識概念具備系統性與正確性。<br><br>
+<strong>2. 教學與學習適切性：</strong><br>
+• <strong>契合學生認知與生活經驗：</strong>題材貼近高中生日常生活情境與起點行為，能引發學習動機。<br>
+• <strong>學習活動多樣化：</strong>設計多元提問、探究思考、小組討論與實作任務，培養學生高層次思考能力。<br><br>
+<strong>3. 編排體例與物理外觀：</strong><br>
+• <strong>版面設計與圖文配置：</strong>字體大小、行距合宜，插圖與圖表清晰且能輔助概念理解。<br>
+• <strong>印刷與裝訂品質：</strong>紙張厚度適中、具備抗反光護眼特性，且裝訂牢固不易脫頁。<br><br>
+<strong>4. 教學輔助與周邊資源：</strong><br>
+• <strong>教師手冊完備度：</strong>提供詳實的教學指引、背景知識補充、教學策略建議與解答。<br>
+• <strong>數位與評量資源：</strong>附帶多元數位教學媒材（如簡報、影音動畫、線上題庫）與素養導向評量工具。`
+            },
+            {
+                id: "q104_3",
+                shortTitle: "104 問答第 3 題 (校本評鑑)",
+                year: "104 學年度《中等學校課程與教學》",
+                type: "問答題第 3 題（佔 10 分）",
+                topic: "斯基爾貝克（Skilbeck）情境分析模式與評鑑機制",
+                context: `學校本位課程發展（SBCD）強調以學校為核心進行課程規劃與實施。`,
+                questions: [
+                    "依據斯基爾貝克（M. Skilbeck）情境分析模式，論述學校本位課程發展（SBCD）的五大程序（特別說明第五步驟與課程評鑑之關聯）。"
+                ],
+                rubricChecklist: [
+                    "完整列出五大程序：1.分析情境 ➔ 2.擬訂目標 ➔ 3.設計教學方案 ➔ 4.詮釋與實施 ➔ 5.評估、反思與重建",
+                    "詳細說明第五步驟包含「形成性評鑑」與「總結性評鑑」的雙重機制",
+                    "點出評鑑結果用於「滾動式修正與課程更新」，展現非線性循環發展精神"
+                ],
+                modelAnswer: `<strong>斯基爾貝克（M. Skilbeck）情境分析模式五大程序：</strong><br><br>
+1. <strong>分析情境（Situational Analysis）：</strong>審視學校內外在環境因素（如學生特質、教師專長、社區資源、家長期待與政策限制）。<br>
+2. <strong>擬訂目標（Goal Formulation）：</strong>依據情境分析結果，確立學校願景與具體的學生學習目標。<br>
+3. <strong>設計教學方案（Program Building）：</strong>規劃課程架構、設計教材教法、安排師資與學習活動。<br>
+4. <strong>詮釋與實施（Interpretation and Implementation）：</strong>將設計好的課程方案落實於實際課堂教學中，並處理實施過程中的阻礙。<br>
+5. <strong>評估、反思與重建（Assessment, Feedback and Reconstruction）：</strong><br>
+• <strong>【核心評鑑機制】</strong>教師於課程實施歷程中與結束後，進行持續性的<strong>形成性評鑑</strong>與<strong>總結性課程評鑑</strong>，廣泛蒐集教學觀察、學生學習表現與師生回饋資料，評估方案推行成效，並根據評鑑結果進行滾動式修正與課程重建，使校本課程不斷精進。`
+            }
+        ];
+
+        // 狀態管理
+        let currentQuestionIndex = 0;
+        let userAnswers = {};
+        let checkedItems = {}; // { qId: [true, false, ...] }
+
+        // 初始化頁面
+        window.onload = function() {
+            renderFlashcards();
+            renderQuestionSelector();
+            renderQuestion(0);
+            updateProgress();
+        };
+
+        // 分頁切換邏輯
+        function switchTab(tabName) {
+            // 隱藏所有區塊
+            ['flashcards', 'practice', 'rubrics'].forEach(t => {
+                document.getElementById(`section-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`tab-${t}`);
+                btn.classList.remove('active', 'border-amber-400', 'text-amber-300', 'font-bold');
+                btn.classList.add('border-transparent', 'text-indigo-200', 'font-medium');
+            });
+
+            // 顯示目標區塊
+            document.getElementById(`section-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.add('active', 'border-amber-400', 'text-amber-300', 'font-bold');
+            activeBtn.classList.remove('border-transparent', 'text-indigo-200', 'font-medium');
+        }
+
+        // ==================== 渲染翻轉記憶卡 ====================
+        function renderFlashcards() {
+            const grid = document.getElementById('flashcards-grid');
+            grid.innerHTML = flashcardsData.map((card, idx) => `
+                <div class="flip-card h-64 cursor-pointer perspective-1000" onclick="this.classList.toggle('flipped')">
+                    <div class="flip-card-inner shadow-md rounded-2xl">
+                        <!-- 正面 -->
+                        <div class="flip-card-front bg-white border border-slate-200 p-6 flex flex-col justify-between hover:border-indigo-300 transition">
+                            <div>
+                                <span class="inline-block bg-${card.color}-100 text-${card.color}-800 text-xs font-bold px-2.5 py-1 rounded-md mb-3">
+                                    ${card.tag}
+                                </span>
+                                <h4 class="text-lg font-bold text-slate-800 mb-2">${card.title}</h4>
+                                <p class="text-sm text-slate-600 leading-relaxed">${card.frontDesc}</p>
+                            </div>
+                            <div class="text-xs text-indigo-600 font-semibold flex items-center justify-end gap-1">
+                                點擊翻面看答案 <i class="fa-solid fa-rotate"></i>
+                            </div>
+                        </div>
+                        <!-- 背面 -->
+                        <div class="flip-card-back bg-gradient-to-br from-indigo-900 to-slate-900 text-white p-6 flex flex-col justify-between">
+                            <div>
+                                <span class="inline-block bg-amber-400 text-indigo-950 text-xs font-black px-2.5 py-1 rounded-md mb-2">
+                                    ${card.backTitle}
+                                </span>
+                                <p class="text-sm text-indigo-100 leading-relaxed whitespace-pre-line mt-2">${card.backDesc}</p>
+                            </div>
+                            <div class="text-xs text-indigo-300 flex items-center justify-end gap-1">
+                                點擊翻回正面 <i class="fa-solid fa-rotate-left"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function resetAllCards() {
+            document.querySelectorAll('.flip-card').forEach(card => card.classList.remove('flipped'));
+        }
+
+        // ==================== 渲染歷屆非選題 ====================
+        function renderQuestionSelector() {
+            const container = document.getElementById('question-selector');
+            container.innerHTML = examQuestions.map((q, idx) => {
+                const isDone = isQuestionCompleted(q.id);
+                const isActive = idx === currentQuestionIndex;
+                return `
+                    <button onclick="renderQuestion(${idx})" class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border ${
+                        isActive 
+                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' 
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                    }">
+                        ${isDone ? '<i class="fa-solid fa-circle-check text-emerald-400"></i>' : '<i class="fa-regular fa-circle text-slate-400"></i>'}
+                        ${q.shortTitle}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderQuestion(index) {
+            currentQuestionIndex = index;
+            renderQuestionSelector();
+            const q = examQuestions[index];
+            const savedAns = userAnswers[q.id] || "";
+            if (!checkedItems[q.id]) {
+                checkedItems[q.id] = new Array(q.rubricChecklist.length).fill(false);
+            }
+
+            const container = document.getElementById('question-container');
+            container.innerHTML = `
+                <!-- 題目標頭 -->
+                <div class="bg-slate-800 text-white px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <span class="text-xs font-bold text-amber-400 tracking-wider uppercase">${q.year} ｜ ${q.type}</span>
+                        <h3 class="text-lg font-bold mt-0.5">${q.topic}</h3>
+                    </div>
+                    <span class="text-xs bg-slate-700 px-3 py-1.5 rounded-lg text-slate-200 self-start sm:self-center">
+                        題號 ${index + 1} / ${examQuestions.length}
+                    </span>
+                </div>
+
+                <div class="p-6 space-y-6">
+                    <!-- 情境與試題描述 -->
+                    <div class="bg-indigo-50/60 border border-indigo-100 rounded-xl p-5 space-y-4">
+                        <div>
+                            <span class="inline-block bg-indigo-600 text-white text-xs font-bold px-2.5 py-0.5 rounded mb-2">試題情境</span>
+                            <p class="text-sm text-slate-700 leading-relaxed whitespace-pre-line">${q.context}</p>
+                        </div>
+                        <div class="pt-3 border-t border-indigo-200/60">
+                            <span class="inline-block bg-amber-500 text-white text-xs font-bold px-2.5 py-0.5 rounded mb-2">試題問題</span>
+                            <ul class="space-y-1.5 text-sm font-bold text-slate-800">
+                                ${q.questions.map(item => `<li>• ${item}</li>`).join('')}
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- 模擬作答區 -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <label class="text-sm font-bold text-slate-700 flex items-center gap-2">
+                                <i class="fa-solid fa-keyboard text-indigo-600"></i> 模擬考場作答區（建議條列式分點書寫）
+                            </label>
+                            <span id="char-count" class="text-xs text-slate-400">目前字數：${savedAns.length} 字</span>
+                        </div>
+                        <textarea id="answer-textarea" rows="6" oninput="handleAnswerInput('${q.id}', this.value)"
+                            placeholder="請在此練習擬答... 例如：\n1. 評鑑目的：\n2. 具體做法："
+                            class="w-full p-4 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none leading-relaxed bg-slate-50/50 focus:bg-white transition">${savedAns}</textarea>
+                    </div>
+
+                    <!-- 操作按鈕列 -->
+                    <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+                        <div class="flex flex-wrap gap-3">
+                            <button onclick="toggleModelAnswer()" id="toggle-ans-btn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2.5 rounded-xl shadow-sm transition flex items-center gap-2 text-sm">
+                                <i class="fa-solid fa-key"></i> 展開核心擬答與自我檢核表
+                            </button>
+                            <button onclick="clearCurrentAnswer('${q.id}')" class="bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium px-4 py-2.5 rounded-xl transition text-sm">
+                                清空重寫
+                            </button>
+                        </div>
+                        
+                        <div class="flex gap-2">
+                            <button onclick="renderQuestion(${Math.max(0, index - 1)})" ${index === 0 ? 'disabled' : ''} class="px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-40">
+                                <i class="fa-solid fa-chevron-left"></i> 上一題
+                            </button>
+                            <button onclick="renderQuestion(${Math.min(examQuestions.length - 1, index + 1)})" ${index === examQuestions.length - 1 ? 'disabled' : ''} class="px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-40">
+                                下一題 <i class="fa-solid fa-chevron-right"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 參考擬答與閱卷得分點自我檢核區 (預設隱藏) -->
+                    <div id="model-answer-panel" class="hidden space-y-5 pt-5 border-t-2 border-dashed border-slate-200">
+                        <!-- 閱卷得分點檢核表 -->
+                        <div class="bg-amber-50 border border-amber-200 rounded-xl p-5">
+                            <h4 class="text-sm font-bold text-amber-900 mb-3 flex items-center gap-2">
+                                <i class="fa-solid fa-clipboard-check text-amber-600 text-base"></i> 閱卷委員得分點自我檢核（請勾選您有寫到的關鍵字）
+                            </h4>
+                            <div class="space-y-2.5">
+                                ${q.rubricChecklist.map((point, pIdx) => `
+                                    <label class="flex items-start gap-3 cursor-pointer p-2 rounded-lg hover:bg-amber-100/60 transition">
+                                        <input type="checkbox" ${checkedItems[q.id][pIdx] ? 'checked' : ''} onchange="toggleChecklistItem('${q.id}', ${pIdx}, this.checked)"
+                                            class="mt-1 w-4 h-4 text-emerald-600 rounded border-amber-400 focus:ring-emerald-500">
+                                        <span class="text-sm text-slate-800 leading-snug">${point}</span>
+                                    </label>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <!-- 完整參考擬答 -->
+                        <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-5">
+                            <h4 class="text-sm font-bold text-emerald-900 mb-3 flex items-center gap-2">
+                                <i class="fa-solid fa-star text-emerald-600"></i> 考場高分參考擬答
+                            </h4>
+                            <div class="text-sm text-slate-800 leading-relaxed space-y-2">
+                                ${q.modelAnswer}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleAnswerInput(qId, val) {
+            userAnswers[qId] = val;
+            document.getElementById('char-count').textContent = `目前字數：${val.length} 字`;
+        }
+
+        function clearCurrentAnswer(qId) {
+            userAnswers[qId] = "";
+            document.getElementById('answer-textarea').value = "";
+            document.getElementById('char-count').textContent = "目前字數：0 字";
+            showToast("已清空本題作答內容");
+        }
+
+        function toggleModelAnswer() {
+            const panel = document.getElementById('model-answer-panel');
+            const btn = document.getElementById('toggle-ans-btn');
+            const isHidden = panel.classList.contains('hidden');
+            if (isHidden) {
+                panel.classList.remove('hidden');
+                btn.innerHTML = '<i class="fa-solid fa-eye-slash"></i> 隱藏核心擬答';
+                btn.classList.replace('bg-emerald-600', 'bg-slate-600');
+                btn.classList.replace('hover:bg-emerald-700', 'hover:bg-slate-700');
+            } else {
+                panel.classList.add('hidden');
+                btn.innerHTML = '<i class="fa-solid fa-key"></i> 展開核心擬答與自我檢核表';
+                btn.classList.replace('bg-slate-600', 'bg-emerald-600');
+                btn.classList.replace('hover:bg-slate-700', 'hover:bg-emerald-700');
+            }
+        }
+
+        function toggleChecklistItem(qId, itemIdx, isChecked) {
+            checkedItems[qId][itemIdx] = isChecked;
+            updateProgress();
+            renderQuestionSelector();
+            if (isQuestionCompleted(qId) && isChecked) {
+                showToast("太棒了！本題得分關鍵點已全數掌握！");
+            }
+        }
+
+        function isQuestionCompleted(qId) {
+            const list = checkedItems[qId];
+            return list && list.length > 0 && list.every(Boolean);
+        }
+
+        function updateProgress() {
+            const completedCount = examQuestions.filter(q => isQuestionCompleted(q.id)).length;
+            const total = examQuestions.length;
+            const pct = Math.round((completedCount / total) * 100);
+            document.getElementById('progress-text').textContent = `${completedCount} / ${total} 題完成檢核`;
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+        }
+
+        // ==================== 3. Rubrics 配對檢查邏輯 ====================
+        function checkRubricMatch() {
+            const s1 = document.getElementById('rubric-select-1').value;
+            const s2 = document.getElementById('rubric-select-2').value;
+            const s3 = document.getElementById('rubric-select-3').value;
+            const feedback = document.getElementById('rubric-feedback');
+
+            if (!s1 || !s2 || !s3) {
+                feedback.innerHTML = '<span class="text-amber-600"><i class="fa-solid fa-circle-exclamation mr-1"></i> 請先完成三個等級的下拉選單選擇！</span>';
+                return;
+            }
+
+            if (s1 === 'B' && s2 === 'A' && s3 === 'C') {
+                feedback.innerHTML = '<span class="text-emerald-600"><i class="fa-solid fa-circle-check mr-1"></i> 完全正確！您已精準掌握 Rubrics「優秀→普通→待加強」的層次落差描述！</span>';
+                showToast("Rubrics 規準配對全對！");
+            } else {
+                feedback.innerHTML = '<span class="text-rose-600"><i class="fa-solid fa-circle-xmark mr-1"></i> 還有部分等級放錯位置喔！提示：(1)優秀強調「專長互補、全員有責」；(2)普通強調「略顯籠統、略有不均」。</span>';
+            }
+        }
+
+        function resetRubricMatch() {
+            document.getElementById('rubric-select-1').value = "";
+            document.getElementById('rubric-select-2').value = "";
+            document.getElementById('rubric-select-3').value = "";
+            document.getElementById('rubric-feedback').innerHTML = "";
+        }
+
+        function toggleSampleRubric() {
+            const box = document.getElementById('sample-rubric-box');
+            box.classList.toggle('hidden');
+        }
+
+        // 提示訊息吐司
+        function showToast(text) {
+            const toast = document.getElementById('toast-msg');
+            document.getElementById('toast-text').textContent = text;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2800);
+        }
+    </script>
+</body>
+</html>
