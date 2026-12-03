@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>課程發展與設計｜五大主題記憶艙</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* 3D 翻轉卡片效果 */
+        .perspective-1000 { perspective: 1000px; }
+        .transform-style-3d { transform-style: preserve-3d; }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .rotate-y-180 { transform: rotateY(180deg); }
+
+        /* 隱藏橫向捲軸 */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* 關鍵字挖空背誦 (Cloze) 樣式 */
+        .kw {
+            font-weight: 700;
+            color: #047857;
+            background-color: #d1fae5;
+            padding: 0.05rem 0.35rem;
+            border-radius: 0.35rem;
+            transition: all 0.2s ease;
+        }
+        .dark .kw {
+            color: #6ee7b7;
+            background-color: rgba(16, 185, 129, 0.2);
+        }
+
+        /* 遮罩開啟時隱藏關鍵字 */
+        body.cloze-active .kw:not(.revealed) {
+            background-color: #94a3b8;
+            color: transparent !important;
+            cursor: pointer;
+            user-select: none;
+            box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.08);
+        }
+        .dark body.cloze-active .kw:not(.revealed),
+        .dark.cloze-active .kw:not(.revealed) {
+            background-color: #475569;
+        }
+        body.cloze-active .kw:not(.revealed):hover {
+            background-color: #64748b;
+        }
+        body.cloze-active .kw.revealed {
+            background-color: #fef3c7;
+            color: #b45309;
+            cursor: pointer;
+        }
+        .dark body.cloze-active .kw.revealed {
+            background-color: rgba(245, 158, 11, 0.28);
+            color: #fcd34d;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-300">
+
+    <!-- 頂部導覽列 -->
+    <header class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-500 flex items-center justify-center text-white shadow-md">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">課程發展與設計｜五大主題記憶艙</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">104–115 教檢非選題全攻略・多分頁記憶・遮罩自測與申論實戰</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- 整體記憶進度條 -->
+                <div class="hidden md:flex items-center gap-2.5 bg-slate-100 dark:bg-slate-800 px-3.5 py-1.5 rounded-xl text-xs font-semibold">
+                    <span class="text-slate-500 dark:text-slate-400">主題記熟進度</span>
+                    <div class="w-24 h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                        <div id="global-progress-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <span id="global-progress-text" class="text-emerald-600 dark:text-emerald-400 font-bold">0%</span>
+                </div>
+
+                <!-- 深淺色模式切換 -->
+                <button id="theme-toggle" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition" title="切換深淺色模式" aria-label="切換深淺色模式">
+                    <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                    </svg>
+                    <svg class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主模式分頁列 -->
+    <div class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 py-2.5">
+            <nav class="flex overflow-x-auto no-scrollbar gap-2" id="main-tabs">
+                <button data-tab="topics" class="tab-btn flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition">
+                    <span>📚</span> 五大主題分頁
+                </button>
+                <button data-tab="flashcards" class="tab-btn flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition">
+                    <span>🎴</span> 翻轉記憶卡
+                </button>
+                <button data-tab="quiz" class="tab-btn flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition">
+                    <span>⚡</span> 考點速判測驗
+                </button>
+                <button data-tab="essays" class="tab-btn flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition">
+                    <span>✍️</span> 歷屆申論實戰 (104–115)
+                </button>
+            </nav>
+
+            <!-- 一鍵遮罩背誦按鈕（在主題分頁顯示） -->
+            <button id="btn-cloze-toggle" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-100 text-amber-900 hover:bg-amber-200 dark:bg-amber-900/40 dark:text-amber-300 transition shadow-sm">
+                <span>🙈</span> <span id="cloze-label">開啟關鍵字遮罩背誦</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 主內容區 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+        <!-- ==================== 分頁一：五大主題分類記憶 ==================== -->
+        <section id="section-topics" class="tab-section">
+            <div class="flex flex-col lg:flex-row gap-6">
+                
+                <!-- 左側：五大主題子分頁導覽 -->
+                <aside class="lg:w-72 flex-shrink-0 space-y-3">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-sm lg:sticky lg:top-20">
+                        <div class="flex items-center justify-between mb-2.5 px-1">
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">主題分類分頁</span>
+                            <span class="text-xs text-emerald-600 dark:text-emerald-400 font-bold">5 大考點區</span>
+                        </div>
+                        
+                        <!-- 跨主題快搜 -->
+                        <div class="relative mb-3">
+                            <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                            </svg>
+                            <input type="text" id="topic-search" placeholder="快搜：CIPP、泰勒、設計思考..." class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-xl bg-slate-100 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-emerald-500/40 transition">
+                        </div>
+
+                        <!-- 主題切換列表 -->
+                        <div id="topic-nav-list" class="flex lg:flex-col overflow-x-auto lg:overflow-visible no-scrollbar gap-1.5 pb-1 lg:pb-0">
+                            <!-- JS 動態生成 -->
+                        </div>
+
+                        <!-- 歷屆高頻趨勢小抄 -->
+                        <div class="hidden lg:block mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+                            <div class="text-[11px] font-extrabold text-slate-400">🔥 歷屆非選三大核心趨勢</div>
+                            <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                                1. <strong>取向與模式</strong>：學科/學生、社會兩派、UbD、設計思考<br>
+                                2. <strong>組織與統整</strong>：泰勒三規準、超學科任務<br>
+                                3. <strong>評鑑與改善</strong>：CIPP 四面向、形成/總結評鑑
+                            </p>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- 右側：主題內容與互動圖解 -->
+                <div class="flex-1 min-w-0 space-y-5">
+                    <!-- 主題橫幅 -->
+                    <div class="bg-gradient-to-r from-emerald-600 to-teal-500 rounded-3xl p-5 sm:p-6 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <div id="banner-badge" class="inline-block px-2.5 py-0.5 rounded-full bg-white/20 text-xs font-bold mb-1.5">主題 01</div>
+                            <h2 id="banner-title" class="text-xl sm:text-2xl font-black">載入中...</h2>
+                            <p id="banner-desc" class="text-xs sm:text-sm text-emerald-50 mt-1"></p>
+                        </div>
+                        <div class="flex items-center gap-2 flex-shrink-0">
+                            <button id="btn-reveal-all" class="hidden px-3.5 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-bold transition">
+                                👁️ 全部揭曉／重蓋
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 專屬互動視覺圖解區 -->
+                    <div id="topic-visual-slot" class="hidden"></div>
+
+                    <!-- 主題知識記憶卡片列表 -->
+                    <div id="topic-cards-container" class="space-y-4">
+                        <!-- JS 動態生成 -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 分頁二：3D 翻轉記憶卡 ==================== -->
+        <section id="section-flashcards" class="tab-section hidden space-y-6">
+            <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row gap-3 justify-between items-stretch sm:items-center">
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="fc-topic-filter" class="text-sm px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-semibold outline-none cursor-pointer">
+                        <option value="all">全部 5 大主題</option>
+                    </select>
+                    <select id="fc-status-filter" class="text-sm px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-semibold outline-none cursor-pointer">
+                        <option value="all">全部卡片</option>
+                        <option value="unmastered">只看未精熟</option>
+                        <option value="review">只看待加強 ⭐</option>
+                    </select>
+                </div>
+                <button id="fc-shuffle" class="px-4 py-2 text-sm font-bold rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 transition">
+                    🔀 隨機洗牌
+                </button>
+            </div>
+
+            <div id="fc-stage" class="max-w-2xl mx-auto">
+                <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2 px-1">
+                    <span id="fc-counter">第 1 / 1 張</span>
+                    <span class="hidden sm:inline">空白鍵翻面・左右鍵切換</span>
+                </div>
+                <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden mb-5">
+                    <div id="fc-progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-300" style="width: 10%"></div>
+                </div>
+
+                <div class="perspective-1000 w-full min-h-[340px] sm:min-h-[370px] cursor-pointer select-none" id="flashcard-wrapper">
+                    <div id="flashcard-inner" class="relative w-full min-h-[340px] sm:min-h-[370px] transition-transform duration-500 transform-style-3d">
+                        <!-- 正面 -->
+                        <div class="absolute inset-0 backface-hidden bg-white dark:bg-slate-900 rounded-3xl shadow-lg border border-slate-200 dark:border-slate-800 p-6 sm:p-8 flex flex-col justify-between">
+                            <div class="flex items-center justify-between gap-2">
+                                <span id="fc-front-cat" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">分類</span>
+                                <span id="fc-status-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full hidden"></span>
+                            </div>
+                            <div class="my-auto text-center space-y-3 py-4">
+                                <h2 id="fc-front-title" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white leading-snug"></h2>
+                                <p id="fc-front-hint" class="text-sm sm:text-base text-slate-500 dark:text-slate-400"></p>
+                            </div>
+                            <div class="text-center text-xs font-semibold text-emerald-600 dark:text-emerald-400">👆 點擊翻面查看核心解答與口訣</div>
+                        </div>
+
+                        <!-- 背面 -->
+                        <div class="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-emerald-50 to-white dark:from-slate-800 dark:to-slate-900 rounded-3xl shadow-lg border-2 border-emerald-200 dark:border-emerald-800 p-6 sm:p-8 flex flex-col justify-between overflow-y-auto">
+                            <div class="flex items-center justify-between gap-2 pb-3 border-b border-emerald-100 dark:border-slate-700">
+                                <span id="fc-back-title" class="text-sm font-bold text-emerald-700 dark:text-emerald-300"></span>
+                                <span class="text-xs text-slate-400">點擊翻回正面</span>
+                            </div>
+                            <div class="my-auto py-4 space-y-3">
+                                <div id="fc-back-content" class="text-sm sm:text-base leading-relaxed text-slate-700 dark:text-slate-200 space-y-2"></div>
+                                <div class="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 rounded-xl p-3 text-xs sm:text-sm text-amber-900 dark:text-amber-200">
+                                    <strong>💡 考點秒殺／記憶口訣：</strong><span id="fc-back-tip"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-5 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <div class="flex gap-2 w-full sm:w-auto">
+                        <button id="fc-prev" class="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold text-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">← 上一張</button>
+                        <button id="fc-next" class="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold text-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">下一張 →</button>
+                    </div>
+                    <div class="flex gap-2 w-full sm:w-auto">
+                        <button id="fc-mark-review" class="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 dark:bg-amber-900/40 dark:text-amber-300 font-bold text-sm transition">⭐ 待加強</button>
+                        <button id="fc-mark-mastered" class="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition shadow-sm">✅ 已精熟</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="fc-empty" class="hidden text-center py-14 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800">
+                <div class="text-4xl mb-2">🎉</div>
+                <p class="font-bold text-slate-700 dark:text-slate-200 mb-3">沒有符合條件的記憶卡</p>
+                <button id="fc-reset" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold">顯示全部卡片</button>
+            </div>
+        </section>
+
+        <!-- ==================== 分頁三：考點速判測驗 ==================== -->
+        <section id="section-quiz" class="tab-section hidden space-y-6">
+            <div id="quiz-start-screen" class="max-w-2xl mx-auto bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-6">
+                <div class="text-center space-y-2">
+                    <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-300 flex items-center justify-center text-2xl">⚡</div>
+                    <h2 class="text-2xl font-extrabold">課程發展與設計・考點速判測驗</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">檢核你對社會取向兩派、論理/心理組織、設計思考、泰勒三規準、超學科、CIPP 與課綱目標的精準辨析！</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-xs font-bold text-slate-400 block mb-1">選擇測驗主題</label>
+                        <select id="quiz-topic-select" class="w-full p-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold outline-none">
+                            <option value="all">全部 5 大主題綜合測驗</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-slate-400 block mb-1">題數設定</label>
+                        <select id="quiz-count-select" class="w-full p-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold outline-none">
+                            <option value="5">快速暖身（5 題）</option>
+                            <option value="10" selected>標準刷題（10 題）</option>
+                            <option value="99">全題庫挑戰（15 題）</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3 pt-1">
+                    <button id="btn-start-quiz" class="flex-1 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-md transition">開始測驗</button>
+                    <button id="btn-retry-wrong" class="hidden py-3.5 px-5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 font-bold text-sm transition">
+                        🔥 專攻錯題 (<span id="wrong-count">0</span>)
+                    </button>
+                </div>
+            </div>
+
+            <div id="quiz-play-screen" class="hidden max-w-2xl mx-auto space-y-5">
+                <div class="flex items-center justify-between bg-white dark:bg-slate-900 px-5 py-3.5 rounded-2xl border border-slate-200 dark:border-slate-800">
+                    <div class="flex items-center gap-2.5">
+                        <span id="quiz-progress" class="text-sm font-bold text-emerald-600 dark:text-emerald-400">第 1 / 10 題</span>
+                        <span id="quiz-cat-badge" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 font-medium">主題</span>
+                    </div>
+                    <div class="text-sm font-bold text-emerald-600 dark:text-emerald-400">得分：<span id="quiz-score">0</span></div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-5">
+                    <h3 id="quiz-q-text" class="text-lg sm:text-xl font-bold leading-relaxed"></h3>
+                    <div id="quiz-opts" class="space-y-3"></div>
+                    <div id="quiz-exp" class="hidden rounded-2xl p-4 text-sm leading-relaxed border">
+                        <div id="quiz-exp-title" class="font-bold text-base mb-1"></div>
+                        <p id="quiz-exp-text" class="text-slate-700 dark:text-slate-300"></p>
+                    </div>
+                    <div class="flex justify-between items-center pt-2">
+                        <button id="btn-quit-quiz" class="text-xs font-semibold text-slate-400 hover:text-slate-600">返回設定</button>
+                        <button id="btn-next-q" class="hidden px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition">下一題 →</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="quiz-result-screen" class="hidden max-w-2xl mx-auto bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 sm:p-8 text-center space-y-6">
+                <div id="res-emoji" class="text-5xl">🏆</div>
+                <div>
+                    <h2 class="text-2xl font-extrabold mb-1">測驗完成！</h2>
+                    <p id="res-msg" class="text-sm text-slate-500 dark:text-slate-400"></p>
+                </div>
+                <div class="grid grid-cols-3 gap-3 max-w-md mx-auto">
+                    <div class="bg-slate-50 dark:bg-slate-800/70 p-4 rounded-2xl">
+                        <div class="text-xs text-slate-500 mb-1">正確率</div>
+                        <div id="res-acc" class="text-2xl font-black text-emerald-600 dark:text-emerald-400">0%</div>
+                    </div>
+                    <div class="bg-emerald-50 dark:bg-emerald-950/40 p-4 rounded-2xl">
+                        <div class="text-xs text-emerald-600 mb-1">答對</div>
+                        <div id="res-ok" class="text-2xl font-black text-emerald-600">0</div>
+                    </div>
+                    <div class="bg-rose-50 dark:bg-rose-950/40 p-4 rounded-2xl">
+                        <div class="text-xs text-rose-600 mb-1">答錯</div>
+                        <div id="res-bad" class="text-2xl font-black text-rose-600">0</div>
+                    </div>
+                </div>
+                <div class="flex flex-wrap justify-center gap-3">
+                    <button id="btn-restart-quiz" class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">再測一次</button>
+                    <button id="btn-retry-session-wrong" class="hidden px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm">重練本次錯題</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 分頁四：歷屆申論實戰 (104–115) ==================== -->
+        <section id="section-essays" class="tab-section hidden space-y-5">
+            <div class="bg-gradient-to-r from-emerald-600 to-teal-500 rounded-3xl p-6 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-extrabold mb-1">✍️ 104–115 歷屆教檢申論實戰工作坊</h2>
+                    <p class="text-sm text-emerald-50">可依五大主題篩選歷屆真題；在草稿區試寫時會<strong>即時亮燈偵測得分關鍵字</strong>，寫完再展開滿分擬答對照！</p>
+                </div>
+                <select id="essay-topic-filter" class="px-3.5 py-2 rounded-xl bg-white/20 text-white font-bold text-xs sm:text-sm outline-none cursor-pointer backdrop-blur-sm">
+                    <option value="all" class="text-slate-800">顯示全部歷屆真題</option>
+                    <option value="c1" class="text-slate-800">01 設計取向與模式</option>
+                    <option value="c2" class="text-slate-800">02 組織規準與統整</option>
+                    <option value="c3" class="text-slate-800">03 計畫編訂與校本</option>
+                    <option value="c4" class="text-slate-800">04 課程評鑑與 CIPP</option>
+                    <option value="c5" class="text-slate-800">05 課綱願景與素養</option>
+                </select>
+            </div>
+            <div id="essay-list" class="space-y-4">
+                <!-- JS 動態生成 -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Toast 提示框 -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-bold shadow-xl opacity-0 pointer-events-none transition-all duration-300 translate-y-4">
+        提示訊息
+    </div>
+
+    <script>
+        /* =========================================================================
+           1. 五大主題核心資料庫（100% 涵蓋 104–115 年課程發展與設計歷屆真題）
+           ========================================================================= */
+        const TOPICS_DATA = [
+            {
+                id: 'c1',
+                num: '01',
+                icon: '🧭',
+                shortTitle: '設計取向與模式',
+                title: '主題一：課程設計取向與發展模式',
+                desc: '涵蓋社會適應 vs 社會重建 (108/106)、學科 vs 學生中心 (111/112)、UbD 逆向設計 (110) 與設計思考 (113)。',
+                visual: 'visual-design-thinking',
+                cards: [
+                    {
+                        id: 'cd1-1',
+                        title: '社會取向課程設計：社會適應 vs. 社會重建（108・106 教檢）',
+                        tag: '高頻比較',
+                        body: `
+                            <div class="overflow-x-auto mb-3">
+                                <table class="w-full text-xs sm:text-sm text-left border-collapse min-w-[520px]">
+                                    <thead>
+                                        <tr class="bg-slate-100 dark:bg-slate-800">
+                                            <th class="p-2.5 rounded-tl-lg w-28">派別</th>
+                                            <th class="p-2.5">核心理念</th>
+                                            <th class="p-2.5 rounded-tr-lg">108 年「青少年過度消費」課程設計重點</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                                        <tr>
+                                            <td class="p-2.5 font-bold text-sky-600 dark:text-sky-400">社會適應</td>
+                                            <td class="p-2.5">強調<span class="kw">順應現存社會體制</span>，培養適應現實生活的能力。</td>
+                                            <td class="p-2.5">教導個人<span class="kw">理財知能</span>、預算控管、辨識需要與想要、理性消費技巧。</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="p-2.5 font-bold text-rose-600 dark:text-rose-400">社會重建<br><span class="text-[11px] font-normal">(社會批判)</span></td>
+                                            <td class="p-2.5">強調<span class="kw">批判並改造不平等社會結構</span>，追求社會正義與新秩序。</td>
+                                            <td class="p-2.5">批判<span class="kw">資本主義消費霸權</span>、廣告操弄與環境衝擊，發起<span class="kw">社會行動</span>（校園二手交換、減塑倡議）。</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p class="text-sm"><strong>106 年社會批判取向四特色（新聞時事思辨）：</strong>① 以當代社會議題為核心 ② 強調批判反思與多元視角 ③ 注重社會正義與民主參與 ④ 強調付諸<span class="kw">社會行動與實踐</span>。</p>
+                        `,
+                        tip: '秒殺區分：「教個人如何理財適應」＝社會適應；「批判廣告霸權＋發起改造行動」＝社會重建！'
+                    },
+                    {
+                        id: 'cd1-2',
+                        title: '學科中心 vs. 學生（學習者）中心課程（111・112 教檢）',
+                        tag: '必考對照',
+                        body: `
+                            <div class="overflow-x-auto mb-3">
+                                <table class="w-full text-xs sm:text-sm text-left border-collapse min-w-[520px]">
+                                    <thead>
+                                        <tr class="bg-slate-100 dark:bg-slate-800">
+                                            <th class="p-2.5 rounded-tl-lg w-24">比較面向</th>
+                                            <th class="p-2.5">學科中心課程</th>
+                                            <th class="p-2.5 rounded-tr-lg">學生／學習者中心課程</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                                        <tr><td class="p-2.5 font-bold">課程目標</td><td class="p-2.5">精熟<span class="kw">文化遺產與學門知識體系</span></td><td class="p-2.5">促進學習者<span class="kw">全人發展、生活適應與自我實現</span></td></tr>
+                                        <tr><td class="p-2.5 font-bold">內容選擇</td><td class="p-2.5">學科專家精選之概念、原理與經典教材</td><td class="p-2.5">學生<span class="kw">生活經驗、興趣、起點行為與切身問題</span></td></tr>
+                                        <tr><td class="p-2.5 font-bold">組織方式</td><td class="p-2.5"><span class="kw">論理組織法</span>（依學門知識邏輯由淺入深）</td><td class="p-2.5"><span class="kw">心理組織法</span>（依學習者心理經驗與活動專案）</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p class="text-sm"><strong>112 年學習者中心三特徵：</strong>內容選擇（切身生活情境）｜學生學習（主體參與、探究討論、意義建構）｜教師角色（<span class="kw">資源提供者、問題引導者與促進者</span>）。</p>
+                        `,
+                        tip: '組織方式必寫專有名詞：學科中心＝「論理組織法」；學生中心＝「心理組織法」！'
+                    },
+                    {
+                        id: 'cd1-3',
+                        title: 'UbD 重理解的課程設計（逆向設計）（110 教檢）',
+                        tag: '目標套寫',
+                        body: `
+                            <ul class="space-y-2 text-sm leading-relaxed">
+                                <li><strong>UbD 三階段：</strong>確立預期學習結果 → 決定可接受的評量證據 → 規劃學習經驗與教學。</li>
+                                <li><strong>110 年必考「理解第三層面：能應用」：</strong>在多元、真實的情境中有效利用及採用已知的知能。</li>
+                                <li><strong>滿分目標範例（校園安全）：</strong>學生能根據<span class="kw">校園安全危險地圖調查結果</span>，針對危險死角提出<span class="kw">具體改善方案企劃書</span>並在期末公開發表。</li>
+                            </ul>
+                        `,
+                        tip: '寫 UbD「能應用」目標一定要包含兩元素：「真實情境」＋「實際應用／產出具體方案」！'
+                    }
+                ]
+            },
+            {
+                id: 'c2',
+                num: '02',
+                icon: '🧩',
+                shortTitle: '組織規準與統整',
+                title: '主題二：泰勒課程組織規準 ＆ 跨領域統整設計',
+                desc: '涵蓋泰勒三大規準 (114)、超學科任務設計 (113)、多學科拼湊批判 (111)、校訂必修統整 (115) 與櫻花主題課程 (108)。',
+                visual: 'visual-tyler-diagram',
+                cards: [
+                    {
+                        id: 'cd2-1',
+                        title: '泰勒 (Ralph Tyler) 課程組織三大規準（114 教檢）',
+                        tag: '114 必背',
+                        body: `
+                            <ul class="space-y-2 text-sm leading-relaxed">
+                                <li><strong>1. <span class="kw">繼續性 (Continuity)</span>（縱向重複）：</strong>重要核心概念或技能在不同年級或單元中<span class="kw">直線式反覆出現</span>，加深記憶並提供熟練機會。</li>
+                                <li><strong>2. <span class="kw">順序性 (Sequence)</span>（縱向遞進）：</strong>後續學習建立在先前基礎上，內容由淺入深、由簡入繁、<span class="kw">加深加廣地階層遞進</span>。</li>
+                                <li><strong>3. <span class="kw">統整性 (Integration)</span>（橫向連結）：</strong>打破學科邊界，將不同學科領域或重大生活議題進行<span class="kw">橫向關聯溝通</span>，獲得統整連貫經驗。</li>
+                                <li><strong>統整性實例：</strong>「環境永續」跨領域課程，橫向統整地理（氣候變遷）＋公民（環境法規）＋化學（碳排數據計算）。</li>
+                            </ul>
+                        `,
+                        tip: '口訣：「繼續＝縱向重複練、順序＝縱向加深廣、統整＝橫向跨科連」！'
+                    },
+                    {
+                        id: 'cd2-2',
+                        title: '跨領域統整模式：超學科 vs. 多學科拼湊 & 提升策略（111・113・115）',
+                        tag: '連年高頻',
+                        body: `
+                            <ul class="space-y-2.5 text-sm leading-relaxed">
+                                <li><strong>113 年<span class="kw">超學科模式 (Transdisciplinary)</span>：</strong>完全消解學科邊界，以學生對真實現象的探究興趣為起點，在真實世界脈絡中解決複雜問題（例：「校園周邊減塑大作戰」→ 踏查店家塑膠產出 → 調查消費意願 → 設計循環杯租借系統 → 向商圈協會提案）。</li>
+                                <li><strong>111 年批判「<span class="kw">多學科／拼圖式拼湊 (Multidisciplinary)</span>」：</strong>若教師先依專長分組各教各的再合併成一門課，學科界限依然分明，未以核心問題建立概念交集，無法落實深度統整。</li>
+                                <li><strong>115 年提升校訂必修統整性具體建議：</strong>由授課教師共同提煉跨學科的「<span class="kw">核心大概念 (Big Ideas)</span>」或「<span class="kw">驅動性核心問題 (Essential Questions)</span>」（如高齡社會下如何建立跨世代共融環境），讓學科概念與實作探究緊密扣合。</li>
+                                <li><strong>108 年「櫻花林」主題統整課程：</strong>目標涵蓋認知（生態與文史）與技能情意（跨科合作導覽企劃）；流程採「引起動機 → 實地觀察踏查 → 跨科整合探究 → 成果產出分享」。</li>
+                            </ul>
+                        `,
+                        tip: '看到「提升跨領域統整性建議」，立刻寫「共同提煉核心大概念 (Big Ideas) 與驅動性核心問題」！'
+                    }
+                ]
+            },
+            {
+                id: 'c3',
+                num: '03',
+                icon: '📋',
+                shortTitle: '計畫編訂與校本',
+                title: '主題三：教學計畫要素、教學研究分析與校本課程 (SBCD)',
+                desc: '掌握教學計畫四元素 (114)、教材與學生特質分析 (106)，以及學校本位課程發展意涵與必要性 (104)。',
+                cards: [
+                    {
+                        id: 'cd3-1',
+                        title: '教學計畫核心四元素 (114) ＆ 教學研究分析二類別 (106)',
+                        tag: '教案設計必考',
+                        body: `
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                                <div class="p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-800 space-y-1.5">
+                                    <div class="font-black text-emerald-700 dark:text-emerald-400">114 年：教學計畫除主題理念目標外，必納四元素</div>
+                                    <ul class="list-disc list-inside space-y-1 text-slate-700 dark:text-slate-300">
+                                        <li><span class="kw">學生起點行為／先備知能</span>（確保適性學習）</li>
+                                        <li><span class="kw">教學活動歷程與步驟</span>（落實目標引導）</li>
+                                        <li><span class="kw">教學媒材與環境資源</span>（提供學習鷹架支持）</li>
+                                        <li><span class="kw">評量方式與評量規準</span>（檢核目標達成度）</li>
+                                    </ul>
+                                </div>
+                                <div class="p-3.5 rounded-2xl bg-sky-50/70 dark:bg-sky-950/25 border border-sky-200 dark:border-sky-800 space-y-1.5">
+                                    <div class="font-black text-sky-700 dark:text-sky-400">106 年：教學研究分析二大類別</div>
+                                    <ul class="list-disc list-inside space-y-1 text-slate-700 dark:text-slate-300">
+                                        <li><strong><span class="kw">教材內容分析</span>：</strong>核心概念與單元架構、難易度與教學重點、與課綱學習重點之呼應。</li>
+                                        <li><strong><span class="kw">學生特質分析</span>：</strong>先備經驗與起點行為、認知發展層次、學習興趣與個別差異需求。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        `,
+                        tip: '教學計畫四元素口訣：「起點 → 活動 → 媒材 → 評量」（剛好呼應 Glaser 教學模式）！'
+                    },
+                    {
+                        id: 'cd3-2',
+                        title: '學校本位課程發展 (SBCD) 之意涵與必要性（104 教檢）',
+                        tag: '校本核心',
+                        body: `
+                            <ul class="space-y-2 text-sm leading-relaxed">
+                                <li><strong>意涵：</strong>以<span class="kw">學校為基地</span>、<span class="kw">教師為主體</span>、<span class="kw">社區為資源</span>，透過民主參與評估在地情境與學生需求所自主規劃發展之課程。</li>
+                                <li><strong>必要性（呼應十二年國教減必修、增選修）：</strong>
+                                    <br>1. 契合學生<span class="kw">個別適性需求</span>；
+                                    <br>2. 彰顯<span class="kw">學校願景與在地特色</span>；
+                                    <br>3. 賦權<span class="kw">教師專業自主與教學創新</span>。
+                                </li>
+                            </ul>
+                        `,
+                        tip: 'SBCD 三支柱口訣：「學校基地、教師主體、社區資源」！'
+                    }
+                ]
+            },
+            {
+                id: 'c4',
+                num: '04',
+                icon: '🔍',
+                shortTitle: '課程評鑑與 CIPP',
+                title: '主題四：CIPP 課程評鑑模式 ＆ 形成性 vs. 總結性評鑑',
+                desc: '互動拆解斯塔佛賓 CIPP 四面向與資料蒐集 (110 冬冬國中)，以及形成性與總結性評鑑目的與做法 (115)。',
+                visual: 'visual-cipp-cards',
+                cards: [
+                    {
+                        id: 'cd4-1',
+                        title: '110 年冬冬國中「形成性評鑑」判讀關鍵 ＆ 115 年評鑑目的比較',
+                        tag: '超級高頻',
+                        body: `
+                            <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800 text-sm mb-3">
+                                <strong>⚠️ 110 年冬冬國中經典陷阱題：</strong>雖然評鑑是在「學期末」召開課發會討論，但它屬於「<span class="kw">形成性評鑑</span>」！<br>
+                                <strong>理由：</strong>因為目的是為了「<span class="kw">討論如何調整明年度課程目標與實施方式（即時回饋與修訂改進）</span>」，而非決定停辦或驗收打分！
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-xs sm:text-sm text-left border-collapse min-w-[500px]">
+                                    <thead>
+                                        <tr class="bg-slate-100 dark:bg-slate-800">
+                                            <th class="p-2.5 rounded-tl-lg w-28">評鑑類型</th>
+                                            <th class="p-2.5">評鑑目的 (115 教檢)</th>
+                                            <th class="p-2.5 rounded-tr-lg">具體做法</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                                        <tr>
+                                            <td class="p-2.5 font-bold text-emerald-600 dark:text-emerald-400">形成性評鑑</td>
+                                            <td class="p-2.5">課程實施歷程中，<span class="kw">即時診斷問題、提供回饋以修正設計與教學策略</span>。</td>
+                                            <td class="p-2.5">定期<span class="kw">教師共備與檢討會議</span>、入班公開授課之<span class="kw">觀課與議課</span>、蒐集隨堂學習單與單元回饋問卷。</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="p-2.5 font-bold text-indigo-600 dark:text-indigo-400">總結性評鑑</td>
+                                            <td class="p-2.5">實施結束或成熟後，<span class="kw">驗收整體成效、判斷價值品質</span>，作為推廣、修正或停辦依據。</td>
+                                            <td class="p-2.5">學期／學年終整體成就檢核、課程成果發表總評、跨年度成效追蹤報告。</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        `,
+                        tip: '判斷形成性 vs 總結性不看「學期中還是學期末」，而是看「目的」：為了修正改進＝形成性！'
+                    }
+                ]
+            },
+            {
+                id: 'c5',
+                num: '05',
+                icon: '🌱',
+                shortTitle: '課綱願景與素養',
+                title: '主題五：十二年國教課綱願景、總體目標與核心素養',
+                desc: '背熟 105 年課綱願景與四句總體目標，以及 106 年核心素養定義（知識、能力、態度）與三大面向意涵。',
+                cards: [
+                    {
+                        id: 'cd5-1',
+                        title: '105 教檢：十二年國教課綱願景與總體課程目標',
+                        tag: '基本必背',
+                        body: `
+                            <div class="space-y-3 text-sm leading-relaxed">
+                                <div class="p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800">
+                                    <strong>核心理念與願景：</strong>「<span class="kw">自發、互動、共好</span>」；願景為「<span class="kw">成就每一個孩子——適性揚才、終身學習</span>」。
+                                </div>
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+                                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 font-bold"><span class="kw">啟發生命潛能</span></div>
+                                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 font-bold"><span class="kw">陶養生活知能</span></div>
+                                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 font-bold"><span class="kw">促進生涯發展</span></div>
+                                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 font-bold"><span class="kw">涵育公民責任</span></div>
+                                </div>
+                            </div>
+                        `,
+                        tip: '總體目標四句口訣：「啟生命、陶生活、促生涯、涵公民」（生命 → 生活 → 生涯 → 公民）！'
+                    },
+                    {
+                        id: 'cd5-2',
+                        title: '106 教檢：核心素養意義與三大面向意涵',
+                        tag: '申論必備',
+                        body: `
+                            <p class="text-sm mb-3"><strong>核心素養意義：</strong>指一個人為<span class="kw">適應現在生活及面對未來挑戰</span>，所應具備的「<span class="kw">知識、能力與態度</span>」（培養以人為本的終身學習者）。</p>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs sm:text-sm">
+                                <div class="p-3.5 rounded-2xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 space-y-1">
+                                    <div class="font-black text-blue-700 dark:text-sky-300">1. <span class="kw">自主行動</span></div>
+                                    <p class="text-slate-700 dark:text-slate-300">個人為學習的主體，能自我省思、主動規劃執行並系統思考解決問題。</p>
+                                </div>
+                                <div class="p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 space-y-1">
+                                    <div class="font-black text-emerald-700 dark:text-emerald-300">2. <span class="kw">溝通互動</span></div>
+                                    <p class="text-slate-700 dark:text-slate-300">能廣泛運用各類工具（語言、文字、藝術、科技資訊）與他人良性交流思辨。</p>
+                                </div>
+                                <div class="p-3.5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 space-y-1">
+                                    <div class="font-black text-amber-700 dark:text-amber-300">3. <span class="kw">社會參與</span></div>
+                                    <p class="text-slate-700 dark:text-slate-300">培養公民意識，關懷社會環境與團隊合作，促進民主法治與多元共好。</p>
+                                </div>
+                            </div>
+                        `,
+                        tip: '核心素養定義必寫三元素：「知識、能力、態度」＋「適應現在、面對未來」！'
+                    }
+                ]
+            }
+        ];
+
+        /* =========================================================================
+           2. 專屬互動視覺圖解模板（設計思考、泰勒三規準 SVG、CIPP 互動卡）
+           ========================================================================= */
+        const DT_STEPS = {
+            A: { name: 'A. 同理 (Empathize)', task: '透過訪談、觀察或前測，深入蒐集並體察學生的起點行為、真實生活需求與學習痛點。' },
+            B: { name: 'B. 定義 (Define)', task: '綜合分析學生需求，明確界定課程核心要解決的關鍵學習問題與具體學習目標。' },
+            C: { name: 'C. 發想 (Ideate)', task: '教師社群腦力激盪，提出多元的教材內容、學習活動策略與教學方案構想。' },
+            D: { name: 'D. 原型 (Prototype)', task: '將教學構想具體化，編製出初步的課程計畫大綱、學習單、教學活動教案或原型模組。' },
+            E: { name: 'E. 測試 (Test)', task: '於課堂實際試教實施，蒐集學生回饋與學習表現資料，滾動修正優化課程。' }
+        };
+
+        const VISUAL_TEMPLATES = {
+            'visual-design-thinking': `
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="font-extrabold text-sm sm:text-base">💡 113 教檢必背：設計思考 (Design Thinking) 融入課程發展</h3>
+                        <span class="text-xs text-slate-400">點擊各步驟檢視對應的課程發展任務</span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2" id="dt-btns">
+                        <button onclick="selectDtStep('A')" data-step="A" class="dt-btn p-2.5 rounded-xl text-xs font-bold bg-emerald-600 text-white transition">A. 同理</button>
+                        <button onclick="selectDtStep('B')" data-step="B" class="dt-btn p-2.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition">B. 定義</button>
+                        <button onclick="selectDtStep('C')" data-step="C" class="dt-btn p-2.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition">C. 發想</button>
+                        <button onclick="selectDtStep('D')" data-step="D" class="dt-btn p-2.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition">D. 原型</button>
+                        <button onclick="selectDtStep('E')" data-step="E" class="dt-btn p-2.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition col-span-2 sm:col-span-1">E. 測試 (補充)</button>
+                    </div>
+                    <div id="dt-detail" class="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-sm"></div>
+                </div>
+            `,
+            'visual-tyler-diagram': `
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="font-extrabold text-sm sm:text-base">📐 泰勒 (Tyler) 課程組織三大規準：縱向 vs. 橫向圖解</h3>
+                        <span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300 font-bold">縱向：繼續・順序 ｜ 橫向：統整</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center text-xs">
+                        <div class="p-3.5 rounded-2xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 space-y-2">
+                            <div class="font-black text-sky-700 dark:text-sky-300 text-sm">繼續性 (縱向重複)</div>
+                            <svg viewBox="0 0 180 60" class="w-full h-14 mx-auto">
+                                <rect x="10" y="18" width="42" height="24" rx="6" fill="#0284c7"/><text x="31" y="34" text-anchor="middle" fill="white" font-size="10" font-weight="bold">七年級</text>
+                                <path d="M 55 30 L 67 30" stroke="#0284c7" stroke-width="2"/>
+                                <rect x="69" y="18" width="42" height="24" rx="6" fill="#0284c7"/><text x="90" y="34" text-anchor="middle" fill="white" font-size="10" font-weight="bold">八年級</text>
+                                <path d="M 114 30 L 126 30" stroke="#0284c7" stroke-width="2"/>
+                                <rect x="128" y="18" width="42" height="24" rx="6" fill="#0284c7"/><text x="149" y="34" text-anchor="middle" fill="white" font-size="10" font-weight="bold">九年級</text>
+                            </svg>
+                            <p class="text-slate-600 dark:text-slate-300">相同核心概念反覆出現熟練</p>
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 space-y-2">
+                            <div class="font-black text-indigo-700 dark:text-indigo-300 text-sm">順序性 (縱向遞進)</div>
+                            <svg viewBox="0 0 180 60" class="w-full h-14 mx-auto">
+                                <rect x="10" y="34" width="42" height="18" rx="5" fill="#6366f1"/><text x="31" y="46" text-anchor="middle" fill="white" font-size="9.5" font-weight="bold">基礎</text>
+                                <rect x="69" y="21" width="42" height="31" rx="5" fill="#4f46e5"/><text x="90" y="40" text-anchor="middle" fill="white" font-size="9.5" font-weight="bold">進階</text>
+                                <rect x="128" y="8" width="42" height="44" rx="5" fill="#3730a3"/><text x="149" y="34" text-anchor="middle" fill="white" font-size="9.5" font-weight="bold">高深</text>
+                            </svg>
+                            <p class="text-slate-600 dark:text-slate-300">由淺入深、加深加廣階層遞進</p>
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 space-y-2">
+                            <div class="font-black text-emerald-700 dark:text-emerald-300 text-sm">統整性 (橫向連結)</div>
+                            <svg viewBox="0 0 180 60" class="w-full h-14 mx-auto">
+                                <circle cx="52" cy="30" r="22" fill="rgba(16,185,129,0.28)" stroke="#059669" stroke-width="1.5"/><text x="44" y="33" text-anchor="middle" fill="#047857" font-size="9.5" font-weight="bold">地理</text>
+                                <circle cx="90" cy="30" r="22" fill="rgba(14,165,233,0.28)" stroke="#0284c7" stroke-width="1.5"/><text x="90" y="33" text-anchor="middle" fill="#0369a1" font-size="9.5" font-weight="bold">公民</text>
+                                <circle cx="128" cy="30" r="22" fill="rgba(245,158,11,0.28)" stroke="#d97706" stroke-width="1.5"/><text x="136" y="33" text-anchor="middle" fill="#b45309" font-size="9.5" font-weight="bold">化學</text>
+                            </svg>
+                            <p class="text-slate-600 dark:text-slate-300">打破學科界線橫向關聯溝通</p>
+                        </div>
+                    </div>
+                </div>
+            `,
+            'visual-cipp-cards': `
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="font-extrabold text-sm sm:text-base">🧩 110 教檢必背：斯塔佛賓 (Stufflebeam) CIPP 四面向</h3>
+                        <span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300 font-bold">口訣：背(C) → 輸(I) → 過(P) → 產(P)</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 text-xs sm:text-sm">
+                        <div class="p-3.5 rounded-2xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 space-y-1.5">
+                            <div class="font-black text-sky-700 dark:text-sky-300">C 背景評鑑 (Context)</div>
+                            <p class="text-slate-600 dark:text-slate-300">評估環境需求、資源限制與待解問題，作為<strong>擬定或修訂目標</strong>的依據。</p>
+                            <div class="text-[11px] font-bold text-sky-600 dark:text-sky-400 pt-1 border-t border-sky-200/70 dark:border-sky-800">📌 應蒐集：社區家長需求、學生生活經驗背景調查</div>
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 space-y-1.5">
+                            <div class="font-black text-indigo-700 dark:text-indigo-300">I 輸入評鑑 (Input)</div>
+                            <p class="text-slate-600 dark:text-slate-300">評估達成目標所需的資源、人力、設備、經費與<strong>策略方案可行性</strong>。</p>
+                            <div class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 pt-1 border-t border-indigo-200/70 dark:border-indigo-800">📌 應蒐集：師資專業培訓研習狀況、教學設備資源</div>
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 space-y-1.5">
+                            <div class="font-black text-amber-700 dark:text-amber-300">P 過程評鑑 (Process)</div>
+                            <p class="text-slate-600 dark:text-slate-300">實施歷程中動態監控、課堂觀察與記錄，提供<strong>及時回饋修正教學</strong>。</p>
+                            <div class="text-[11px] font-bold text-amber-600 dark:text-amber-400 pt-1 border-t border-amber-200/70 dark:border-amber-800">📌 實務：課堂觀察紀錄、教師共備議課紀錄</div>
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 space-y-1.5">
+                            <div class="font-black text-emerald-700 dark:text-emerald-300">P 產出評鑑 (Product)</div>
+                            <p class="text-slate-600 dark:text-slate-300">評量最終學習成果與目標達成度，決定方案<strong>繼續、修正或終止</strong>。</p>
+                            <div class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 pt-1 border-t border-emerald-200/70 dark:border-emerald-800">📌 實務：學生作品表現、學習成就與課綱落差檢核</div>
+                        </div>
+                    </div>
+                </div>
+            `
+        };
+
+        /* =========================================================================
+           3. 翻轉記憶卡、速判測驗、歷屆申論題庫 (104-115)
+           ========================================================================= */
+        const FLASHCARDS_DATA = [
+            { id: 'cf1', topic: 'c1', cat: '01 設計取向與模式', front: '社會適應 vs. 社會重建（青少年過度消費）', hint: '108 教檢：兩派理念與設計重點有何不同？', back: '• <strong>社會適應：</strong>順應現存體制 → 教導個人<strong>理財知能、預算控管、理性消費</strong>。<br>• <strong>社會重建：</strong>批判改造社會結構 → 批判<strong>資本主義消費霸權與廣告操弄</strong>，發起社會行動（二手交換、減塑倡議）。', tip: '順應現實＝社會適應；批判結構＋社會行動＝社會重建！' },
+            { id: 'cf2', topic: 'c1', cat: '01 設計取向與模式', front: '學科中心 vs. 學生中心（目標、內容、組織）', hint: '111 教檢：兩者各自採用什麼「組織法」？', back: '• <strong>學科中心：</strong>精熟文化遺產與學門知識、專家精選經典、<strong>論理組織法</strong>。<br>• <strong>學生中心：</strong>全人發展與自我實現、學生生活經驗興趣需求、<strong>心理組織法</strong>。', tip: '112 學習者中心教師角色＝「資源提供者、問題引導者與促進者」。' },
+            { id: 'cf3', topic: 'c1', cat: '01 設計取向與模式', front: '設計思考 (Design Thinking) 融入課程發展前四步', hint: '113 教檢：同理、定義、發想、原型各做什麼？', back: '• <strong>A 同理：</strong>訪談觀察前測，體察學生起點行為與痛點。<br>• <strong>B 定義：</strong>分析需求，界定核心學習問題與目標。<br>• <strong>C 發想：</strong>教師社群腦力激盪多元教材與活動構想。<br>• <strong>D 原型：</strong>具體化編製初步課程大綱、學習單與教案模組。', tip: '口訣：「同(訪痛點) → 定(定目標) → 發(激構想) → 原(做教案)」。' },
+            { id: 'cf4', topic: 'c1', cat: '01 設計取向與模式', front: 'UbD「能應用」目標 ＆ 社會批判取向四特色', hint: '110 校園安全、106 新聞時事思辨', back: '• <strong>UbD 能應用：</strong>須結合「真實情境」＋「實際應用產出方案」（如依危險地圖提改善企劃書）。<br>• <strong>社會批判四特色：</strong>當代社會議題、批判多元視角、社會正義民主參與、付諸社會行動實踐。', tip: '看到「新聞時事思辨＋提出改善做法並實踐」＝社會重建／批判取向！' },
+            { id: 'cf5', topic: 'c2', cat: '02 組織規準與統整', front: '泰勒 (Tyler) 課程組織三大規準', hint: '114 教檢：哪兩個是縱向？哪一個是橫向？', back: '• <strong>繼續性 (縱向重複)：</strong>核心概念跨年級直線式反覆出現熟練。<br>• <strong>順序性 (縱向遞進)：</strong>由淺入深、由簡入繁、加深加廣階層遞進。<br>• <strong>統整性 (橫向連結)：</strong>打破學科界線，跨科橫向關聯溝通。', tip: '統整性必背實例：「環境永續」統整地理氣候、公民法規、化學碳排計算！' },
+            { id: 'cf6', topic: 'c2', cat: '02 組織規準與統整', front: '超學科 (Transdisciplinary) vs. 多學科拼湊', hint: '113 教檢超學科任務；111 批判 B 老師分組拼湊', back: '• <strong>超學科：</strong>完全消解學科邊界，以真實世界複雜問題為起點（如減塑循環杯提案）。<br>• <strong>多學科拼湊（111 批判）：</strong>各科老師分頭教再合併，學科壁壘分明、缺核心問題交集。', tip: '115 提升校訂必修統整性建議：共同提煉「核心大概念 (Big Ideas)」或「驅動性核心問題」！' },
+            { id: 'cf7', topic: 'c3', cat: '03 計畫編訂與校本', front: '教學計畫核心四元素 (114) ＆ 教學研究分析 (106)', hint: '除主題理念目標外還需哪四項？教學研究分哪二類？', back: '• <strong>教學計畫四元素：</strong>起點行為／先備知能、教學活動歷程步驟、教學媒材與資源、評量方式與規準。<br>• <strong>教學研究分析：</strong>① 教材內容分析（架構、重難點、呼應課綱）；② 學生特質分析（起點、認知、興趣差異）。', tip: '四元素口訣：「起點、活動、媒材、評量」。' },
+            { id: 'cf8', topic: 'c3', cat: '03 計畫編訂與校本', front: '學校本位課程發展 (SBCD) 意涵與必要性', hint: '104 教檢：誰是基地、主體、資源？', back: '• <strong>意涵：</strong>以<strong>學校為基地、教師為主體、社區為資源</strong>，民主評估在地與學生需求自主規劃課程。<br>• <strong>必要性：</strong>契合學生個別適性需求、彰顯學校願景在地特色、賦權教師專業自主創新。', tip: '口訣：「校基地、師主體、社區資源」。' },
+            { id: 'cf9', topic: 'c4', cat: '04 課程評鑑與 CIPP', front: '斯塔佛賓 (Stufflebeam) CIPP 四面向與資料蒐集', hint: '110 冬冬國中：C、I、P、P 意義？C 和 I 應蒐集什麼？', back: '• <strong>C 背景 (Context)：</strong>評需求問題定目標（蒐集社區家長需求、學生生活經驗調查）。<br>• <strong>I 輸入 (Input)：</strong>評人力設備資源方案可行性（蒐集師資研習、教學設備資源）。<br>• <strong>P 過程 (Process)：</strong>動態監控觀課即時回饋。<br>• <strong>P 產出 (Product)：</strong>評最終成果與目標達成度。', tip: '口訣：「背(定目標) → 輸(看資源) → 過(觀課修) → 產(看成果)」。' },
+            { id: 'cf10', topic: 'c4', cat: '04 課程評鑑與 CIPP', front: '冬冬國中為何屬「形成性評鑑」？形成性具體做法？', hint: '110 與 115 教檢高頻考點！', back: '• <strong>冬冬國中理由：</strong>雖在學期末開課發會，但目的是「調整明年度課程目標與實施方式（回饋改進）」，故屬<strong>形成性評鑑</strong>。<br>• <strong>形成性做法 (115)：</strong>教師共備檢討會、入班公開授課觀課議課、蒐集隨堂學習單與單元回饋問卷。', tip: '總結性評鑑目的：驗收整體成效、判斷價值，作為推廣或停辦依據！' },
+            { id: 'cf11', topic: 'c5', cat: '05 課綱願景與素養', front: '十二年國教課綱願景與總體課程目標（四句）', hint: '105 教檢必背！', back: '• <strong>理念與願景：</strong>「自發、互動、共好」；「<strong>成就每一個孩子——適性揚才、終身學習</strong>」。<br>• <strong>總體目標四句：</strong>啟發生命潛能、陶養生活知能、促進生涯發展、涵育公民責任。', tip: '口訣：「生命 → 生活 → 生涯 → 公民」。' },
+            { id: 'cf12', topic: 'c5', cat: '05 課綱願景與素養', front: '核心素養的意義與三大面向', hint: '106 教檢：核心素養必寫哪三個名詞？', back: '• <strong>意義：</strong>為適應現在生活及面對未來挑戰，所應具備的「<strong>知識、能力與態度</strong>」。<br>• <strong>三大面向：</strong>1. <strong>自主行動</strong>（學習主體、規劃解題）2. <strong>溝通互動</strong>（善用工具交流思辨）3. <strong>社會參與</strong>（公民意識、民主共好）。', tip: '記得寫出核心主軸是培養「以人為本的終身學習者」！' }
+        ];
+
+        const QUIZ_DATA = [
+            { id: 'cq1', topic: 'c1', cat: '01 設計取向與模式', q: '針對「青少年過度消費」議題，若教師設計課程引導學生批判資本主義廣告操弄，並發起校園二手交換與減塑倡議行動，這屬於社會取向中的哪一派別？', options: ['社會適應派', '社會重建（批判）派', '學科中心派', '精粹主義派'], ans: 1, exp: '教導理財預算順應體制＝社會適應；批判霸權結構並發起社會行動改造＝社會重建！' },
+            { id: 'cq2', topic: 'c1', cat: '01 設計取向與模式', q: '比較「學科中心課程」與「學生中心課程」在課程組織方式上的核心差異，下列何者正確？', options: ['學科中心採心理組織法；學生中心採論理組織法', '學科中心採論理組織法（依學門知識邏輯）；學生中心採心理組織法（依心理經驗與活動）', '兩者皆只採用論理組織法', '兩者皆反對進行任何課程組織'], ans: 1, exp: '111 年考點：學科中心＝論理組織法；學生中心＝心理組織法。' },
+            { id: 'cq3', topic: 'c1', cat: '01 設計取向與模式', q: '教師運用「設計思考 (Design Thinking)」進行課程發展時，將教學構想具體化，編製出初步的課程計畫大綱、學習單與教案模組，這屬於哪一個步驟？', options: ['同理 (Empathize)', '定義 (Define)', '發想 (Ideate)', '原型 (Prototype)'], ans: 3, exp: '113 年考點：同理（蒐集學生痛點）→ 定義（界定核心目標）→ 發想（腦力激盪策略）→ 原型（編製初步大綱、學習單與教案）。' },
+            { id: 'cq4', topic: 'c1', cat: '01 設計取向與模式', q: '高老師常引用新聞時事作為思辨主題，鼓勵學生多元分析並積極參與公共議題、提出改善做法加以實踐。高老師的課程設計最屬於？', options: ['學科中心取向', '社會重建／批判取向', '科技效率取向', '個人心理適應取向'], ans: 1, exp: '106 年考點：以當代社會時事為核心、批判反思、民主參與並付諸實踐＝社會取向（社會重建／批判）。' },
+            { id: 'cq5', topic: 'c2', cat: '02 組織規準與統整', q: '依泰勒 (Ralph Tyler) 課程組織三大規準，「後續學習建立在先前基礎上，內容由淺入深、由簡入繁、加深加廣地階層遞進」是指哪一規準？', options: ['繼續性 (Continuity)', '順序性 (Sequence)', '統整性 (Integration)', '銜接性 (Articulation)'], ans: 1, exp: '繼續性＝核心概念縱向反覆出現；順序性＝縱向由淺入深、加深加廣遞進；統整性＝橫向跨學科連結。' },
+            { id: 'cq6', topic: 'c2', cat: '02 組織規準與統整', q: '將地理科的氣候變遷、公民科的環境法規與化學科的碳排放數據計算進行橫向連結，設計「環境永續」課程，最能體現泰勒哪一規準？', options: ['繼續性', '順序性', '統整性 (Integration)', '重複性'], ans: 2, exp: '打破學科邊界進行不同領域之橫向關聯溝通＝「統整性 (Integration)」。' },
+            { id: 'cq7', topic: 'c2', cat: '02 組織規準與統整', q: '為活化文化園區，B 老師建議「先依老師專長分組，各自討論各科能教哪些知識，再合併成一門課」。此作法最容易被批判落入哪種模式？', options: ['超學科模式 (Transdisciplinary)', '多學科／拼圖式拼湊 (Multidisciplinary)', '學習者中心心理組織', '逆向設計大概念統整'], ans: 1, exp: '111 年考點：各科老師各自盤點再拼湊合併，學科壁壘依然分明，屬於「多學科拼湊」，缺乏核心問題交集。' },
+            { id: 'cq8', topic: 'c2', cat: '02 組織規準與統整', q: '115 年情境：校訂必修「高齡社會」兩位老師分別偏重學科理解與實作興趣，若要提升「跨領域課程統整性」，最推薦哪項具體課程設計建議？', options: ['將課程拆成兩門獨立選修課各自上課', '由授課教師共同提煉「核心大概念 (Big Ideas)」或「驅動性核心問題」以統整教學重點', '全部改為講述法與統一紙筆測驗', '取消實作活動以節省時間'], ans: 1, exp: '共同提煉跨學科「核心大概念 (Big Ideas)」或「驅動性核心問題 (Essential Questions)」，能讓學科概念與實作探究緊密扣合。' },
+            { id: 'cq9', topic: 'c3', cat: '03 計畫編訂與校本', q: '在教學方案設計的「教學研究分析」中，分析「核心概念架構、難易度與課綱學習重點之呼應」屬於哪一類分析？', options: ['學生特質分析', '教材內容分析', '社區資源分析', '產出評鑑分析'], ans: 1, exp: '106 年考點：教學研究分析分為「教材內容分析」（架構、重點、課綱呼應）與「學生特質分析」（起點、認知、興趣差異）。' },
+            { id: 'cq10', topic: 'c3', cat: '03 計畫編訂與校本', q: '關於學校本位課程發展 (SBCD) 的意涵，下列敘述何者最正確？', options: ['由中央教育部統一編訂全國完全一致的教材', '以學校為基地、教師為主體、社區為資源，自主評估在地與學生需求規劃課程', '完全排斥社區與家長參與，僅由校長獨自決定', '只適用於大專院校，不適用於十二年國教'], ans: 1, exp: '104 年考點：SBCD 以學校為基地、教師為主體、社區為資源，能契合適性需求、彰顯在地特色並賦權教師專業自主。' },
+            { id: 'cq11', topic: 'c4', cat: '04 課程評鑑與 CIPP', q: '依斯塔佛賓 (Stufflebeam) CIPP 課程評鑑模式，評估達成課程目標所需的「人力、師資培訓研習、教學設備經費與方案可行性」，屬於哪一個面向？', options: ['C 背景評鑑 (Context)', 'I 輸入評鑑 (Input)', 'P 過程評鑑 (Process)', 'P 產出評鑑 (Product)'], ans: 1, exp: '背景 (C)＝需求問題定目標；輸入 (I)＝資源人力設備與策略可行性；過程 (P)＝實施監控觀課；產出 (P)＝最終成果。' },
+            { id: 'cq12', topic: 'c4', cat: '04 課程評鑑與 CIPP', q: '110 年冬冬國中在學期末召開課發會，依據評鑑發現之教學落差討論「如何調整明年度課程目標與實施方式」。此次評鑑屬於？', options: ['總結性評鑑，因為發生在學期末', '形成性評鑑，因為目的是回饋並修訂改進後續課程方案', '安置性評鑑', '常模參照評鑑'], ans: 1, exp: '超級高頻考點！判斷形成性或總結性看「目的」：供課發會回饋、修訂調整明年度課程＝形成性評鑑！' },
+            { id: 'cq13', topic: 'c4', cat: '04 課程評鑑與 CIPP', q: '下列哪一項做法最屬於課程「形成性評鑑」的具體作法？', options: ['課程推行三年結束後，決定是否全面廢止該課程', '定期召開教師共備檢討會、入班公開授課觀課議課、蒐集單元回饋問卷', '僅在畢業典禮前統計畢業生升學榜單', '不進行任何課堂觀察，只看經費核銷單據'], ans: 1, exp: '115 年考點：共備會議、觀課議課、隨堂學習單與單元回饋問卷皆為歷程中即時診斷修訂的形成性評鑑做法。' },
+            { id: 'cq14', topic: 'c5', cat: '05 課綱願景與素養', q: '下列何者「不屬於」十二年國教課綱總綱的四大總體課程目標？', options: ['啟發生命潛能', '陶養生活知能', '促進生涯發展', '強化統一升學競爭'], ans: 3, exp: '105 年考點：四大總體目標為「啟發生命潛能、陶養生活知能、促進生涯發展、涵育公民責任」。' },
+            { id: 'cq15', topic: 'c5', cat: '05 課綱願景與素養', q: '十二年國教總綱對「核心素養」的定義，是指一個人為適應現在生活及面對未來挑戰，所應具備的哪三項要素？', options: ['知識、能力與態度', '分數、學歷與證照', '記憶、背誦與服從', '經費、設備與師資'], ans: 0, exp: '106 年考點：核心素養＝適應現在生活與面對未來挑戰所應具備的「知識、能力與態度」。' }
+        ];
+
+        const ESSAYS_DATA = [
+            {
+                id: 'ce108', topic: 'c1', year: '108(2) 教檢', tag: '社會取向 (10分)',
+                title: '社會適應 vs. 社會重建：青少年過度消費課程設計',
+                prompt: '(1) 請論述社會取向中「社會適應」與「社會重建」兩個派別的課程設計理念；(2) 使用前述兩派別，針對「青少年過度消費」議題寫出課程設計重點。',
+                keywords: ['順應', '理財', '預算', '批判', '改造', '霸權', '社會行動'],
+                answer: `<p><strong>(1) 兩派理念：</strong><br>• <strong>社會適應：</strong>強調<strong>順應</strong>現存社會體制，培養學生適應現實經濟與社會生活的實用能力。<br>• <strong>社會重建：</strong>強調<strong>批判</strong>並<strong>改造</strong>不平等的社會結構，追求社會正義與建立新社會秩序。</p>
+                <p class="mt-2"><strong>(2) 針對「青少年過度消費」之設計重點：</strong><br>• <strong>社會適應：</strong>教導個人<strong>理財</strong>知能、<strong>預算</strong>控管、分辨「需要與想要」及理性消費技巧，以適應經濟現實。<br>• <strong>社會重建：</strong>引導學生批判資本主義消費<strong>霸權</strong>、行銷廣告操弄與過度消費對環境的衝擊，進而發起<strong>社會行動</strong>（如校園二手交換、減塑倡議）。</p>`
+            },
+            {
+                id: 'ce111', topic: 'c1', year: '111 教檢', tag: '學科 vs 學生 (10分)',
+                title: '比較「學科中心課程」與「學生中心課程」之三大差異',
+                prompt: '請分別就「課程目標設定」、「課程內容選擇」、「課程組織方式」，比較「學科中心課程」和「學生中心課程」兩者的差異。',
+                keywords: ['文化遺產', '全人發展', '經典', '生活經驗', '論理組織法', '心理組織法'],
+                answer: `<p>1. <strong>課程目標設定：</strong>學科中心以精熟<strong>文化遺產</strong>與學門知識體系為導向；學生中心以促進學習者<strong>全人發展</strong>、生活適應與自我實現為導向。<br>
+                2. <strong>課程內容選擇：</strong>學科中心以學科專家精選之概念原理與<strong>經典</strong>教材為主；學生中心以學生<strong>生活經驗</strong>、興趣、起點行為與切身需求為主。<br>
+                3. <strong>課程組織方式：</strong>學科中心採「<strong>論理組織法</strong>」（依學門知識邏輯由淺入深）；學生中心採「<strong>心理組織法</strong>」（依學習者心理經驗與活動專案編排）。</p>`
+            },
+            {
+                id: 'ce113dt', topic: 'c1', year: '113 教檢', tag: '設計思考 (10分)',
+                title: '設計思考 (Design Thinking) 融入課程發展前四步驟任務',
+                prompt: '結合學生為中心理念，若教師運用設計思考五步驟（同理、定義、發想、原型、測試）進行課程發展，前四步驟（A、B、C、D）的課程發展任務為何？',
+                keywords: ['訪談', '痛點', '界定', '學習目標', '腦力激盪', '教案', '原型'],
+                answer: `<p>• <strong>A 同理 (Empathize)：</strong>透過<strong>訪談</strong>、觀察或前測，深入蒐集並體察學生的起點行為、真實生活需求與學習<strong>痛點</strong>。<br>
+                • <strong>B 定義 (Define)：</strong>綜合分析學生需求，明確<strong>界定</strong>課程核心要解決的關鍵學習問題與具體<strong>學習目標</strong>。<br>
+                • <strong>C 發想 (Ideate)：</strong>教師社群<strong>腦力激盪</strong>，提出多元的教材內容、學習活動策略與教學方案構想。<br>
+                • <strong>D 原型 (Prototype)：</strong>將教學構想具體化，編製出初步的課程計畫大綱、學習單、教學活動<strong>教案</strong>或<strong>原型</strong>模組。</p>`
+            },
+            {
+                id: 'ce114t', topic: 'c2', year: '114 教檢', tag: '泰勒三規準 (10分)',
+                title: '泰勒課程組織「順序性」、「繼續性」、「統整性」與實例',
+                prompt: '何謂課程組織的「順序性」、「繼續性」及「統整性」(6分)？並舉出一個應用「統整性」課程組織的例子 (4分)。',
+                keywords: ['反覆出現', '由淺入深', '加深加廣', '打破學科邊界', '橫向', '環境永續'],
+                answer: `<p><strong>(1) 三規準意義（6分）：</strong><br>
+                • <strong>繼續性 (Continuity)：</strong>核心概念或技能在不同年級或單元中直線式<strong>反覆出現</strong>，以加深記憶與熟練（縱向重複）。<br>
+                • <strong>順序性 (Sequence)：</strong>後續學習建立在先前基礎上，內容持續<strong>由淺入深</strong>、<strong>加深加廣</strong>地階層遞進（縱向遞進）。<br>
+                • <strong>統整性 (Integration)：</strong><strong>打破學科邊界</strong>，將不同學科領域或生活議題進行<strong>橫向</strong>關聯溝通，獲致連貫經驗。<br>
+                <strong>(2) 統整性實例（4分）：</strong>設計「<strong>環境永續</strong>」跨領域課程，將地理科的氣候變遷、公民科的環境法規與化學科的碳排放數據計算進行橫向統整。</p>`
+            },
+            {
+                id: 'ce113td', topic: 'c2', year: '113 教檢', tag: '超學科任務 (5分)',
+                title: '超學科 (Transdisciplinary) 跨領域主題與學習任務設計',
+                prompt: '某校跨領域課程朝向「超學科模式」修訂，強調超越學科界限，在真實世界脈絡探究與實作。請自訂主題 (1分)，並設計符合超學科精神的學習任務 (4分)。',
+                keywords: ['消解學科邊界', '減塑', '踏查', '循環杯', '提案'],
+                answer: `<p>• <strong>自訂主題（1分）：</strong>「校園周邊<strong>減塑</strong>生活大作戰」（強調<strong>消解學科邊界</strong>，聚焦真實生活複雜問題）。<br>
+                • <strong>超學科學習任務（4分）：</strong>學生分組實地<strong>踏查</strong>校園周邊店家塑膠垃圾產出量 → 設計問卷調查消費者環保意願 → 整合成本、設計與行銷思維開發「<strong>循環杯</strong>租借系統與宣傳方案」 → 向商圈協會與全校師生公開發表<strong>提案</strong>。</p>`
+            },
+            {
+                id: 'ce114p', topic: 'c3', year: '114 教檢', tag: '教學計畫 (10分)',
+                title: '教學計畫四項重要構成元素與考量理由',
+                prompt: '擬定教學計畫時，除考量課程主題、設計理念、學習目標外，還需納入哪些重要元素？請寫出四項並分別說明考量理由。',
+                keywords: ['起點行為', '教學活動', '媒材', '資源', '評量', '規準'],
+                answer: `<p>1. <strong>學生起點行為／先備知能：</strong>了解學生既有經驗與能力落差，以確保課程難度合宜並落實適性學習。<br>
+                2. <strong>教學活動歷程與步驟：</strong>具體規劃引起動機、發展與綜合活動，有系統地引導學生達成學習目標。<br>
+                3. <strong>教學媒材與環境資源：</strong>事先盤點教具、數位科技與場域設備，提供學生學習鷹架與實作支持。<br>
+                4. <strong>評量方式與評量規準：</strong>設計多元評量工具與具體 Rubrics，用以診斷學習困難並檢核目標達成度。</p>`
+            },
+            {
+                id: 'ce110cipp', topic: 'c4', year: '110 教檢', tag: 'CIPP 評鑑 (10分)',
+                title: '冬冬國中 CIPP 課程評鑑四面向、C/I 資料蒐集與評鑑性質判讀',
+                prompt: '(1) 寫出 CIPP 四面向意義 (4分)；(2) 針對 C、I 分別提出一項應再蒐集的資料 (4分)；(3) 判斷屬形成性或總結性評鑑並說明理由 (2分)。',
+                keywords: ['背景', '輸入', '過程', '產出', '社區', '師資', '形成性', '調整'],
+                answer: `<p><strong>(1) CIPP 四面向（4分）：</strong>C <strong>背景</strong>評鑑（評環境需求與問題，作定目標依據）；I <strong>輸入</strong>評鑑（評人力設備資源與策略可行性）；P <strong>過程</strong>評鑑（實施歷程監控與觀課回饋）；P <strong>產出</strong>評鑑（評量最終成果與目標達成度）。<br>
+                <strong>(2) C、I 應蒐集資料（4分）：</strong>C 蒐集<strong>社區</strong>家長需求或學生生活經驗背景調查；I 蒐集<strong>師資</strong>專業培訓研習狀況或教學設備資源盤點。<br>
+                <strong>(3) 評鑑性質與理由（2分）：</strong>屬於「<strong>形成性</strong>評鑑」；因學期末召開課發會的目的是為了回饋並<strong>調整</strong>明年度課程目標與實施方式。</p>`
+            },
+            {
+                id: 'ce115ev', topic: 'c4', year: '115 教檢', tag: '形成 vs 總結 (10分)',
+                title: '百合國中「形成性評鑑」與「總結性評鑑」目的及具體做法',
+                prompt: '(1) 分別說明「形成性評鑑」與「總結性評鑑」的評鑑目的 (4分)；(2) 針對「形成性評鑑」提出兩項具體做法 (6分)。',
+                keywords: ['即時診斷', '回饋', '整體成效', '停辦', '共備', '觀課', '問卷'],
+                answer: `<p><strong>(1) 評鑑目的（4分）：</strong><br>• <strong>形成性評鑑：</strong>於課程實施歷程中，旨在<strong>即時診斷</strong>問題、提供<strong>回饋</strong>以滾動修正課程設計與教學策略。<br>• <strong>總結性評鑑：</strong>於課程結束或推行成熟後，旨在驗收<strong>整體成效</strong>、判斷方案價值品質，作為推廣、修正或<strong>停辦</strong>之依據。<br>
+                <strong>(2) 形成性評鑑兩項具體做法（6分）：</strong>① 定期召開教師<strong>共備</strong>與課程檢討會議，實施入班公開授課之<strong>觀課</strong>與議課紀錄；② 蒐集學生隨堂學習單與單元學習回饋<strong>問卷</strong>，即時調整教學。</p>`
+            },
+            {
+                id: 'ce105', topic: 'c5', year: '105・106 教檢', tag: '課綱願景素養 (10分)',
+                title: '十二年國教課綱願景、總體目標與核心素養三大面向',
+                prompt: '請說明：(1) 十二年國教課綱願景與四項總體課程目標；(2) 核心素養之意義與三大面向意涵。',
+                keywords: ['自發', '適性揚才', '啟發生命潛能', '知識', '能力', '態度', '自主行動', '溝通互動', '社會參與'],
+                answer: `<p><strong>(1) 願景與總體目標：</strong>理念為「<strong>自發</strong>、互動、共好」，願景為「成就每一個孩子——<strong>適性揚才</strong>、終身學習」。四項總體目標：<strong>啟發生命潛能</strong>、陶養生活知能、促進生涯發展、涵育公民責任。<br>
+                <strong>(2) 核心素養意義與三大面向：</strong>指適應現在生活及面對未來挑戰所應具備的「<strong>知識</strong>、<strong>能力</strong>與<strong>態度</strong>」。三大面向為：① <strong>自主行動</strong>（學習主體、省思規劃解題）；② <strong>溝通互動</strong>（善用符號科技藝術交流思辨）；③ <strong>社會參與</strong>（公民意識、關懷環境、民主共好）。</p>`
+            }
+        ];
+
+        /* =========================================================================
+           4. 狀態管理與 LocalStorage
+           ========================================================================= */
+        const STORAGE_KEY = 'curriculum_design_v1';
+        let state = {
+            doneCards: [],
+            fcMastered: [],
+            fcReview: [],
+            wrongQuiz: [],
+            darkMode: false
+        };
+
+        let activeTopicId = 'c1';
+        let isClozeActive = false;
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) state = { ...state, ...JSON.parse(raw) };
+                else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) state.darkMode = true;
+            } catch (e) {}
+        }
+
+        function saveState() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+            updateGlobalProgress();
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.remove('opacity-0', 'translate-y-4');
+            clearTimeout(window._tTimer);
+            window._tTimer = setTimeout(() => el.classList.add('opacity-0', 'translate-y-4'), 2000);
+        }
+
+        function updateGlobalProgress() {
+            const total = TOPICS_DATA.reduce((sum, t) => sum + t.cards.length, 0);
+            const done = state.doneCards.length;
+            const pct = total ? Math.round((done / total) * 100) : 0;
+            document.getElementById('global-progress-bar').style.width = `${pct}%`;
+            document.getElementById('global-progress-text').textContent = `${pct}%`;
+
+            const retryBtn = document.getElementById('btn-retry-wrong');
+            const wrongCount = document.getElementById('wrong-count');
+            if (state.wrongQuiz.length > 0) {
+                retryBtn.classList.remove('hidden');
+                wrongCount.textContent = state.wrongQuiz.length;
+            } else {
+                retryBtn.classList.add('hidden');
+            }
+        }
+
+        /* =========================================================================
+           5. 互動圖解邏輯（設計思考切換）
+           ========================================================================= */
+        window.selectDtStep = function(stepKey) {
+            const info = DT_STEPS[stepKey];
+            const box = document.getElementById('dt-detail');
+            if (!info || !box) return;
+
+            document.querySelectorAll('.dt-btn').forEach(btn => {
+                const active = btn.dataset.step === stepKey;
+                btn.className = `dt-btn p-2.5 rounded-xl text-xs font-bold transition ${
+                    btn.dataset.step === 'E' ? 'col-span-2 sm:col-span-1 ' : ''
+                }${active ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-emerald-100 dark:hover:bg-slate-700'}`;
+            });
+
+            box.innerHTML = `<div class="font-extrabold text-emerald-700 dark:text-emerald-400 mb-1">${info.name}</div><p class="text-slate-700 dark:text-slate-200 leading-relaxed">${info.task}</p>`;
+        };
+
+        /* =========================================================================
+           6. 主分頁切換、深淺色模式與關鍵字遮罩
+           ========================================================================= */
+        function applyTheme() {
+            document.documentElement.classList.toggle('dark', state.darkMode);
+        }
+
+        document.getElementById('theme-toggle').addEventListener('click', () => {
+            state.darkMode = !state.darkMode;
+            applyTheme();
+            saveState();
+        });
+
+        function switchMainTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                const active = btn.dataset.tab === tab;
+                btn.className = `tab-btn flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition ${
+                    active ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`;
+            });
+            document.querySelectorAll('.tab-section').forEach(sec => {
+                sec.classList.toggle('hidden', sec.id !== `section-${tab}`);
+            });
+            document.getElementById('btn-cloze-toggle').classList.toggle('hidden', tab !== 'topics');
+        }
+
+        document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchMainTab(b.dataset.tab)));
+
+        document.getElementById('btn-cloze-toggle').addEventListener('click', () => {
+            isClozeActive = !isClozeActive;
+            document.body.classList.toggle('cloze-active', isClozeActive);
+            document.getElementById('cloze-label').textContent = isClozeActive ? '關閉關鍵字遮罩' : '開啟關鍵字遮罩背誦';
+            document.getElementById('btn-reveal-all').classList.toggle('hidden', !isClozeActive);
+            document.querySelectorAll('.kw').forEach(el => el.classList.remove('revealed'));
+            showToast(isClozeActive ? '🙈 關鍵字遮罩已開啟！點擊灰塊逐一翻開' : '👀 已顯示全部關鍵字');
+        });
+
+        document.getElementById('btn-reveal-all').addEventListener('click', () => {
+            const kws = document.querySelectorAll('#topic-cards-container .kw');
+            const anyHidden = Array.from(kws).some(el => !el.classList.contains('revealed'));
+            kws.forEach(el => el.classList.toggle('revealed', anyHidden));
+        });
+
+        document.getElementById('topic-cards-container').addEventListener('click', (e) => {
+            if (!isClozeActive) return;
+            const kw = e.target.closest('.kw');
+            if (kw) kw.classList.toggle('revealed');
+        });
+
+        /* =========================================================================
+           7. 分頁一：五大主題渲染與即時搜尋
+           ========================================================================= */
+        function renderTopicNav() {
+            const nav = document.getElementById('topic-nav-list');
+            nav.innerHTML = TOPICS_DATA.map(t => {
+                const doneCount = t.cards.filter(c => state.doneCards.includes(c.id)).length;
+                const isActive = t.id === activeTopicId;
+                return `
+                    <button data-tid="${t.id}" class="topic-nav-btn flex-shrink-0 lg:w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-left text-xs sm:text-sm font-bold transition ${
+                        isActive
+                            ? 'bg-emerald-600 text-white shadow-sm'
+                            : 'bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    }">
+                        <span class="flex items-center gap-2 truncate">
+                            <span>${t.icon}</span>
+                            <span class="truncate">${t.num} ${t.shortTitle}</span>
+                        </span>
+                        <span class="text-[11px] px-1.5 py-0.5 rounded-md ${isActive ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400'}">${doneCount}/${t.cards.length}</span>
+                    </button>
+                `;
+            }).join('');
+
+            nav.querySelectorAll('.topic-nav-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.getElementById('topic-search').value = '';
+                    activeTopicId = btn.dataset.tid;
+                    renderTopicNav();
+                    renderTopicContent();
+                });
+            });
+        }
+
+        function renderTopicContent(searchQuery = '') {
+            const visualSlot = document.getElementById('topic-visual-slot');
+            const container = document.getElementById('topic-cards-container');
+            const q = searchQuery.trim().toLowerCase();
+
+            if (q) {
+                const matched = [];
+                TOPICS_DATA.forEach(t => {
+                    t.cards.forEach(c => {
+                        const text = (t.title + c.title + c.body + c.tip).replace(/<[^>]+>/g, '').toLowerCase();
+                        if (text.includes(q)) matched.push({ topic: t, card: c });
+                    });
+                });
+
+                document.getElementById('banner-badge').textContent = '跨主題搜尋結果';
+                document.getElementById('banner-title').textContent = `搜尋「${searchQuery}」`;
+                document.getElementById('banner-desc').textContent = `共找到 ${matched.length} 張相關記憶卡片`;
+                visualSlot.classList.add('hidden');
+                visualSlot.innerHTML = '';
+
+                if (!matched.length) {
+                    container.innerHTML = `<div class="text-center py-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-slate-400 font-bold">找不到相關內容，請嘗試其他關鍵字。</div>`;
+                    return;
+                }
+                container.innerHTML = matched.map(m => buildCardHTML(m.card, m.topic.shortTitle)).join('');
+                return;
+            }
+
+            const topic = TOPICS_DATA.find(t => t.id === activeTopicId) || TOPICS_DATA[0];
+            document.getElementById('banner-badge').textContent = `${topic.icon} 主題 ${topic.num}`;
+            document.getElementById('banner-title').textContent = topic.title;
+            document.getElementById('banner-desc').textContent = topic.desc;
+
+            if (topic.visual && VISUAL_TEMPLATES[topic.visual]) {
+                visualSlot.innerHTML = VISUAL_TEMPLATES[topic.visual];
+                visualSlot.classList.remove('hidden');
+                if (topic.visual === 'visual-design-thinking') selectDtStep('A');
+            } else {
+                visualSlot.classList.add('hidden');
+                visualSlot.innerHTML = '';
+            }
+
+            container.innerHTML = topic.cards.map(c => buildCardHTML(c)).join('');
+        }
+
+        function buildCardHTML(card, topicLabel = '') {
+            const isDone = state.doneCards.includes(card.id);
+            return `
+                <article class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border ${isDone ? 'border-emerald-400 dark:border-emerald-700' : 'border-slate-200 dark:border-slate-800'} p-5 sm:p-6 space-y-4 transition">
+                    <div class="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2">
+                                ${topicLabel ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-500">${topicLabel}</span>` : ''}
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">${card.tag}</span>
+                            </div>
+                            <h3 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">${card.title}</h3>
+                        </div>
+                        <button onclick="toggleCardDone('${card.id}')" class="flex-shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                            isDone
+                                ? 'bg-emerald-600 text-white shadow-sm'
+                                : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-emerald-50 hover:text-emerald-700'
+                        }">
+                            ${isDone ? '✅ 已記熟' : '⬜ 標記記熟'}
+                        </button>
+                    </div>
+                    <div class="text-slate-700 dark:text-slate-200">${card.body}</div>
+                    <div class="bg-amber-50 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/50 rounded-xl p-3 text-xs sm:text-sm text-amber-900 dark:text-amber-200">
+                        <strong>💡 秒殺口訣／考場提醒：</strong>${card.tip}
+                    </div>
+                </article>
+            `;
+        }
+
+        window.toggleCardDone = function(cardId) {
+            if (state.doneCards.includes(cardId)) state.doneCards = state.doneCards.filter(x => x !== cardId);
+            else { state.doneCards.push(cardId); showToast('✅ 已計入五大主題記憶進度！'); }
+            saveState();
+            renderTopicNav();
+            renderTopicContent(document.getElementById('topic-search').value);
+        };
+
+        document.getElementById('topic-search').addEventListener('input', (e) => renderTopicContent(e.target.value));
+
+        /* =========================================================================
+           8. 分頁二：翻轉記憶卡邏輯
+           ========================================================================= */
+        let fcPool = [...FLASHCARDS_DATA], fcIdx = 0, fcFlipped = false;
+
+        function initFilters() {
+            const fcSel = document.getElementById('fc-topic-filter');
+            const qSel = document.getElementById('quiz-topic-select');
+            TOPICS_DATA.forEach(t => {
+                fcSel.add(new Option(`${t.icon} ${t.num} ${t.shortTitle}`, t.id));
+                qSel.add(new Option(`${t.icon} ${t.num} ${t.shortTitle}`, t.id));
+            });
+        }
+
+        function filterFlashcards() {
+            const tVal = document.getElementById('fc-topic-filter').value;
+            const sVal = document.getElementById('fc-status-filter').value;
+            fcPool = FLASHCARDS_DATA.filter(c => {
+                if (tVal !== 'all' && c.topic !== tVal) return false;
+                if (sVal === 'unmastered' && state.fcMastered.includes(c.id)) return false;
+                if (sVal === 'review' && !state.fcReview.includes(c.id)) return false;
+                return true;
+            });
+            fcIdx = 0; fcFlipped = false;
+            renderFlashcard();
+        }
+
+        function renderFlashcard() {
+            const stage = document.getElementById('fc-stage');
+            const empty = document.getElementById('fc-empty');
+            if (!fcPool.length) { stage.classList.add('hidden'); empty.classList.remove('hidden'); return; }
+            stage.classList.remove('hidden'); empty.classList.add('hidden');
+
+            const c = fcPool[fcIdx];
+            document.getElementById('flashcard-inner').classList.toggle('rotate-y-180', fcFlipped);
+            document.getElementById('fc-counter').textContent = `第 ${fcIdx + 1} / ${fcPool.length} 張`;
+            document.getElementById('fc-progress-bar').style.width = `${((fcIdx + 1) / fcPool.length) * 100}%`;
+
+            document.getElementById('fc-front-cat').textContent = c.cat;
+            document.getElementById('fc-front-title').textContent = c.front;
+            document.getElementById('fc-front-hint').textContent = c.hint;
+            document.getElementById('fc-back-title').textContent = c.front;
+            document.getElementById('fc-back-content').innerHTML = c.back;
+            document.getElementById('fc-back-tip').textContent = c.tip;
+
+            const badge = document.getElementById('fc-status-badge');
+            if (state.fcMastered.includes(c.id)) {
+                badge.textContent = '✅ 已精熟';
+                badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300';
+            } else if (state.fcReview.includes(c.id)) {
+                badge.textContent = '⭐ 待加強';
+                badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300';
+            } else {
+                badge.className = 'hidden';
+            }
+        }
+
+        document.getElementById('flashcard-wrapper').addEventListener('click', () => {
+            fcFlipped = !fcFlipped;
+            document.getElementById('flashcard-inner').classList.toggle('rotate-y-180', fcFlipped);
+        });
+        document.getElementById('fc-next').addEventListener('click', () => { fcFlipped = false; fcIdx = (fcIdx + 1) % fcPool.length; renderFlashcard(); });
+        document.getElementById('fc-prev').addEventListener('click', () => { fcFlipped = false; fcIdx = (fcIdx - 1 + fcPool.length) % fcPool.length; renderFlashcard(); });
+        document.getElementById('fc-topic-filter').addEventListener('change', filterFlashcards);
+        document.getElementById('fc-status-filter').addEventListener('change', filterFlashcards);
+        document.getElementById('fc-shuffle').addEventListener('click', () => {
+            fcPool.sort(() => Math.random() - 0.5);
+            fcIdx = 0; fcFlipped = false; renderFlashcard();
+            showToast('🔀 已隨機洗牌！');
+        });
+        document.getElementById('fc-mark-mastered').addEventListener('click', () => {
+            if (!fcPool.length) return;
+            const id = fcPool[fcIdx].id;
+            if (!state.fcMastered.includes(id)) state.fcMastered.push(id);
+            state.fcReview = state.fcReview.filter(x => x !== id);
+            saveState(); showToast('✅ 標記精熟！');
+            setTimeout(() => { fcFlipped = false; fcIdx = (fcIdx + 1) % fcPool.length; renderFlashcard(); }, 220);
+        });
+        document.getElementById('fc-mark-review').addEventListener('click', () => {
+            if (!fcPool.length) return;
+            const id = fcPool[fcIdx].id;
+            if (!state.fcReview.includes(id)) state.fcReview.push(id);
+            state.fcMastered = state.fcMastered.filter(x => x !== id);
+            saveState(); renderFlashcard(); showToast('⭐ 已加入待加強');
+        });
+        document.getElementById('fc-reset').addEventListener('click', () => {
+            document.getElementById('fc-topic-filter').value = 'all';
+            document.getElementById('fc-status-filter').value = 'all';
+            filterFlashcards();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (document.getElementById('section-flashcards').classList.contains('hidden')) return;
+            if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+            if (e.code === 'Space') { e.preventDefault(); fcFlipped = !fcFlipped; document.getElementById('flashcard-inner').classList.toggle('rotate-y-180', fcFlipped); }
+            else if (e.code === 'ArrowRight') { fcFlipped = false; fcIdx = (fcIdx + 1) % fcPool.length; renderFlashcard(); }
+            else if (e.code === 'ArrowLeft') { fcFlipped = false; fcIdx = (fcIdx - 1 + fcPool.length) % fcPool.length; renderFlashcard(); }
+        });
+
+        /* =========================================================================
+           9. 分頁三：考點速判測驗邏輯
+           ========================================================================= */
+        let qList = [], qIdx = 0, qScore = 0, qWrong = [], qLocked = false;
+
+        function startQuiz(custom = null) {
+            if (custom) {
+                qList = [...custom];
+            } else {
+                const t = document.getElementById('quiz-topic-select').value;
+                const cnt = parseInt(document.getElementById('quiz-count-select').value, 10);
+                let pool = t === 'all' ? [...QUIZ_DATA] : QUIZ_DATA.filter(x => x.topic === t);
+                pool.sort(() => Math.random() - 0.5);
+                qList = pool.slice(0, Math.min(cnt, pool.length));
+            }
+            if (!qList.length) { showToast('此分類暫無測驗題'); return; }
+            qIdx = 0; qScore = 0; qWrong = [];
+            document.getElementById('quiz-start-screen').classList.add('hidden');
+            document.getElementById('quiz-result-screen').classList.add('hidden');
+            document.getElementById('quiz-play-screen').classList.remove('hidden');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            qLocked = false;
+            const item = qList[qIdx];
+            document.getElementById('quiz-progress').textContent = `第 ${qIdx + 1} / ${qList.length} 題`;
+            document.getElementById('quiz-cat-badge').textContent = item.cat;
+            document.getElementById('quiz-score').textContent = qScore;
+            document.getElementById('quiz-q-text').textContent = item.q;
+            document.getElementById('quiz-exp').classList.add('hidden');
+            document.getElementById('btn-next-q').classList.add('hidden');
+
+            const letters = ['A', 'B', 'C', 'D'];
+            const optsEl = document.getElementById('quiz-opts');
+            optsEl.innerHTML = item.options.map((txt, i) => `
+                <button data-i="${i}" class="q-opt w-full text-left p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700 hover:border-emerald-400 bg-slate-50/50 dark:bg-slate-800/40 transition flex items-start gap-3">
+                    <span class="flex-shrink-0 w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-700 font-bold text-xs flex items-center justify-center mt-0.5">${letters[i]}</span>
+                    <span class="text-sm sm:text-base font-medium leading-relaxed">${txt}</span>
+                </button>
+            `).join('');
+
+            optsEl.querySelectorAll('.q-opt').forEach(b => b.addEventListener('click', () => selectOpt(parseInt(b.dataset.i, 10))));
+        }
+
+        function selectOpt(sel) {
+            if (qLocked) return;
+            qLocked = true;
+            const item = qList[qIdx];
+            const ok = sel === item.ans;
+
+            document.querySelectorAll('.q-opt').forEach((b, i) => {
+                b.disabled = true;
+                b.classList.remove('hover:border-emerald-400');
+                if (i === item.ans) b.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/40');
+                else if (i === sel && !ok) b.classList.add('border-rose-500', 'bg-rose-50', 'dark:bg-rose-950/40');
+                else b.classList.add('opacity-60');
+            });
+
+            const exp = document.getElementById('quiz-exp');
+            const title = document.getElementById('quiz-exp-title');
+            exp.className = `rounded-2xl p-4 text-sm leading-relaxed border ${
+                ok ? 'bg-emerald-50 border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-800'
+                   : 'bg-rose-50 border-rose-200 dark:bg-rose-950/30 dark:border-rose-800'
+            }`;
+            if (ok) {
+                qScore++;
+                document.getElementById('quiz-score').textContent = qScore;
+                title.textContent = '✅ 答對了！記憶超精準';
+                title.className = 'font-bold text-base mb-1 text-emerald-700 dark:text-emerald-400';
+                state.wrongQuiz = state.wrongQuiz.filter(id => id !== item.id);
+            } else {
+                qWrong.push(item);
+                title.textContent = '❌ 答錯了！看看考點解析';
+                title.className = 'font-bold text-base mb-1 text-rose-700 dark:text-rose-400';
+                if (!state.wrongQuiz.includes(item.id)) state.wrongQuiz.push(item.id);
+            }
+            saveState();
+            document.getElementById('quiz-exp-text').textContent = item.exp;
+
+            const nextBtn = document.getElementById('btn-next-q');
+            nextBtn.textContent = qIdx === qList.length - 1 ? '查看結算 →' : '下一題 →';
+            nextBtn.classList.remove('hidden');
+        }
+
+        document.getElementById('btn-start-quiz').addEventListener('click', () => startQuiz());
+        document.getElementById('btn-retry-wrong').addEventListener('click', () => startQuiz(QUIZ_DATA.filter(q => state.wrongQuiz.includes(q.id))));
+        document.getElementById('btn-next-q').addEventListener('click', () => {
+            if (qIdx < qList.length - 1) { qIdx++; renderQuestion(); }
+            else {
+                document.getElementById('quiz-play-screen').classList.add('hidden');
+                document.getElementById('quiz-result-screen').classList.remove('hidden');
+                const acc = Math.round((qScore / qList.length) * 100);
+                document.getElementById('res-acc').textContent = `${acc}%`;
+                document.getElementById('res-ok').textContent = qScore;
+                document.getElementById('res-bad').textContent = qList.length - qScore;
+                document.getElementById('res-emoji').textContent = acc >= 90 ? '🏆' : acc >= 70 ? '👏' : '💪';
+                document.getElementById('res-msg').textContent = acc >= 90 ? '太強了！課程發展與設計核心考點全制霸！' : '把錯題重練一次，記憶會更加牢固！';
+                document.getElementById('btn-retry-session-wrong').classList.toggle('hidden', qWrong.length === 0);
+            }
+        });
+        document.getElementById('btn-quit-quiz').addEventListener('click', () => {
+            document.getElementById('quiz-play-screen').classList.add('hidden');
+            document.getElementById('quiz-start-screen').classList.remove('hidden');
+        });
+        document.getElementById('btn-restart-quiz').addEventListener('click', () => {
+            document.getElementById('quiz-result-screen').classList.add('hidden');
+            document.getElementById('quiz-start-screen').classList.remove('hidden');
+        });
+        document.getElementById('btn-retry-session-wrong').addEventListener('click', () => startQuiz(qWrong));
+
+        /* =========================================================================
+           10. 分頁四：歷屆申論實戰（含主題篩選與即時關鍵字命中偵測）
+           ========================================================================= */
+        function renderEssays() {
+            const filterVal = document.getElementById('essay-topic-filter').value;
+            const list = filterVal === 'all' ? ESSAYS_DATA : ESSAYS_DATA.filter(e => e.topic === filterVal);
+            const container = document.getElementById('essay-list');
+
+            container.innerHTML = list.map(e => `
+                <article class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-600 text-white">${e.year}</span>
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">${e.tag}</span>
+                        <h3 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">${e.title}</h3>
+                    </div>
+
+                    <p class="text-sm text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-xl leading-relaxed">${e.prompt}</p>
+
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between text-xs font-bold">
+                            <span class="text-slate-400">📝 草稿練習區（打字自動偵測得分關鍵字）：</span>
+                            <span id="hit-rate-${e.id}" class="text-emerald-600 dark:text-emerald-400">已命中 0 / ${e.keywords.length} 個關鍵字</span>
+                        </div>
+                        <textarea id="draft-${e.id}" oninput="checkEssayKeywords('${e.id}')" rows="3" placeholder="試著寫下你的條列重點與關鍵詞..." class="w-full p-3.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-emerald-500 outline-none transition"></textarea>
+                    </div>
+
+                    <div class="flex flex-wrap gap-1.5">
+                        ${e.keywords.map((k, kIdx) => `<span id="chip-${e.id}-${kIdx}" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 transition">⬜ ${k}</span>`).join('')}
+                    </div>
+
+                    <div class="pt-1">
+                        <button onclick="document.getElementById('eans-${e.id}').classList.toggle('hidden')" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition">
+                            📖 展開／收合 滿分擬答範本
+                        </button>
+                    </div>
+
+                    <div id="eans-${e.id}" class="hidden p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/50 text-sm leading-relaxed text-slate-800 dark:text-slate-200">
+                        <div class="text-xs font-extrabold text-emerald-700 dark:text-emerald-400 mb-1.5">✨ 滿分擬答範本</div>
+                        ${e.answer}
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        window.checkEssayKeywords = function(essayId) {
+            const essay = ESSAYS_DATA.find(e => e.id === essayId);
+            const text = (document.getElementById(`draft-${essayId}`)?.value || '').toLowerCase();
+            if (!essay) return;
+
+            let hitCount = 0;
+            essay.keywords.forEach((kw, idx) => {
+                const chip = document.getElementById(`chip-${essayId}-${idx}`);
+                const matched = text.includes(kw.toLowerCase());
+                if (matched) {
+                    hitCount++;
+                    chip.textContent = `✅ ${kw}`;
+                    chip.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 transition';
+                } else {
+                    chip.textContent = `⬜ ${kw}`;
+                    chip.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 transition';
+                }
+            });
+
+            const rateEl = document.getElementById(`hit-rate-${essayId}`);
+            rateEl.textContent = `已命中 ${hitCount} / ${essay.keywords.length} 個關鍵字`;
+        };
+
+        document.getElementById('essay-topic-filter').addEventListener('change', renderEssays);
+
+        /* =========================================================================
+           11. 初始化啟動
+           ========================================================================= */
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            applyTheme();
+            updateGlobalProgress();
+            initFilters();
+            switchMainTab('topics');
+            renderTopicNav();
+            renderTopicContent();
+            renderFlashcard();
+            renderEssays();
+        });
+    </script>
+</body>
+</html>
