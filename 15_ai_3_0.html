@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 創用者素養 × 中小學數位教學指引 3.0 互動記憶網</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Noto Sans TC 與 Inter 字體 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* 自訂字體與平滑捲動 */
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            scroll-behavior: smooth;
+        }
+
+        /* 3D 翻轉卡片樣式 */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+
+        /* 主動回憶遮罩效果 (克漏字記憶法) */
+        .blur-mask {
+            filter: blur(6px);
+            background-color: rgba(99, 102, 241, 0.15);
+            border-radius: 6px;
+            padding: 0 4px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            user-select: none;
+        }
+        .blur-mask:hover, .blur-mask.revealed {
+            filter: blur(0);
+            background-color: rgba(99, 102, 241, 0.08);
+        }
+
+        /* 動畫效果 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.35s ease-out forwards;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- 頂部導覽與進度條 -->
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white font-bold text-lg shadow-md">
+                        AI
+                    </div>
+                    <div>
+                        <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+                            科技資訊與媒體素養（創用者概念）
+                        </h1>
+                        <p class="text-xs text-slate-500">結合教育部《中小學數位教學指引 3.0》互動記憶系統</p>
+                    </div>
+                </div>
+
+                <!-- 學習掌握度進度條 -->
+                <div class="flex items-center gap-3 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200">
+                    <div class="text-xs font-semibold text-slate-600 whitespace-nowrap">記憶掌握度</div>
+                    <div class="w-24 sm:w-32 h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                        <div id="mastery-bar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                    <span id="mastery-text" class="text-xs font-bold text-teal-700">0%</span>
+                </div>
+            </div>
+
+            <!-- 功能頁籤切換 -->
+            <nav class="flex gap-1.5 sm:gap-2 mt-3 overflow-x-auto pb-1 no-scrollbar" aria-label="學習模式切換">
+                <button onclick="switchTab('overview')" id="tab-overview" class="tab-btn flex-1 sm:flex-none whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-indigo-600 text-white shadow-sm">
+                    🧭 全景架構與口訣
+                </button>
+                <button onclick="switchTab('flashcards')" id="tab-flashcards" class="tab-btn flex-1 sm:flex-none whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
+                    🃏 翻轉記憶卡
+                </button>
+                <button onclick="switchTab('matching')" id="tab-matching" class="tab-btn flex-1 sm:flex-none whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
+                    🧩 觀念配對挑戰
+                </button>
+                <button onclick="switchTab('quiz')" id="tab-quiz" class="tab-btn flex-1 sm:flex-none whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
+                    📝 情境模擬測驗
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+        <!-- ==================== 頁籤 1：全景架構與記憶口訣 ==================== -->
+        <section id="view-overview" class="animate-fade-in space-y-6">
+            
+            <!-- 速記口訣橫幅 -->
+            <div class="bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 rounded-2xl p-5 sm:p-6 text-white shadow-lg">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/20 text-xs font-bold tracking-wider mb-2">💡 超強記憶口訣</span>
+                        <h2 class="text-xl sm:text-2xl font-black tracking-tight mb-1">
+                            創用四步「輸・檢・修・出」 × 學理「杜・後・鷹・自」
+                        </h2>
+                        <p class="text-indigo-100 text-sm">
+                            對應《數位教學指引 3.0》四大主軸：<strong class="text-amber-300">「安（倫理）、技（資料）、溝（合作）、創（識讀創作）」</strong>
+                        </p>
+                    </div>
+                    <!-- 記憶遮罩開關 -->
+                    <div class="flex items-center gap-3 bg-white/15 backdrop-blur-sm px-4 py-2.5 rounded-xl border border-white/20 self-start md:self-center">
+                        <label for="blur-toggle" class="text-sm font-semibold cursor-pointer select-none flex items-center gap-2">
+                            <span>👁️ 記憶遮罩模式</span>
+                            <input type="checkbox" id="blur-toggle" onchange="toggleBlurMode()" class="w-4 h-4 accent-amber-400 rounded cursor-pointer">
+                        </label>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-4 text-xs sm:text-sm">
+                    <div class="bg-white/10 rounded-xl p-2.5 border border-white/10">
+                        <div class="text-amber-300 font-bold">1. 輸（輸入端）</div>
+                        <div>提問策略 → <strong>杜</strong>威思維</div>
+                    </div>
+                    <div class="bg-white/10 rounded-xl p-2.5 border border-white/10">
+                        <div class="text-amber-300 font-bold">2. 檢（檢驗端）</div>
+                        <div>批判驗證 → <strong>後</strong>設認知</div>
+                    </div>
+                    <div class="bg-white/10 rounded-xl p-2.5 border border-white/10">
+                        <div class="text-amber-300 font-bold">3. 修（修正端）</div>
+                        <div>人機除錯 → <strong>鷹</strong>架退場</div>
+                    </div>
+                    <div class="bg-white/10 rounded-xl p-2.5 border border-white/10">
+                        <div class="text-amber-300 font-bold">4. 出（輸出端）</div>
+                        <div>歷程評量 → <strong>自</strong>我調整</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 互動流程切換列 -->
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                        <span>🔄 AI 創用者四階段歷程</span>
+                        <span class="text-xs font-normal text-slate-500 hidden sm:inline">（點擊卡片展開或開啟上方遮罩進行自我檢測）</span>
+                    </h3>
+                </div>
+
+                <!-- 四階段卡片網格 -->
+                <div id="stages-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <!-- 由 JS 動態渲染四階段卡片 -->
+                </div>
+            </div>
+
+            <!-- 教育部《中小學數位教學指引 3.0》重點整合區 -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="bg-slate-900 text-white px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <span class="text-xs font-bold text-emerald-400 uppercase tracking-wider">Ministry of Education Policy</span>
+                        <h3 class="text-lg font-bold">📘 教育部《中小學數位教學指引 3.0》核心連動</h3>
+                    </div>
+                    <span class="text-xs bg-slate-800 text-slate-300 px-3 py-1 rounded-full border border-slate-700 self-start sm:self-auto">
+                        114年更新版・強化真假資訊辨別
+                    </span>
+                </div>
+
+                <div class="p-5 sm:p-6 space-y-6">
+                    <!-- 四大主軸 -->
+                    <div>
+                        <h4 class="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+                            數位素養四大主軸（口訣：安・技・溝・創）
+                        </h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-100">
+                                <div class="font-bold text-rose-800 text-sm mb-1">一、數位安全、法規與倫理</div>
+                                <p class="text-xs text-slate-600 leading-relaxed">個資與資安保護、著作權與學術倫理、引用標註，防範 AI 風險與不當生成。</p>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-100">
+                                <div class="font-bold text-sky-800 text-sm mb-1">二、數位技能與資料處理</div>
+                                <p class="text-xs text-slate-600 leading-relaxed">資訊檢索、了解 AI 原理與局限。<strong>新增 2-2 資料驗證與評估</strong>（辨別真假資訊）。</p>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-100">
+                                <div class="font-bold text-emerald-800 text-sm mb-1">三、數位溝通、合作與問題解決</div>
+                                <p class="text-xs text-slate-600 leading-relaxed">善用數位工具互動協作。<strong>新增 3-2 系統思考與問題解決</strong>，落實人機協作。</p>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-100">
+                                <div class="font-bold text-amber-800 text-sm mb-1">四、數位內容識讀與創作</div>
+                                <p class="text-xs text-slate-600 leading-relaxed">對數位與 AI 產出進行批判反思與評估，並適切地進行數位設計與創新產製。</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 適齡原則與風險防範 -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="p-4 rounded-xl bg-indigo-50/70 border border-indigo-100">
+                            <h4 class="font-bold text-indigo-900 text-sm mb-2 flex items-center gap-1.5">
+                                <span>👶</span> 以人為本與「適齡原則」（必考重點！）
+                            </h4>
+                            <ul class="text-xs sm:text-sm text-slate-700 space-y-2 list-disc list-inside">
+                                <li><strong>13 歲以下（國小階段）：</strong>依 UNESCO 與服務條款建議，應避免直接使用開放性生成式 AI，改採教育專屬安全平臺（如教育部<span class="maskable font-semibold text-indigo-700">因材網 AI 學習夥伴</span>、Cool English）。</li>
+                                <li><strong>13–18 歲（國高中階段）：</strong>須在教師或家長引導與規範下使用，強調<span class="maskable font-semibold text-indigo-700">不濫用 AI 與防止學習外包</span>。</li>
+                            </ul>
+                        </div>
+                        <div class="p-4 rounded-xl bg-slate-100 border border-slate-200">
+                            <h4 class="font-bold text-slate-900 text-sm mb-2 flex items-center gap-1.5">
+                                <span>⚠️</span> 生成式 AI 輔助教學之風險與評量
+                            </h4>
+                            <ul class="text-xs sm:text-sm text-slate-700 space-y-2 list-disc list-inside">
+                                <li><strong>四大風險意識：</strong><span class="maskable font-semibold text-rose-700">幻覺（Hallucination）</span>、演算法偏見、深度偽造（Deepfake）、個資外洩與侵權。</li>
+                                <li><strong>評量轉向：</strong>從單一結果轉向<span class="maskable font-semibold text-emerald-700">多元與歷程性評量</span>（檢核提問歷程、修正紀錄、反思與標註）。</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 頁籤 2：主動回憶翻轉記憶卡 ==================== -->
+        <section id="view-flashcards" class="hidden animate-fade-in max-w-2xl mx-auto space-y-6">
+            <div class="text-center space-y-1">
+                <h2 class="text-2xl font-bold text-slate-900">🃏 主動回憶翻轉記憶卡</h2>
+                <p class="text-sm text-slate-500">點擊卡片翻面檢核答案，透過「主動提取」深化長期記憶</p>
+            </div>
+
+            <!-- 卡片進度與篩選 -->
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
+                <div class="flex items-center gap-2 text-sm font-semibold text-slate-700">
+                    <span>卡片進度：</span>
+                    <span id="fc-counter" class="px-2.5 py-0.5 bg-indigo-100 text-indigo-700 rounded-lg">1 / 10</span>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="shuffleFlashcards()" class="px-3 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">
+                        🔀 隨機洗牌
+                    </button>
+                    <button onclick="resetFlashcards()" class="px-3 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">
+                        ↺ 重置進度
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3D 翻轉卡片容器 -->
+            <div class="perspective-1000 w-full h-80 sm:h-96 cursor-pointer" onclick="flipCard()">
+                <div id="flashcard-inner" class="relative w-full h-full transition-transform duration-500 transform-style-3d">
+                    <!-- 正面 (題目) -->
+                    <div class="absolute inset-0 backface-hidden bg-white rounded-3xl border-2 border-indigo-100 shadow-lg p-6 sm:p-8 flex flex-col justify-between">
+                        <div class="flex items-center justify-between">
+                            <span id="fc-category" class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700">創用歷程</span>
+                            <span class="text-xs text-slate-400">點擊卡片查看答案 👆</span>
+                        </div>
+                        <div class="text-center my-auto px-2">
+                            <h3 id="fc-question" class="text-xl sm:text-2xl font-bold text-slate-800 leading-relaxed">
+                                載入中...
+                            </h3>
+                        </div>
+                        <div class="text-center text-xs text-slate-400 font-medium">
+                            提示：先在腦中默念一次再翻面，記憶效果提升 3 倍！
+                        </div>
+                    </div>
+
+                    <!-- 背面 (答案) -->
+                    <div class="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-indigo-600 to-violet-700 text-white rounded-3xl shadow-lg p-6 sm:p-8 flex flex-col justify-between">
+                        <div class="flex items-center justify-between">
+                            <span class="px-3 py-1 rounded-full text-xs font-bold bg-white/20 text-white">核心解答</span>
+                            <span id="fc-badge" class="text-xs text-indigo-200 font-semibold">指引 3.0 連動</span>
+                        </div>
+                        <div class="my-auto space-y-3 overflow-y-auto pr-1">
+                            <div id="fc-answer" class="text-lg sm:text-xl font-bold text-amber-300 leading-snug">
+                                解答
+                            </div>
+                            <p id="fc-detail" class="text-sm sm:text-base text-indigo-50 leading-relaxed">
+                                詳細說明
+                            </p>
+                        </div>
+                        <div class="text-center text-xs text-indigo-200">
+                            再次點擊可翻回正面
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 控制按鈕 -->
+            <div class="grid grid-cols-3 gap-3">
+                <button onclick="prevCard()" class="py-3 px-4 rounded-xl bg-white border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50 shadow-sm transition">
+                    ← 上一張
+                </button>
+                <button onclick="markKnown()" id="fc-known-btn" class="py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold shadow-sm transition">
+                    ✓ 我記住了
+                </button>
+                <button onclick="nextCard()" class="py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-sm transition">
+                    下一張 →
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== 頁籤 3：觀念配對挑戰 ==================== -->
+        <section id="view-matching" class="hidden animate-fade-in space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-900">🧩 觀念配對挑戰</h2>
+                    <p class="text-sm text-slate-500">先點選左側項目，再點選右側對應的觀念完成連線！</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <select id="match-mode" onchange="initMatchingGame()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="theory">關卡 1：創用階段 ↔ 教育學理</option>
+                        <option value="strategy">關卡 2：創用階段 ↔ 核心策略</option>
+                        <option value="guideline">關卡 3：教學情境 ↔ 指引 3.0 主軸</option>
+                    </select>
+                    <button onclick="initMatchingGame()" class="px-3.5 py-2 rounded-xl bg-indigo-100 text-indigo-700 hover:bg-indigo-200 text-sm font-bold transition">
+                        ↺ 重新洗牌
+                    </button>
+                </div>
+            </div>
+
+            <!-- 配對狀態列 -->
+            <div class="flex items-center justify-between px-2 text-sm font-semibold">
+                <div class="text-slate-600">已完成配對：<span id="match-score" class="text-emerald-600 font-bold">0 / 4</span></div>
+                <div id="match-feedback" class="text-indigo-600">請點選左側卡片開始配對</div>
+            </div>
+
+            <!-- 配對卡片區 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                <div id="match-left" class="space-y-3"></div>
+                <div id="match-right" class="space-y-3"></div>
+            </div>
+
+            <!-- 過關祝賀訊息 -->
+            <div id="match-complete" class="hidden bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-6 text-center space-y-3 animate-fade-in">
+                <div class="text-4xl">🎉</div>
+                <h3 class="text-xl font-bold text-emerald-800">太棒了！本關卡全部配對成功！</h3>
+                <p class="text-sm text-emerald-700">你已經成功將這些核心概念緊密連結，試試看切換其他關卡吧！</p>
+                <button onclick="nextMatchLevel()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm transition">
+                    挑戰下一個關卡 →
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== 頁籤 4：情境模擬測驗 ==================== -->
+        <section id="view-quiz" class="hidden animate-fade-in max-w-3xl mx-auto space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7">
+                <!-- 測驗標頭 -->
+                <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
+                    <div>
+                        <span id="quiz-tag" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-violet-100 text-violet-700 mb-1">情境題</span>
+                        <h2 class="text-lg sm:text-xl font-bold text-slate-900">📝 教檢與實務情境模擬測驗</h2>
+                    </div>
+                    <div class="text-right">
+                        <div id="quiz-progress" class="text-sm font-bold text-indigo-600">第 1 / 8 題</div>
+                        <div id="quiz-score-live" class="text-xs text-slate-500">目前答對：0 題</div>
+                    </div>
+                </div>
+
+                <!-- 題目區 -->
+                <div id="quiz-container" class="space-y-5">
+                    <p id="quiz-question" class="text-base sm:text-lg font-bold text-slate-800 leading-relaxed">
+                        題目載入中...
+                    </p>
+                    <div id="quiz-options" class="space-y-3">
+                        <!-- 選項由 JS 動態產生 -->
+                    </div>
+
+                    <!-- 解析區 -->
+                    <div id="quiz-explanation" class="hidden p-4 rounded-xl border text-sm leading-relaxed space-y-1.5 animate-fade-in">
+                        <div id="quiz-exp-title" class="font-bold"></div>
+                        <p id="quiz-exp-text" class="text-slate-700"></p>
+                    </div>
+
+                    <!-- 下一題按鈕 -->
+                    <div class="flex justify-end pt-2">
+                        <button id="quiz-next-btn" onclick="nextQuizQuestion()" class="hidden px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-sm transition">
+                            下一題 →
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 測驗結果總結區 -->
+                <div id="quiz-result" class="hidden text-center py-6 space-y-4 animate-fade-in">
+                    <div id="quiz-result-emoji" class="text-5xl">🏆</div>
+                    <h3 class="text-2xl font-black text-slate-900">測驗完成！</h3>
+                    <div class="text-4xl font-black text-indigo-600">
+                        <span id="quiz-final-score">0</span> <span class="text-lg text-slate-400 font-semibold">/ 100 分</span>
+                    </div>
+                    <p id="quiz-result-msg" class="text-slate-600 text-sm max-w-md mx-auto"></p>
+                    <div class="pt-3 flex justify-center gap-3">
+                        <button onclick="restartQuiz()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-sm transition">
+                            ↺ 重新測驗
+                        </button>
+                        <button onclick="switchTab('overview')" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition">
+                            回到架構複習
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 頁尾與 Toast 提示 -->
+    <footer class="mt-auto py-5 border-t border-slate-200 bg-white text-center text-xs text-slate-500">
+        <p>科技資訊與媒體素養（AI 創用者概念）× 教育部《中小學數位教學指引 3.0》互動學習輔助系統</p>
+    </footer>
+
+    <!-- 自訂輕量通知 Toast（取代 alert） -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-xl transition-all"></div>
+
+    <script>
+        // =========================================================================
+        // 1. 核心資料庫（結合使用者表格與《中小學數位教學指引 3.0》）
+        // =========================================================================
+        const stagesData = [
+            {
+                id: 1,
+                step: "1. 輸入端：提問與消費",
+                shortName: "輸入端（提問）",
+                mnemonic: "輸 → 提 → 杜",
+                color: "indigo",
+                icon: "🎯",
+                strategy: "提示詞工程 (Prompt Engineering)",
+                theory: "杜威反省性思維 (界定問題、提出假設)",
+                practice: "教導學生精準提問、結構化下達條件與指令，避免盲目索取現成答案。",
+                guidelineAxis: "主軸二：數位技能與資料處理",
+                guidelineDetail: "理解個人資訊需求與 AI 運作原理；並遵循「適齡原則」（13歲以下採因材網等專屬 AI 學習夥伴，13-18歲由教師引導），防止認知與學習外包。"
+            },
+            {
+                id: 2,
+                step: "2. 檢驗端：解構與查核",
+                shortName: "檢驗端（查核）",
+                mnemonic: "檢 → 批 → 後",
+                color: "rose",
+                icon: "🔍",
+                strategy: "批判驗證 (Verification)",
+                theory: "後設認知監控 (Metacognitive Monitoring)",
+                practice: "面對 AI 產出的「幻覺（Hallucination）、邏輯謬誤與偏見」，進行事實查證（Fact-Checking），從被動接受轉為主動審查者。",
+                guidelineAxis: "主軸二（2-2 資料驗證與評估）× 主軸四（數位內容識讀）",
+                guidelineDetail: "呼應 114 年指引 3.0 更新之「真假資訊辨別能力」，培養學生多方比對來源可靠性與邏輯一致性，辨識 AI 風險與危害。"
+            },
+            {
+                id: 3,
+                step: "3. 修正端：人機協作除錯",
+                shortName: "修正端（除錯）",
+                mnemonic: "修 → 協 → 鷹",
+                color: "emerald",
+                icon: "🛠️",
+                strategy: "人機協作除錯 (Debugging)",
+                theory: "鷹架理論與逐步退場 (Scaffolding & Fading)",
+                practice: "採 Think-First 策略（先獨立/同儕思考，後 AI 協作），以學生為主體、AI 為輔助鷹架，透過反覆試錯迭代優化作品。",
+                guidelineAxis: "主軸三：數位溝通、合作與問題解決（3-2 系統思考）",
+                guidelineDetail: "落實「以人為本」與「適性化學習」，透過同儕討論與 AI 輔助進行系統思考與問題解決，當學生能力提升後逐步撤除 AI 鷹架。"
+            },
+            {
+                id: 4,
+                step: "4. 輸出端：產製與傳播",
+                shortName: "輸出端（產製）",
+                mnemonic: "出 → 評 → 自",
+                color: "amber",
+                icon: "🚀",
+                strategy: "歷程與倫理評量 (Assessment)",
+                theory: "自我調整學習 (SRL) (自我監控與反思調整)",
+                practice: "評量不只看最終作品，更檢核「Prompt 提問學習單、修訂理由與反思歷程」，並強調引用標註與著作權倫理。",
+                guidelineAxis: "主軸一（數位安全、法規與倫理）× 主軸四（數位創作）",
+                guidelineDetail: "採用多元與歷程性評量，培養版權與學術倫理意識，要求學生使用生成式 AI 產出時須清楚標明來源，避免抄襲與侵權。"
+            }
+        ];
+
+        // 翻轉記憶卡資料
+        const flashcardsBase = [
+            {
+                id: "fc1",
+                category: "1. 輸入端",
+                question: "在「輸入端：提問與消費」中，學生的核心策略與對應的教育學理為何？",
+                answer: "策略：提示詞工程 (Prompt Engineering)\n學理：杜威反省性思維",
+                detail: "界定問題、提出假設，教導學生精準提問與結構化下達指令，避免盲目索取現成答案。",
+                badge: "口訣：輸→提→杜"
+            },
+            {
+                id: "fc2",
+                category: "2. 檢驗端",
+                question: "面對 AI 產出的「幻覺、邏輯謬誤與偏見」，對應哪個創用階段與教育學理？",
+                answer: "階段：檢驗端（解構與查核）\n學理：後設認知監控 (Metacognitive Monitoring)",
+                detail: "透過批判驗證與事實查證（Fact-Checking），讓學生從被動接受者轉為主動審查者。呼應指引 3.0 新增之「2-2 資料驗證與評估」。",
+                badge: "口訣：檢→批→後"
+            },
+            {
+                id: "fc3",
+                category: "3. 修正端",
+                question: "「Think-First 策略（先獨立/同儕思考，後 AI 協作）」屬於哪個階段？對應何種學理？",
+                answer: "階段：修正端（人機協作除錯 Debugging）\n學理：鷹架理論與逐步退場 (Scaffolding & Fading)",
+                detail: "以學生為主體、AI 為輔助鷹架，透過反覆試錯迭代優化作品，避免過度依賴 AI 造成認知外包。",
+                badge: "口訣：修→協→鷹"
+            },
+            {
+                id: "fc4",
+                category: "4. 輸出端",
+                question: "在「輸出端：產製與傳播」，評量重點與對應的教育學理為何？",
+                answer: "策略：歷程與倫理評量 (Assessment)\n學理：自我調整學習 (SRL)",
+                detail: "不只看最終作品，更檢核「Prompt 提問學習單、修訂理由與反思歷程」，並強調引用標註與著作權倫理。",
+                badge: "口訣：出→評→自"
+            },
+            {
+                id: "fc5",
+                category: "數位教學指引 3.0",
+                question: "教育部《中小學數位教學指引 3.0》將「數位素養」歸納為哪四大主軸？",
+                answer: "1. 數位安全、法規與倫理\n2. 數位技能與資料處理\n3. 數位溝通、合作與問題解決\n4. 數位內容識讀與創作",
+                detail: "速記口訣：「安、技、溝、創」。114 年更新版特別強化「真假資訊辨別」與「系統思考」。",
+                badge: "口訣：安・技・溝・創"
+            },
+            {
+                id: "fc6",
+                category: "數位教學指引 3.0",
+                question: "根據《中小學數位教學指引 3.0》，13 歲以下國小學生使用生成式 AI 應遵守什麼原則？",
+                answer: "「適齡原則」：避免直接使用開放性生成式 AI",
+                detail: "依 UNESCO 與服務條款建議，13 歲以下應採用經教育目的設計的專屬 AI 平臺（如教育部「因材網」AI 學習夥伴、Cool English），並在教師指導下使用。",
+                badge: "以人為本・適齡原則"
+            },
+            {
+                id: "fc7",
+                category: "名詞辨析",
+                question: "什麼是 AI 的「幻覺（Hallucination）」？教學上該如何因應？",
+                answer: "AI 自信地生成看似合理、實則錯誤或虛構的資訊",
+                detail: "在「檢驗端」引導學生運用後設認知監控，進行多方比對與事實查證（Fact-Checking），絕不盲信 AI 輸出。",
+                badge: "AI 風險防範"
+            },
+            {
+                id: "fc8",
+                category: "評量與倫理",
+                question: "為何 AI 時代強調「歷程性評量」而非只看最終作業成品？",
+                answer: "防範「學習外包」，確保真實思考與自我調整學習 (SRL)",
+                detail: "透過檢視 Prompt 紀錄、修改脈絡、查證證據與引用來源標註，確認學生是「創用者」而非單純的「複製貼上者」。",
+                badge: "歷程與倫理評量"
+            }
+        ];
+
+        // 配對關卡資料
+        const matchingLevels = {
+            theory: [
+                { id: "m1", left: "1. 輸入端：提問與消費", right: "杜威反省性思維（界定問題、提出假設）" },
+                { id: "m2", left: "2. 檢驗端：解構與查核", right: "後設認知監控（檢視真偽與盲點）" },
+                { id: "m3", left: "3. 修正端：人機協作除錯", right: "鷹架理論與逐步退場（Scaffolding & Fading）" },
+                { id: "m4", left: "4. 輸出端：產製與傳播", right: "自我調整學習 SRL（自我監控與反思調整）" }
+            ],
+            strategy: [
+                { id: "s1", left: "1. 輸入端（避免盲目索取答案）", right: "提示詞工程 (Prompt Engineering)" },
+                { id: "s2", left: "2. 檢驗端（對抗幻覺與偏見）", right: "批判驗證 (Verification) 與事實查證" },
+                { id: "s3", left: "3. 修正端（採 Think-First 策略）", right: "人機協作除錯 (Debugging)" },
+                { id: "s4", left: "4. 輸出端（檢核提問單與標註）", right: "歷程與倫理評量 (Assessment)" }
+            ],
+            guideline: [
+                { id: "g1", left: "標明 AI 生成來源、避免侵害著作權", right: "主軸一：數位安全、法規與倫理" },
+                { id: "g2", left: "辨別 AI 幻覺與假訊息（2-2 資料驗證）", right: "主軸二：數位技能與資料處理" },
+                { id: "g3", left: "小組先討論再與 AI 協作解題（3-2 系統思考）", right: "主軸三：數位溝通、合作與問題解決" },
+                { id: "g4", left: "批判識讀數位資訊並產製原創多媒體報告", right: "主軸四：數位內容識讀與創作" }
+            ]
+        };
+
+        // 情境模擬測驗題庫
+        const quizData = [
+            {
+                tag: "輸入端 × 教育學理",
+                question: "林老師在課堂上教導學生不要只輸入「幫我寫一篇環保作文」，而是要先界定受眾、立場、字數與論點結構再下達指令。這最符合 AI 創用歷程中的哪項策略與教育學理？",
+                options: [
+                    "提示詞工程 (Prompt Engineering) ／ 杜威反省性思維",
+                    "批判驗證 (Verification) ／ 後設認知監控",
+                    "人機協作除錯 (Debugging) ／ 鷹架理論",
+                    "歷程與倫理評量 (Assessment) ／ 自我調整學習"
+                ],
+                answer: 0,
+                explanation: "精準界定問題、設定條件與結構化提問，屬於「1. 輸入端：提示詞工程」，對應「杜威反省性思維」（界定問題、提出假設）。"
+            },
+            {
+                tag: "檢驗端 × 幻覺查核",
+                question: "學生使用生成式 AI 查詢臺灣歷史事件時，發現 AI 捏造了一本不存在的參考書目。老師引導學生停下來質疑並查證原始史料，此教學重點最主要在培養哪項能力與學理？",
+                options: [
+                    "鷹架逐步退場，讓學生背誦歷史課本",
+                    "後設認知監控，進行事實查證以辨識 AI 幻覺（Hallucination）",
+                    "自我調整學習，練習設計更華麗的簡報",
+                    "杜威反省性思維，重新更換不同的 AI 帳號"
+                ],
+                answer: 1,
+                explanation: "AI 捏造不存在的資料稱為「幻覺（Hallucination）」。引導學生主動查核與監控資訊真偽，屬於「2. 檢驗端：批判驗證」，對應「後設認知監控」及指引 3.0「2-2 資料驗證與評估」。"
+            },
+            {
+                tag: "修正端 × Think-First",
+                question: "張老師在專題課實施「Think-First 策略」：要求小組必須先完成紙本腦力激盪與初步架構，才開放使用 AI 給予修改建議，並在期末逐步減少 AI 輔助。這體現了哪個教育學理？",
+                options: [
+                    "行為主義操作制約",
+                    "杜威反省性思維",
+                    "鷹架理論與逐步退場 (Scaffolding & Fading)",
+                    "社會學習觀察模仿"
+                ],
+                answer: 2,
+                explanation: "以學生思考為主體、AI 為暫時性的輔助鷹架，並隨能力成長逐步撤除支援，正是「3. 修正端：人機協作除錯」所對應的「鷹架理論與逐步退場」。"
+            },
+            {
+                tag: "輸出端 × 歷程評量",
+                question: "為避免學生將作業「學習外包」給 AI，王老師在期末報告評分標準中，將 50% 分數配給「Prompt 提問學習單、修改理由與反思紀錄、引用標註」。此作法最符合哪一階段與學理？",
+                options: [
+                    "輸入端 ／ 提示詞工程",
+                    "檢驗端 ／ 後設認知監控",
+                    "修正端 ／ 鷹架理論",
+                    "輸出端 ／ 自我調整學習 (SRL) 與歷程倫理評量"
+                ],
+                answer: 3,
+                explanation: "評量不只看最終成品，更重視提問歷程、修訂反思與著作權引用標註，屬於「4. 輸出端：歷程與倫理評量」，對應「自我調整學習 (SRL)」。"
+            },
+            {
+                tag: "數位教學指引 3.0 × 適齡原則",
+                question: "依據教育部《中小學數位教學指引 3.0》與 UNESCO 建議，針對國小四年級（約 10 歲）學生導入生成式 AI 學習，下列哪一項作法最為適切？",
+                options: [
+                    "請學生回家自行註冊開放式 ChatGPT 帳號並獨立完成報告",
+                    "避免直接使用開放性生成式 AI，改在教師引導下使用教育專屬平臺（如教育部因材網 AI 學習夥伴）",
+                    "完全禁止國小學生接觸任何數位科技與平臺",
+                    "只要家長口頭同意，即可讓學生將個人身分證字號輸入 AI 測試"
+                ],
+                answer: 1,
+                explanation: "指引 3.0 強調「適齡原則」：13 歲以下學生應避免直接使用開放性生成式 AI 工具，應採用經教育目的設計的專屬 AI 平臺（如因材網、Cool English），並在教師指導下使用。"
+            },
+            {
+                tag: "數位教學指引 3.0 × 四大主軸",
+                question: "教育部《中小學數位教學指引 3.0》將「數位素養」歸納為四大主軸。下列何者「不屬於」這四大核心主軸？",
+                options: [
+                    "數位安全、法規與倫理",
+                    "數位技能與資料處理",
+                    "數位溝通、合作與問題解決",
+                    "數位硬體維修與高階演算法開發"
+                ],
+                answer: 3,
+                explanation: "數位素養四大主軸（口訣：安、技、溝、創）為：1. 數位安全、法規與倫理；2. 數位技能與資料處理；3. 數位溝通、合作與問題解決；4. 數位內容識讀與創作。"
+            },
+            {
+                tag: "數位教學指引 3.0 × 114年更新",
+                question: "教育部於 114 年更新《中小學數位教學指引 3.0》數位素養內涵，在「數位技能與資料處理」主軸中特別增訂「2-2 資料驗證與評估」，其核心目的最接近 AI 創用歷程的哪一端？",
+                options: [
+                    "輸入端：練習快速打字與語音輸入",
+                    "檢驗端：提升真假資訊辨別與事實查證能力",
+                    "輸出端：美化簡報排版與動畫特效",
+                    "硬體端：學習排除平板連線故障"
+                ],
+                answer: 1,
+                explanation: "114 年更新特別針對「真假資訊的吸收與辨別能力」增訂「2-2 資料驗證與評估」，完美呼應 AI 創用歷程的「2. 檢驗端：解構與查核」。"
+            },
+            {
+                tag: "綜合應用 × 創用者概念",
+                question: "關於「科技資訊與媒體素養教育（AI 創用者概念）」的核心精神，下列敘述何者「最正確」？",
+                options: [
+                    "創用者（Prosumer）意指學生只需當被動的 AI 消費者，快速複製答案即可",
+                    "為了避免 AI 偏見，教師應直接幫學生寫好所有 Prompt 並限制學生提問",
+                    "學生應從被動接受者轉為主動審查者與共創者，結合獨立思考、批判查證與倫理反思來產製內容",
+                    "使用生成式 AI 產出的文字屬於公共財，因此不需標註來源即可當作個人原創投稿"
+                ],
+                answer: 2,
+                explanation: "創用者（Prosumer = Producer + Consumer）強調學生不只是資訊消費者，更是具備精準提問、批判驗證、人機協作與倫理意識的主動生產者。"
+            }
+        ];
+
+        // =========================================================================
+        // 2. 狀態管理與 LocalStorage 持久化
+        // =========================================================================
+        let state = {
+            currentTab: 'overview',
+            blurMode: false,
+            fcIndex: 0,
+            fcOrder: [...flashcardsBase],
+            knownCards: new Set(),
+            matchedLevelsDone: new Set(),
+            quizBestScore: 0
+        };
+
+        // 載入進度
+        function loadProgress() {
+            try {
+                const saved = JSON.parse(localStorage.getItem('ai_prosumer_progress_v1'));
+                if (saved) {
+                    state.knownCards = new Set(saved.knownCards || []);
+                    state.matchedLevelsDone = new Set(saved.matchedLevelsDone || []);
+                    state.quizBestScore = saved.quizBestScore || 0;
+                }
+            } catch (e) {
+                console.warn("無法讀取 localStorage，使用預設狀態。");
+            }
+            updateMasteryUI();
+        }
+
+        // 儲存進度
+        function saveProgress() {
+            try {
+                localStorage.setItem('ai_prosumer_progress_v1', JSON.stringify({
+                    knownCards: Array.from(state.knownCards),
+                    matchedLevelsDone: Array.from(state.matchedLevelsDone),
+                    quizBestScore: state.quizBestScore
+                }));
+            } catch (e) {
+                console.warn("無法寫入 localStorage。");
+            }
+            updateMasteryUI();
+        }
+
+        // 更新頂部掌握度進度條 (記憶卡 40% + 配對 30% + 測驗 30%)
+        function updateMasteryUI() {
+            const fcPercent = (state.knownCards.size / flashcardsBase.length) * 40;
+            const matchPercent = (state.matchedLevelsDone.size / 3) * 30;
+            const quizPercent = (state.quizBestScore / 100) * 30;
+            const total = Math.min(100, Math.round(fcPercent + matchPercent + quizPercent));
+            document.getElementById('mastery-bar').style.width = `${total}%`;
+            document.getElementById('mastery-text').textContent = `${total}%`;
+        }
+
+        // 輕量 Toast 通知
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+        }
+
+        // =========================================================================
+        // 3. 頁籤切換邏輯
+        // =========================================================================
+        function switchTab(tabName) {
+            state.currentTab = tabName;
+            const tabs = ['overview', 'flashcards', 'matching', 'quiz'];
+            tabs.forEach(t => {
+                const view = document.getElementById(`view-${t}`);
+                const btn = document.getElementById(`tab-${t}`);
+                if (t === tabName) {
+                    view.classList.remove('hidden');
+                    btn.className = "tab-btn flex-1 sm:flex-none whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-indigo-600 text-white shadow-sm";
+                } else {
+                    view.classList.add('hidden');
+                    btn.className = "tab-btn flex-1 sm:flex-none whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200";
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // =========================================================================
+        // 4. 頁籤 1：全景架構渲染與記憶遮罩
+        // =========================================================================
+        function renderStages() {
+            const container = document.getElementById('stages-grid');
+            const colorMap = {
+                indigo: { bg: "bg-indigo-50", border: "border-indigo-200", badge: "bg-indigo-600 text-white", title: "text-indigo-900", tag: "bg-indigo-100 text-indigo-800" },
+                rose:   { bg: "bg-rose-50",   border: "border-rose-200",   badge: "bg-rose-600 text-white",   title: "text-rose-900",   tag: "bg-rose-100 text-rose-800" },
+                emerald:{ bg: "bg-emerald-50",border: "border-emerald-200",badge: "bg-emerald-600 text-white",title: "text-emerald-900",tag: "bg-emerald-100 text-emerald-800" },
+                amber:  { bg: "bg-amber-50",  border: "border-amber-200",  badge: "bg-amber-500 text-white",  title: "text-amber-900",  tag: "bg-amber-100 text-amber-800" }
+            };
+
+            container.innerHTML = stagesData.map(item => {
+                const c = colorMap[item.color];
+                return `
+                    <article class="bg-white rounded-2xl border ${c.border} shadow-sm hover:shadow-md transition-all overflow-hidden flex flex-col">
+                        <div class="${c.bg} px-5 py-3.5 border-b ${c.border} flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <span class="text-2xl">${item.icon}</span>
+                                <h4 class="font-black ${c.title} text-base sm:text-lg">${item.step}</h4>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${c.badge} whitespace-nowrap">${item.mnemonic}</span>
+                        </div>
+                        <div class="p-5 space-y-3.5 flex-1 text-sm">
+                            <div>
+                                <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">學生動作與核心策略</div>
+                                <div class="font-bold text-slate-900 text-base">
+                                    <span class="maskable">${item.strategy}</span>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">對應教育學理依據</div>
+                                <div class="inline-block px-2.5 py-1 rounded-lg font-bold ${c.tag}">
+                                    <span class="maskable">${item.theory}</span>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">實務教學重點</div>
+                                <p class="text-slate-700 leading-relaxed">${item.practice}</p>
+                            </div>
+                            <div class="pt-3 border-t border-slate-100">
+                                <div class="text-xs font-bold text-indigo-600 mb-1 flex items-center gap-1">
+                                    <span>📘 對應《數位教學指引 3.0》：</span>
+                                    <span class="maskable underline decoration-indigo-300">${item.guidelineAxis}</span>
+                                </div>
+                                <p class="text-xs text-slate-600 leading-relaxed">${item.guidelineDetail}</p>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function toggleBlurMode() {
+            state.blurMode = document.getElementById('blur-toggle').checked;
+            const elements = document.querySelectorAll('.maskable');
+            elements.forEach(el => {
+                el.classList.remove('revealed');
+                if (state.blurMode) {
+                    el.classList.add('blur-mask');
+                    el.onclick = () => el.classList.toggle('revealed');
+                } else {
+                    el.classList.remove('blur-mask');
+                    el.onclick = null;
+                }
+            });
+            showToast(state.blurMode ? "已開啟記憶遮罩！點擊模糊處即可顯示答案" : "已關閉記憶遮罩，顯示全部內容");
+        }
+
+        // =========================================================================
+        // 5. 頁籤 2：翻轉記憶卡邏輯
+        // =========================================================================
+        let isFlipped = false;
+
+        function renderFlashcard() {
+            const card = state.fcOrder[state.fcIndex];
+            const inner = document.getElementById('flashcard-inner');
+            isFlipped = false;
+            inner.classList.remove('rotate-y-180');
+
+            document.getElementById('fc-counter').textContent = `${state.fcIndex + 1} / ${state.fcOrder.length}`;
+            document.getElementById('fc-category').textContent = card.category;
+            document.getElementById('fc-question').textContent = card.question;
+            document.getElementById('fc-answer').innerText = card.answer;
+            document.getElementById('fc-detail').textContent = card.detail;
+            document.getElementById('fc-badge').textContent = card.badge;
+
+            const knownBtn = document.getElementById('fc-known-btn');
+            if (state.knownCards.has(card.id)) {
+                knownBtn.textContent = "✓ 已掌握（點擊取消）";
+                knownBtn.className = "py-3 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold shadow-sm transition";
+            } else {
+                knownBtn.textContent = "✓ 我記住了";
+                knownBtn.className = "py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold shadow-sm transition";
+            }
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            document.getElementById('flashcard-inner').classList.toggle('rotate-y-180', isFlipped);
+        }
+
+        function nextCard() {
+            state.fcIndex = (state.fcIndex + 1) % state.fcOrder.length;
+            renderFlashcard();
+        }
+
+        function prevCard() {
+            state.fcIndex = (state.fcIndex - 1 + state.fcOrder.length) % state.fcOrder.length;
+            renderFlashcard();
+        }
+
+        function markKnown() {
+            const card = state.fcOrder[state.fcIndex];
+            if (state.knownCards.has(card.id)) {
+                state.knownCards.delete(card.id);
+                showToast("已移出已掌握清單");
+            } else {
+                state.knownCards.add(card.id);
+                showToast("太棒了！已標記為記住 👍");
+            }
+            saveProgress();
+            renderFlashcard();
+        }
+
+        function shuffleFlashcards() {
+            state.fcOrder = [...flashcardsBase].sort(() => Math.random() - 0.5);
+            state.fcIndex = 0;
+            renderFlashcard();
+            showToast("記憶卡已重新洗牌 🔀");
+        }
+
+        function resetFlashcards() {
+            state.knownCards.clear();
+            state.fcOrder = [...flashcardsBase];
+            state.fcIndex = 0;
+            saveProgress();
+            renderFlashcard();
+            showToast("記憶卡進度已重置");
+        }
+
+        // =========================================================================
+        // 6. 頁籤 3：觀念配對挑戰
+        // =========================================================================
+        let selectedLeft = null;
+        let matchedCount = 0;
+
+        function initMatchingGame() {
+            const mode = document.getElementById('match-mode').value;
+            const pairs = matchingLevels[mode];
+            selectedLeft = null;
+            matchedCount = 0;
+
+            document.getElementById('match-complete').classList.add('hidden');
+            document.getElementById('match-score').textContent = `0 / ${pairs.length}`;
+            document.getElementById('match-feedback').textContent = "請先點選左側項目，再點選右側對應項目";
+            document.getElementById('match-feedback').className = "text-indigo-600";
+
+            const leftItems = [...pairs].sort(() => Math.random() - 0.5);
+            const rightItems = [...pairs].sort(() => Math.random() - 0.5);
+
+            document.getElementById('match-left').innerHTML = leftItems.map(item => `
+                <button id="left-${item.id}" onclick="selectLeft('${item.id}')"
+                    class="w-full text-left p-4 rounded-xl bg-white border-2 border-slate-200 hover:border-indigo-400 font-semibold text-sm sm:text-base text-slate-800 shadow-sm transition-all">
+                    ${item.left}
+                </button>
+            `).join('');
+
+            document.getElementById('match-right').innerHTML = rightItems.map(item => `
+                <button id="right-${item.id}" onclick="selectRight('${item.id}')"
+                    class="w-full text-left p-4 rounded-xl bg-white border-2 border-slate-200 hover:border-violet-400 font-semibold text-sm sm:text-base text-slate-800 shadow-sm transition-all">
+                    ${item.right}
+                </button>
+            `).join('');
+        }
+
+        function selectLeft(id) {
+            const btn = document.getElementById(`left-${id}`);
+            if (btn.disabled) return;
+
+            // 清除先前選取樣式
+            document.querySelectorAll('#match-left button:not(:disabled)').forEach(b => {
+                b.classList.remove('border-indigo-600', 'bg-indigo-50', 'ring-2', 'ring-indigo-200');
+            });
+
+            selectedLeft = id;
+            btn.classList.add('border-indigo-600', 'bg-indigo-50', 'ring-2', 'ring-indigo-200');
+            document.getElementById('match-feedback').textContent = "已選取左側項目，請點選右側配對答案 →";
+            document.getElementById('match-feedback').className = "text-indigo-600";
+        }
+
+        function selectRight(id) {
+            const rightBtn = document.getElementById(`right-${id}`);
+            if (rightBtn.disabled) return;
+
+            if (!selectedLeft) {
+                showToast("請先點選左側的題目卡片喔！");
+                return;
+            }
+
+            const leftBtn = document.getElementById(`left-${selectedLeft}`);
+            const mode = document.getElementById('match-mode').value;
+            const total = matchingLevels[mode].length;
+
+            if (selectedLeft === id) {
+                // 配對成功
+                leftBtn.disabled = true;
+                rightBtn.disabled = true;
+                const successClass = "border-emerald-400 bg-emerald-50 text-emerald-800 opacity-80 cursor-default";
+                leftBtn.className = `w-full text-left p-4 rounded-xl border-2 font-semibold text-sm sm:text-base shadow-none transition-all ${successClass}`;
+                rightBtn.className = `w-full text-left p-4 rounded-xl border-2 font-semibold text-sm sm:text-base shadow-none transition-all ${successClass}`;
+                leftBtn.innerHTML = `✓ ${leftBtn.innerText}`;
+                rightBtn.innerHTML = `✓ ${rightBtn.innerText}`;
+
+                matchedCount++;
+                selectedLeft = null;
+                document.getElementById('match-score').textContent = `${matchedCount} / ${total}`;
+                document.getElementById('match-feedback').textContent = "配對正確！🎉";
+                document.getElementById('match-feedback').className = "text-emerald-600 font-bold";
+
+                if (matchedCount === total) {
+                    state.matchedLevelsDone.add(mode);
+                    saveProgress();
+                    document.getElementById('match-complete').classList.remove('hidden');
+                }
+            } else {
+                // 配對失敗震動提示
+                rightBtn.classList.add('border-rose-500', 'bg-rose-50', 'animate-shake');
+                document.getElementById('match-feedback').textContent = "配對不太對喔，再想想口訣試試看！";
+                document.getElementById('match-feedback').className = "text-rose-600 font-bold";
+                setTimeout(() => {
+                    rightBtn.classList.remove('border-rose-500', 'bg-rose-50', 'animate-shake');
+                }, 500);
+            }
+        }
+
+        function nextMatchLevel() {
+            const select = document.getElementById('match-mode');
+            const order = ['theory', 'strategy', 'guideline'];
+            const nextIdx = (order.indexOf(select.value) + 1) % order.length;
+            select.value = order[nextIdx];
+            initMatchingGame();
+        }
+
+        // =========================================================================
+        // 7. 頁籤 4：情境模擬測驗
+        // =========================================================================
+        let quizIdx = 0;
+        let quizCorrect = 0;
+        let quizAnswered = false;
+
+        function renderQuizQuestion() {
+            const q = quizData[quizIdx];
+            quizAnswered = false;
+
+            document.getElementById('quiz-container').classList.remove('hidden');
+            document.getElementById('quiz-result').classList.add('hidden');
+            document.getElementById('quiz-explanation').classList.add('hidden');
+            document.getElementById('quiz-next-btn').classList.add('hidden');
+
+            document.getElementById('quiz-tag').textContent = q.tag;
+            document.getElementById('quiz-progress').textContent = `第 ${quizIdx + 1} / ${quizData.length} 題`;
+            document.getElementById('quiz-score-live').textContent = `目前答對：${quizCorrect} 題`;
+            document.getElementById('quiz-question').textContent = `${quizIdx + 1}. ${q.question}`;
+
+            const labels = ['A', 'B', 'C', 'D'];
+            document.getElementById('quiz-options').innerHTML = q.options.map((opt, i) => `
+                <button id="qopt-${i}" onclick="submitQuizAnswer(${i})"
+                    class="w-full text-left p-4 rounded-xl border-2 border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 transition-all flex items-start gap-3 text-sm sm:text-base font-medium text-slate-700">
+                    <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">${labels[i]}</span>
+                    <span>${opt}</span>
+                </button>
+            `).join('');
+        }
+
+        function submitQuizAnswer(choiceIdx) {
+            if (quizAnswered) return;
+            quizAnswered = true;
+
+            const q = quizData[quizIdx];
+            const isCorrect = (choiceIdx === q.answer);
+            if (isCorrect) quizCorrect++;
+
+            // 更新按鈕樣式
+            q.options.forEach((_, i) => {
+                const btn = document.getElementById(`qopt-${i}`);
+                btn.disabled = true;
+                if (i === q.answer) {
+                    btn.className = "w-full text-left p-4 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-900 flex items-start gap-3 text-sm sm:text-base font-bold";
+                } else if (i === choiceIdx && !isCorrect) {
+                    btn.className = "w-full text-left p-4 rounded-xl border-2 border-rose-400 bg-rose-50 text-rose-900 flex items-start gap-3 text-sm sm:text-base font-medium";
+                } else {
+                    btn.className = "w-full text-left p-4 rounded-xl border-2 border-slate-100 bg-slate-50 text-slate-400 flex items-start gap-3 text-sm sm:text-base";
+                }
+            });
+
+            // 顯示詳解
+            const expBox = document.getElementById('quiz-explanation');
+            const expTitle = document.getElementById('quiz-exp-title');
+            const expText = document.getElementById('quiz-exp-text');
+
+            expBox.classList.remove('hidden');
+            if (isCorrect) {
+                expBox.className = "p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-sm leading-relaxed space-y-1.5 animate-fade-in";
+                expTitle.textContent = "✅ 答對了！觀念非常清晰";
+                expTitle.className = "font-bold text-emerald-800";
+            } else {
+                expBox.className = "p-4 rounded-xl border border-rose-200 bg-rose-50 text-sm leading-relaxed space-y-1.5 animate-fade-in";
+                expTitle.textContent = "❌ 差一點點！來看看解析";
+                expTitle.className = "font-bold text-rose-800";
+            }
+            expText.textContent = q.explanation;
+
+            document.getElementById('quiz-score-live').textContent = `目前答對：${quizCorrect} 題`;
+            const nextBtn = document.getElementById('quiz-next-btn');
+            nextBtn.textContent = (quizIdx === quizData.length - 1) ? "查看測驗成績 →" : "下一題 →";
+            nextBtn.classList.remove('hidden');
+        }
+
+        function nextQuizQuestion() {
+            if (quizIdx < quizData.length - 1) {
+                quizIdx++;
+                renderQuizQuestion();
+            } else {
+                showQuizResult();
+            }
+        }
+
+        function showQuizResult() {
+            const score = Math.round((quizCorrect / quizData.length) * 100);
+            if (score > state.quizBestScore) {
+                state.quizBestScore = score;
+                saveProgress();
+            }
+
+            document.getElementById('quiz-container').classList.add('hidden');
+            document.getElementById('quiz-result').classList.remove('hidden');
+            document.getElementById('quiz-final-score').textContent = score;
+
+            let emoji = "🏆", msg = "太神啦！你已經完全掌握 AI 創用者歷程與《數位教學指引 3.0》的核心精髓！";
+            if (score < 60) {
+                emoji = "💪";
+                msg = "不錯的開始！建議回到「全景架構」開啟記憶遮罩，或利用「翻轉記憶卡」再複習一次口訣喔！";
+            } else if (score < 90) {
+                emoji = "🌟";
+                msg = "表現很棒！你已熟悉大部分觀念，再把答錯的細節複習一下就能滿分通關！";
+            }
+            document.getElementById('quiz-result-emoji').textContent = emoji;
+            document.getElementById('quiz-result-msg').textContent = msg;
+        }
+
+        function restartQuiz() {
+            quizIdx = 0;
+            quizCorrect = 0;
+            renderQuizQuestion();
+        }
+
+        // =========================================================================
+        // 8. 初始化啟動
+        // =========================================================================
+        window.onload = function () {
+            renderStages();
+            renderFlashcard();
+            initMatchingGame();
+            renderQuizQuestion();
+            loadProgress();
+        };
+    </script>
+</body>
+</html>
