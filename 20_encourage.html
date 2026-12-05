@@ -91,11 +91,17 @@
 
             <!-- 功能按鈕群組 -->
             <div class="flex items-center gap-2">
-                <!-- 雲端同步狀態提示 -->
-                <div id="syncStatus" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700" title="筆記與熟記進度自動儲存狀態">
-                    <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                    <span id="syncText">連線同步中...</span>
-                </div>
+                <!-- 一鍵複製完整重點 -->
+                <button onclick="copyAllSummary()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 transition-colors border border-indigo-200 dark:border-indigo-800" title="複製完整重點文字">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                    <span class="hidden sm:inline">複製重點</span>
+                </button>
+
+                <!-- 列印 / 存成 PDF -->
+                <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors border border-slate-200 dark:border-slate-700" title="列印或另存為 PDF">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                    <span class="hidden sm:inline">列印 PDF</span>
+                </button>
 
                 <!-- 背誦遮罩開關 -->
                 <button id="toggleClozeBtn" onclick="toggleClozeMode()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors border border-slate-200 dark:border-slate-700" title="隱藏關鍵字自我測驗">
@@ -129,7 +135,7 @@
                         <span class="text-emerald-600 dark:text-emerald-400">過程論看「算計」</span>
                     </h2>
                     <p class="text-sm text-slate-600 dark:text-slate-400">
-                        點擊下方理論卡片可展開個人筆記區與熟記勾選；開啟右上角「背誦遮罩」即可隱藏重點詞彙進行自我抽考。
+                        已完整補充各理論的<strong>必考深掘重點與易混淆辨析</strong>；開啟右上角「背誦遮罩」即可隱藏關鍵詞彙進行自我抽考，或切換至「核心比較總表」快速對照。
                     </p>
                 </div>
 
@@ -150,17 +156,17 @@
         <nav class="flex flex-wrap items-center justify-between gap-3 no-print">
             <div class="inline-flex bg-slate-200/70 dark:bg-slate-800/80 p-1 rounded-xl w-full sm:w-auto">
                 <button onclick="switchTab('study')" id="tab-study" class="tab-btn flex-1 sm:flex-none px-4 py-2.5 rounded-lg text-sm font-semibold transition-all bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm">
-                    📚 系統重點整理
+                    📚 完整重點整理
+                </button>
+                <button onclick="switchTab('compare')" id="tab-compare" class="tab-btn flex-1 sm:flex-none px-4 py-2.5 rounded-lg text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+                    📊 核心比較總表
                 </button>
                 <button onclick="switchTab('cheatsheet')" id="tab-cheatsheet" class="tab-btn flex-1 sm:flex-none px-4 py-2.5 rounded-lg text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
                     ⚡ 口訣與秒殺測驗
                 </button>
-                <button onclick="switchTab('notes')" id="tab-notes" class="tab-btn flex-1 sm:flex-none px-4 py-2.5 rounded-lg text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
-                    📝 我的筆記匯出 <span id="notesBadge" class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300 hidden">0</span>
-                </button>
             </div>
 
-            <!-- 搜尋與篩選（僅在系統重點整理分頁顯示） -->
+            <!-- 搜尋與篩選（僅在完整重點整理分頁顯示） -->
             <div id="studyControls" class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 <div class="relative flex-1 sm:w-56">
                     <input type="text" id="searchInput" oninput="renderTheories()" placeholder="搜尋學者、關鍵字..." class="w-full pl-9 pr-3 py-2 text-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-white">
@@ -278,15 +284,15 @@
             <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
                 <div class="flex items-center justify-between mb-4">
                     <div>
-                        <h3 class="text-lg font-bold text-slate-900 dark:text-white">🧠 30 秒實戰小測驗</h3>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">根據教育行政情境，選出最對應的激勵理論！</p>
+                        <h3 class="text-lg font-bold text-slate-900 dark:text-white">🧠 教育行政實戰小測驗（共 8 題）</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">涵蓋核心概念與進階考點（如工作豐富化、中度難度、負效價、程序公平等）！</p>
                     </div>
                     <span id="quizScore" class="text-sm font-bold px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">得分：0</span>
                 </div>
 
                 <div id="quizContainer" class="space-y-4">
                     <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
-                        <span id="quizNumber" class="text-xs font-bold text-indigo-600 dark:text-indigo-400">第 1 題 / 共 5 題</span>
+                        <span id="quizNumber" class="text-xs font-bold text-indigo-600 dark:text-indigo-400">第 1 題 / 共 8 題</span>
                         <p id="quizQuestion" class="mt-1.5 text-base font-medium text-slate-900 dark:text-white leading-relaxed"></p>
                     </div>
                     <div id="quizOptions" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -302,39 +308,103 @@
             </div>
         </section>
 
-        <!-- ==================== 分頁三：我的筆記匯出 ==================== -->
-        <section id="view-notes" class="hidden space-y-5">
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
-                    <div>
-                        <h3 class="text-lg font-bold text-slate-900 dark:text-white">📋 個人學習紀錄與筆記彙整</h3>
-                        <p class="text-sm text-slate-500 dark:text-slate-400">您可以在下方自由補充整體心得，並一鍵複製純文字筆記或列印成 PDF 保存。</p>
-                    </div>
-                    <div class="flex flex-wrap gap-2 no-print">
-                        <button onclick="copyAllNotes()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors shadow-sm">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
-                            一鍵複製筆記
-                        </button>
-                        <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-sm font-semibold transition-colors border border-slate-200 dark:border-slate-700">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
-                            列印 / 存成 PDF
-                        </button>
-                    </div>
+        <!-- ==================== 分頁三：核心比較總表 ==================== -->
+        <section id="view-compare" class="hidden space-y-6">
+            <!-- 1. 內容論三大階層理論對應表 -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div class="mb-4">
+                    <span class="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">Content Theories Alignment</span>
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-0.5">📐 內容論四大理論「層次對應」必考表</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">教育行政考題常考 Maslow、Alderfer、Herzberg 與 McClelland 之間的高低層次對應關係。</p>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[600px]">
+                        <thead>
+                            <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                                <th class="p-3 rounded-tl-xl font-bold border-b border-slate-200 dark:border-slate-700">需求層級</th>
+                                <th class="p-3 font-bold border-b border-slate-200 dark:border-slate-700">Maslow 需求層次</th>
+                                <th class="p-3 font-bold border-b border-slate-200 dark:border-slate-700">Alderfer ERG</th>
+                                <th class="p-3 font-bold border-b border-slate-200 dark:border-slate-700">Herzberg 雙因素</th>
+                                <th class="p-3 rounded-tr-xl font-bold border-b border-slate-200 dark:border-slate-700">McClelland 三需求</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                            <tr class="bg-blue-50/40 dark:bg-blue-950/20">
+                                <td class="p-3 font-bold text-indigo-700 dark:text-indigo-300">高層次<br><span class="text-[11px] font-normal text-slate-500">成長／內在</span></td>
+                                <td class="p-3">自我實現需求<br>尊重需求（內在自尊）</td>
+                                <td class="p-3 font-semibold text-blue-700 dark:text-blue-300">成長需求 (G)</td>
+                                <td class="p-3 font-semibold text-emerald-700 dark:text-emerald-300">激勵因素<br><span class="text-xs font-normal text-slate-500">成就、賞識、工作本身、責任、成長</span></td>
+                                <td class="p-3">成就需求 (nAch)<br>權力需求 (nPow)</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3 font-bold text-slate-700 dark:text-slate-300">中層次<br><span class="text-[11px] font-normal text-slate-500">人際／外在</span></td>
+                                <td class="p-3">尊重需求（外在地位）<br>愛與隸屬需求</td>
+                                <td class="p-3 font-semibold text-blue-700 dark:text-blue-300">關係需求 (R)</td>
+                                <td class="p-3 rowspan-2 text-amber-700 dark:text-amber-300 font-semibold" rowspan="2">保健因素<br><span class="text-xs font-normal text-slate-500">人際關係、督導、薪資福利、政策、工作環境</span></td>
+                                <td class="p-3">親和需求 (nAff)</td>
+                            </tr>
+                            <tr class="bg-slate-50/70 dark:bg-slate-800/30">
+                                <td class="p-3 font-bold text-slate-700 dark:text-slate-300">低層次<br><span class="text-[11px] font-normal text-slate-500">匱乏／基本</span></td>
+                                <td class="p-3">安全需求<br>生理需求</td>
+                                <td class="p-3 font-semibold text-blue-700 dark:text-blue-300">生存需求 (E)</td>
+                                <td class="p-3 text-slate-400">（未探討低層生理需求）</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 2. 兩大易混淆配對辨析 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                    <h4 class="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <span class="px-2 py-0.5 text-xs rounded bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-300">高頻考點</span>
+                        Maslow vs. Alderfer (ERG) 核心差異
+                    </h4>
+                    <ul class="space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        <li>• <strong>滿足順序：</strong>Maslow 主張「由低至高嚴格遞進」；ERG 主張<strong>可同時追求多個層次</strong>，無須低層完全滿足才追求高層。</li>
+                        <li>• <strong>受挫反應：</strong>Maslow 僅有「滿足—前進」；ERG 獨創<strong>「挫折—退化」原則</strong>（高層成長受挫時，會倒退並更執著於低層生存或關係）。</li>
+                        <li>• <strong>彈性程度：</strong>ERG 更能解釋為何部分教師在低薪環境下仍能追求教學自我實現，或升遷受阻後轉而計較薪資。</li>
+                    </ul>
                 </div>
 
-                <!-- 總體心得記錄欄 -->
-                <div class="mb-6">
-                    <label for="generalNoteInput" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">
-                        ✍️ 整體複習心得 / 錯題備忘錄
-                    </label>
-                    <textarea id="generalNoteInput" rows="3" oninput="updateGeneralNote(this.value)" placeholder="記錄容易混淆的觀念、考古題出處或自創口訣..." class="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white"></textarea>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                    <h4 class="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <span class="px-2 py-0.5 text-xs rounded bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300">高頻考點</span>
+                        工作擴大化 vs. 工作豐富化（雙因素延伸）
+                    </h4>
+                    <ul class="space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        <li>• <strong>工作擴大化 (Job Enlargement)：</strong>「水平擴展」，單純增加相似難度的任務數量（例如多兼兩項例行表單），<strong>無法真正激勵</strong>。</li>
+                        <li>• <strong>工作豐富化 (Job Enrichment)：</strong>「垂直擴展」，賦予更多<strong>自主權、決策權與完整責任</strong>（例如授權教師規劃校本特色課程），屬於<strong>激勵因素</strong>，能真正提升熱忱。</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- 3. 過程論進階延伸：組織公平三構面 & SMART 原則 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                    <h4 class="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <span class="px-2 py-0.5 text-xs rounded bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300">公平理論延伸</span>
+                        組織公平三大構面
+                    </h4>
+                    <ul class="space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        <li>• <strong>分配公平 (Distributive)：</strong>獎賞與資源「結果」是否公平（如考績甲乙等分配、行政加給）。</li>
+                        <li>• <strong>程序公平 (Procedural)：</strong>決定獎賞的「過程與標準」是否公開、透明、一致（如考核委員會評選辦法明確）。</li>
+                        <li>• <strong>互動公平 (Interactional)：</strong>主管在溝通與執行決策時，是否給予成員尊重、禮貌與充分說明。</li>
+                    </ul>
                 </div>
 
-                <!-- 彙整預覽區 -->
-                <div class="space-y-3">
-                    <h4 class="text-sm font-bold text-slate-700 dark:text-slate-300">各理論筆記與熟記狀態一覽</h4>
-                    <div id="notesSummaryList" class="divide-y divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-                        <!-- 動態生成彙整清單 -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                    <h4 class="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <span class="px-2 py-0.5 text-xs rounded bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300">目標設定延伸</span>
+                        SMART 目標設定原則
+                    </h4>
+                    <div class="grid grid-cols-1 gap-1.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                        <div><strong class="text-emerald-700 dark:text-emerald-400">S (Specific) 明確具體：</strong>目標清楚，不說空泛的「盡力而為」。</div>
+                        <div><strong class="text-emerald-700 dark:text-emerald-400">M (Measurable) 可衡量：</strong>有具體指標或數據可檢核成效。</div>
+                        <div><strong class="text-emerald-700 dark:text-emerald-400">A (Achievable) 可達成：</strong>具挑戰性但非遙不可及，能維持自我效能。</div>
+                        <div><strong class="text-emerald-700 dark:text-emerald-400">R (Relevant) 相關性：</strong>與校務發展願景或教師專業需求相符。</div>
+                        <div><strong class="text-emerald-700 dark:text-emerald-400">T (Time-bound) 有時限：</strong>訂定明確的完成期限與檢核時間點。</div>
                     </div>
                 </div>
             </div>
@@ -356,7 +426,7 @@
 
     <script>
         // ==========================================
-        // 1. 核心資料定義（內容論 4 個 + 過程論 3 個）
+        // 1. 核心資料定義（完整補充考點與辨析）
         // ==========================================
         const theoriesData = [
             {
@@ -367,21 +437,31 @@
                 theorist: 'Maslow（馬斯洛）',
                 mnemonic: '馬斯洛爬五樓',
                 coreHtml: '由低至高分為<span class="cloze-target font-semibold text-blue-700 dark:text-blue-300">生理 → 安全 → 愛與隸屬 → 尊重 → 自我實現</span>五層次；<span class="cloze-target font-semibold">低層次滿足後</span>才會追求高層次。',
-                application: '先保障教師基本福利與工作安全，再提供專業發展與自我實現舞台。',
-                keywords: ['需求', '五層次', '自我實現', '低層滿足'],
-                plainCore: '五層遞進：生理→安全→愛與隸屬→尊重→自我實現；低層滿足才追求高層。'
+                supplements: [
+                    '<strong>匱乏性 vs. 成長性需求：</strong>前四層屬「匱乏性需求（D-needs）」，滿足後動機即減弱；最高層自我實現屬「成長性需求（B-needs）」，越滿足動機越強。',
+                    '<strong>優勢需求原則：</strong>已獲得充分滿足的需求不再具有激勵作用，唯有「尚未滿足的最低層需求」才具主導驅動力。',
+                    '<strong>後期擴充七層／八層：</strong>晚年在尊重與自我實現間加入「求知（認知）」與「審美」需求，最高層則延伸至「自我超越（靈性）」。'
+                ],
+                application: '先保障教師基本薪資福利、聘任保障與校園安全（滿足匱乏需求），營造溫馨支持團隊（愛與隸屬），再透過公開表揚與專業發展舞台促進自我實現。',
+                keywords: ['需求', '五層次', '自我實現', '匱乏性需求', '成長性需求', '優勢需求'],
+                plainCore: '五層遞進：生理→安全→愛與隸屬→尊重→自我實現；前四層為匱乏性需求（滿足後不再激勵），自我實現為成長性需求。'
             },
             {
                 id: 'herzberg',
                 category: 'content',
                 name: '雙因素理論',
-                enName: 'Two-Factor Theory',
+                enName: 'Two-Factor / Motivation-Hygiene Theory',
                 theorist: 'Herzberg（赫茲伯格）',
                 mnemonic: '赫茲伯格分兩邊',
                 coreHtml: '分為<span class="cloze-target font-semibold text-blue-700 dark:text-blue-300">保健因素</span>（薪資、環境：缺乏會不滿，具備不激勵）與<span class="cloze-target font-semibold text-blue-700 dark:text-blue-300">激勵因素</span>（成就感、賞識、成長：真正提升工作熱忱）。',
-                application: '改善校園硬體與行政支援（減少不滿），同時賦予教師教學自主權與肯定（激發動力）。',
-                keywords: ['保健因素', '激勵因素', '滿意與不滿意'],
-                plainCore: '保健因素（薪資、環境）缺乏會不滿但具備不激勵；激勵因素（成就、賞識）能真正提升熱忱。'
+                supplements: [
+                    '<strong>雙向獨立連續體（必考）：</strong>「滿意」的相反是<strong>「沒有滿意」</strong>，「不滿意」的相反是<strong>「沒有不滿意」</strong>，兩者並非同一條線的兩端。',
+                    '<strong>外在 vs. 內在因素：</strong>保健因素屬於「工作外在環境」（政策、督導、薪資、人際、安全）；激勵因素屬於「工作內在內容」（成就、賞識、工作挑戰性、責任、晉升成長）。',
+                    '<strong>實務應用「工作豐富化」：</strong>主張採「垂直擴展」賦予自主權與責任（Job Enrichment），而非單純增加工作量的「工作擴大化」（Job Enlargement）。'
+                ],
+                application: '改善校園硬體設備、合理分配鐘點與行政支援（保健因素：消除不滿）；同時推行工作豐富化，賦予教師課程自主權、專業肯定與進修成長機會（激勵因素：激發熱忱）。',
+                keywords: ['保健因素', '激勵因素', '沒有不滿意', '工作豐富化', '外在內在'],
+                plainCore: '保健因素（外在環境）僅能消除不滿意；激勵因素（工作內在成就、賞識、自主）才能產生滿意與激勵；主張工作豐富化。'
             },
             {
                 id: 'alderfer',
@@ -391,9 +471,14 @@
                 theorist: 'Alderfer（阿德佛）',
                 mnemonic: '阿德佛退回頭',
                 coreHtml: '濃縮為<span class="cloze-target font-semibold text-blue-700 dark:text-blue-300">生存 (E)、關係 (R)、成長 (G)</span> 三需求；獨創<span class="cloze-target font-semibold text-rose-600 dark:text-rose-400">「挫折—退化」原則</span>（高層次受挫會退回追求低層次）。',
-                application: '若教師在專業成長受挫，可能會轉而更計較薪資或人際關係，行政端需及時疏導。',
-                keywords: ['生存', '關係', '成長', '挫折退化'],
-                plainCore: '濃縮為生存(E)、關係(R)、成長(G)；獨創「挫折—退化」原則（高層受挫退回求低層）。'
+                supplements: [
+                    '<strong>與 Maslow 的層次對應：</strong>生存 (E) ＝ 生理＋安全；關係 (R) ＝ 愛與隸屬＋外在尊重；成長 (G) ＝ 內在尊重＋自我實現。',
+                    '<strong>三大核心法則：</strong>① <strong>滿足—前進</strong>（低層滿足往高層走）；② <strong>挫折—退化</strong>（高層受挫退回低層，且低層渴望加劇）；③ <strong>同時並存</strong>（個體可同時受多個層次需求驅動，不須嚴格依序）。',
+                    '<strong>文化與個別差異彈性：</strong>更能解釋為何某些教師即使待遇普通，仍能高度投入專業成長。'
+                ],
+                application: '若教師在專業成長（如教學創新、主任甄選）受挫，極可能退化而轉向過度計較薪資鐘點（生存）或人際派系（關係），行政端須及時給予輔導、調適與多元舞台。',
+                keywords: ['生存', '關係', '成長', '挫折退化', '同時並存'],
+                plainCore: '濃縮為生存(E)、關係(R)、成長(G)；不須嚴格依序、可同時並存，並獨創「挫折—退化」原則。'
             },
             {
                 id: 'mcclelland',
@@ -403,9 +488,14 @@
                 theorist: 'McClelland（麥克里蘭）',
                 mnemonic: '麥克里蘭看三愛',
                 coreHtml: '聚焦<span class="cloze-target font-semibold">後天習得</span>的三種高層次動機：<span class="cloze-target font-semibold text-blue-700 dark:text-blue-300">成就需求 (nAch)、權力需求 (nPow)、親和需求 (nAff)</span>。',
-                application: '依教師特質指派任務：高成就者給挑戰性專案、高權力者給領導職務、高親和者安排團隊協作。',
-                keywords: ['後天習得', '成就', '權力', '親和'],
-                plainCore: '後天習得的成就(nAch)、權力(nPow)、親和(nAff)三種高層動機。'
+                supplements: [
+                    '<strong>高成就需求者 (nAch) 三大特徵（必考）：</strong>偏好<strong>中等難度（約 50% 成功率）</strong>的任務（不愛太簡單也不愛純賭運氣）、喜歡承擔<strong>個人責任</strong>、渴望<strong>具體且及時的回饋</strong>。',
+                    '<strong>權力需求 (nPow) 兩面性：</strong>分為「個人化權力」（為私利控制他人）與<strong>「社會化／制度化權力」</strong>（為達成組織目標影響他人）；優秀高階領導者通常具備高制度化權力需求與低親和需求。',
+                    '<strong>高親和需求者 (nAff) 特徵：</strong>重視合作與和諧關係，擅長溝通協調，但較不適合需要做不受歡迎決策的主管職。'
+                ],
+                application: '知人善任、依特質派任：高成就者委派具適度挑戰的課程研發或競賽專案；高制度化權力者安排擔任處室主任等領導職；高親和者適合擔任輔導、公關或團隊協作角色。',
+                keywords: ['後天習得', '成就', '權力', '親和', '中等難度', '制度化權力'],
+                plainCore: '後天習得的成就(nAch，愛中等難度與回饋)、權力(nPow，優秀領導者需制度化權力)、親和(nAff)三種高層動機。'
             },
             {
                 id: 'adams',
@@ -415,9 +505,14 @@
                 theorist: 'Adams（亞當斯）',
                 mnemonic: '亞當斯愛比較',
                 coreHtml: '比較自己與他人的<span class="cloze-target font-semibold text-emerald-700 dark:text-emerald-300">「產出 ÷ 投入」比率</span>；若感到不公平，會透過<span class="cloze-target font-semibold">減少投入、要求加薪或離職</span>來恢復心理平衡。',
-                application: '兼任行政職務的減課與加給、考績評定與公開表揚需力求客觀透明，避免「多做多錯、少做少錯」的相對剝奪感。',
-                keywords: ['比較', '產出投入比', '相對剝奪感'],
-                plainCore: '比較自己與他人的「產出／投入」比率；失衡會靠減少投入、要求加薪或離職恢復平衡。'
+                supplements: [
+                    '<strong>兩種失衡情緒：</strong>「報償不足」會產生<strong>憤怒與怨恨</strong>（常以怠工、請假減少投入）；「報償過多」則可能產生<strong>內疚感</strong>（可能暫時更努力或自我合理化）。',
+                    '<strong>恢復心理平衡的六大策略：</strong>① 改變投入（少做一點）；② 改變產出（爭取加給減課）；③ 扭曲自我認知；④ 扭曲他人認知；⑤ 更換比較對象；⑥ 離開現場（調校、辭行政）。',
+                    '<strong>現代延伸「組織公平三構面」：</strong><strong>分配公平</strong>（結果公道）、<strong>程序公平</strong>（評選與制度透明一致）、<strong>互動公平</strong>（主管尊重與誠懇說明）。'
+                ],
+                application: '兼任行政職務的減課時數、加給、考績評定與公開表揚，務必兼顧「結果公平」與「程序透明」，避免教師產生「多做多錯、少做少錯」的相對剝奪感。',
+                keywords: ['比較', '產出投入比', '相對剝奪感', '報償不足', '程序公平', '分配公平'],
+                plainCore: '比較自己與他人的「產出／投入」比率；失衡會靠六大策略恢復平衡；現代延伸分配、程序、互動三種組織公平。'
             },
             {
                 id: 'vroom',
@@ -427,9 +522,14 @@
                 theorist: 'Vroom（佛洛姆）',
                 mnemonic: '佛洛姆算乘法',
                 coreHtml: '公式：<span class="cloze-target font-bold text-emerald-700 dark:text-emerald-300">激勵 (M) = 期望 (E) × 媒介 (I) × 效價 (V)</span>（三者相乘，缺一為零）。<br>• <strong>E（期望）</strong>：努力達成績效的機率（做得到）<br>• <strong>I（媒介）</strong>：績效帶來獎賞的關聯性（做了有賞）<br>• <strong>V（效價）</strong>：獎賞對個人的吸引力（賞我想要的）',
-                application: '校長交辦任務時，需提供資源讓教師相信「做得到」(E)、建立明確獎勵制度確保「做了有賞」(I)，並給予教師真正看重的獎勵如記功或進修機會 (V)。',
-                keywords: ['期望', '媒介', '效價', 'M=E×I×V'],
-                plainCore: 'M = E × I × V（期望×媒介×效價），缺一則激勵為零。',
+                supplements: [
+                    '<strong>三大認知連結（考題常考英文對應）：</strong>① 努力—績效連結（<strong>Expectancy, 0~1</strong>）；② 績效—獎賞連結（<strong>Instrumentality, 0~1</strong>）；③ 獎賞—個人目標連結（<strong>Valence, -1~+1</strong>）。',
+                    '<strong>「負效價」反激勵考點：</strong>效價 (V) 可以是<strong>負值</strong>！例如給極度重視家庭時間的老師「接任繁重主任職」作為升遷獎賞，若老師排斥該獎賞（V < 0），反而會刻意降低表現。',
+                    '<strong>核心假設：</strong>人是有理性的計算者，會選擇「主觀預期效用最大」的行為方案。'
+                ],
+                application: '校長交辦任務時，需提供增能研習與資源讓教師相信「做得到」(E)、建立言出必行的考核制度確保「做了有賞」(I)，並客製化給予教師真正看重的獎勵如記功、公假進修或減課 (V)。',
+                keywords: ['期望', '媒介', '效價', 'M=E×I×V', '負效價', '工具性'],
+                plainCore: 'M = E × I × V（期望×媒介/工具性×效價），缺一為零；效價可為正、零或負值（反激勵）。',
                 hasInteractiveWidget: true
             },
             {
@@ -440,13 +540,18 @@
                 theorist: 'Locke（洛克）',
                 mnemonic: '洛克訂 SMART',
                 coreHtml: '<span class="cloze-target font-semibold text-emerald-700 dark:text-emerald-300">明確且具挑戰性的目標</span>，搭配<span class="cloze-target font-semibold text-emerald-700 dark:text-emerald-300">及時的回饋</span>，能產生比「盡力而為」更高的工作績效。',
-                application: '校務發展計畫或教師專業社群目標應具體可衡量（SMART原則），並由行政團隊定期給予支持與回饋。',
-                keywords: ['目標', '回饋', 'SMART原則', '具體挑戰'],
-                plainCore: '明確且具挑戰性的目標 ＋ 及時回饋，績效遠高於「盡力而為」。'
+                supplements: [
+                    '<strong>四大核心要素：</strong>① <strong>目標明確性</strong>（具體量化優於模糊口號）；② <strong>目標難度</strong>（在能力範圍內，越具挑戰性績效越高）；③ <strong>目標承諾</strong>（成員認同並願意投入）；④ <strong>及時回饋</strong>（自我回饋效果往往優於外部回饋）。',
+                    '<strong>重要調節變項：</strong><strong>自我效能（Self-Efficacy）</strong>越高者，面對困難目標越能堅持；邀請教師<strong>參與訂定目標</strong>，能大幅提升目標承諾度。',
+                    '<strong>實務落實「目標管理 (MBO)」：</strong>強調上下階層共同協商訂定符合 <strong>SMART 原則</strong>的目標，並定期檢核修正。'
+                ],
+                application: '校務發展計畫或教師專業學習社群 (PLC) 應避免「請大家盡力提升學力」等空泛口號，改以共同參與方式訂定符合 SMART 原則的具體目標，並由行政團隊定期提供支持與回饋。',
+                keywords: ['目標', '回饋', 'SMART原則', '目標承諾', '自我效能', '目標管理'],
+                plainCore: '明確且具挑戰性的目標 ＋ 目標承諾 ＋ 及時回饋，績效遠高於「盡力而為」；搭配 SMART 原則與目標管理 (MBO)。'
             }
         ];
 
-        // 實戰小測驗題庫
+        // 實戰小測驗題庫（擴充至 8 題，涵蓋新增進階考點）
         const quizData = [
             {
                 question: '某教師因為申請教學卓越獎多次落選，專業成長受挫，近期開始非常計較鐘點費與辦公室座位分配。此現象最符合哪一個理論的觀點？',
@@ -455,16 +560,22 @@
                 explanation: 'ERG 理論獨創「挫折—退化」原則：當高層次（成長）需求受挫時，個體會退回追求較低層次（生存或關係）的需求。'
             },
             {
-                question: '校長改善了教師辦公室的冷氣與電腦設備，雖然老師們不再抱怨環境差，但對於投入創新教學的熱忱卻沒有明顯提升。這可用哪個理論解釋？',
-                options: ['Herzberg 雙因素理論', 'Vroom 期望理論', 'Locke 目標設定理論', 'McClelland 成就動機論'],
-                answer: 0,
-                explanation: '硬體環境屬於「保健因素」，具備只能消除不滿意，無法真正產生激勵作用；需要「激勵因素」（如成就感、賞識）才能提升熱忱。'
+                question: '依據 Herzberg 雙因素理論，學校將老師的工作從「單純多兼兩項例行公文」改為「授權自主規劃校本特色課程並負起完整責任」，此種能真正激發熱忱的做法稱為什麼？',
+                options: ['工作擴大化（Job Enlargement）', '工作豐富化（Job Enrichment）', '工作輪調（Job Rotation）', '保健因素強化'],
+                answer: 1,
+                explanation: '「工作豐富化」屬於垂直擴展，透過賦予自主權、挑戰性與責任感（激勵因素）來提升熱忱；單純增加相似例行工作則是「工作擴大化」。'
             },
             {
-                question: '學校推動行政減量，但陳組長發現自己兼任行政的減課時數與工作量不成比例，比隔壁同樣領加給的組長辛苦許多，因此決定減少投入心力。此為哪個理論？',
-                options: ['ERG 理論', '期望理論', '公平理論', '成就動機論'],
+                question: '根據 McClelland 成就動機論，具備「高成就需求（nAch）」的教師，在面對任務時最傾向選擇下列哪一種情境？',
+                options: ['幾乎保證 100% 成功的簡單任務', '成功率極低、全憑運氣的高風險賭注', '約有 50% 成功率、具適度挑戰且有明確回饋的任務', '完全不需要承擔個人責任的團體任務'],
                 answer: 2,
-                explanation: 'Adams 公平理論強調個體會比較自己與他人的「產出／投入」比率，若感到不公（相對剝奪感），會透過減少投入來恢復心理平衡。'
+                explanation: '高成就需求者偏好「中等難度（約 50% 成功率）」、可憑自身努力掌握、需負個人責任且能獲得及時回饋的任務。'
+            },
+            {
+                question: '學校推動行政減量，陳組長發現自己兼任行政的減課時數與工作量不成比例，比隔壁同樣領加給的組長辛苦許多，且考核標準不透明，因此決定減少投入心力。此與哪一理論及構面最相關？',
+                options: ['ERG 理論—成長需求', '公平理論—分配公平與程序公平', '期望理論—期望值為零', '目標設定理論—缺乏挑戰性'],
+                answer: 1,
+                explanation: 'Adams 公平理論強調「產出／投入」比較，本題同時觸及資源結果不公（分配公平）與標準不透明（程序公平）。'
             },
             {
                 question: '校長希望老師參加教案比賽，雖然提供了豐厚的敘獎（V高）且制度明確（I高），但老師覺得自己根本沒時間準備、不可能得獎（E=0），最後放棄報名。此符合？',
@@ -473,22 +584,32 @@
                 explanation: 'Vroom 期望理論公式 M = E × I × V，只要「期望 (E)」為零（認為自己做不到），整體激勵力量即為零。'
             },
             {
-                question: '在考題中看到「認知評估、行為選擇、目標回饋」等關鍵字，應該優先歸類為哪一大取向？',
-                options: ['內容論（Content Theories）', '過程論（Process Theories）', '增強論（Reinforcement Theories）', '特質論（Trait Theories）'],
+                question: '承上題，若某位極度重視家庭生活的教師，得知考績特優者會被「優先指派接任繁重的學務主任」，結果該師反而刻意壓低表現避免拿特優。在 Vroom 期望理論中這屬於什麼現象？',
+                options: ['期望（E）過高', '媒介（I）為零', '效價（V）為負值（反激勵）', '挫折—退化現象'],
+                answer: 2,
+                explanation: '期望理論中「效價 (V)」代表獎賞對個人的吸引力，範圍可為正、零或負；若組織給的獎賞是個人排斥的，效價為負，反而產生反激勵。'
+            },
+            {
+                question: '依據 Maslow 需求層次論，關於「匱乏性需求」與「成長性需求」的敘述，下列何者正確？',
+                options: ['五個層次皆屬於成長性需求', '生理與安全屬匱乏性需求，愛與隸屬以上皆屬成長性需求', '前四層屬匱乏性需求（滿足後動機減弱），自我實現屬成長性需求（越滿足動機越強）', '已滿足的需求永遠會持續產生最強大的激勵作用'],
+                answer: 2,
+                explanation: 'Maslow 將生理、安全、愛與隸屬、尊重歸為「匱乏性需求」（滿足後不再具激勵力），自我實現則屬「成長性需求」（越滿足越追求）。'
+            },
+            {
+                question: '在教育行政考題中看到「目標承諾、自我效能、SMART 原則、認知評估、行為選擇」等關鍵字，應該優先歸類為哪一大取向？',
+                options: ['內容論（Content Theories）', '過程論（Process Theories）', '特質論（Trait Theories）', '靜態需求論'],
                 answer: 1,
-                explanation: '「比較、期望、目標、回饋、認知評估、行為選擇」都是過程論的經典關鍵字！'
+                explanation: '「比較、期望、效價、目標、回饋、目標承諾、認知評估、行為選擇」皆是過程論（Adams、Vroom、Locke）的經典考題關鍵字！'
             }
         ];
 
         // ==========================================
-        // 2. 應用程式狀態管理（記憶體內狀態）
+        // 2. 應用程式狀態管理
         // ==========================================
         const appState = {
             currentTab: 'study',
             clozeMode: false,
             mastered: {},       // { maslow: true, ... }
-            notes: {},          // { maslow: "我的筆記...", ... }
-            generalNote: '',
             vroom: { e: 8, i: 8, v: 8 },
             quizIndex: 0,
             quizScore: 0,
@@ -542,7 +663,7 @@
         // 切換分頁
         function switchTab(tabName) {
             appState.currentTab = tabName;
-            const views = ['study', 'cheatsheet', 'notes'];
+            const views = ['study', 'compare', 'cheatsheet'];
             views.forEach(v => {
                 document.getElementById(`view-${v}`).classList.toggle('hidden', v !== tabName);
                 const btn = document.getElementById(`tab-${v}`);
@@ -555,12 +676,8 @@
                 }
             });
 
-            // 搜尋列僅在系統重點整理顯示
+            // 搜尋列僅在完整重點整理顯示
             document.getElementById('studyControls').classList.toggle('hidden', tabName !== 'study');
-
-            if (tabName === 'notes') {
-                renderNotesSummary();
-            }
         }
 
         // 渲染理論卡片
@@ -582,8 +699,8 @@
                 if (filterCat === 'process' && item.category !== 'process') return;
                 if (filterCat === 'unmastered' && appState.mastered[item.id]) return;
 
-                // 關鍵字搜尋
-                const searchable = `${item.name} ${item.enName} ${item.theorist} ${item.plainCore} ${item.application} ${item.keywords.join(' ')} ${appState.notes[item.id] || ''}`.toLowerCase();
+                // 關鍵字搜尋（包含完整補充內容）
+                const searchable = `${item.name} ${item.enName} ${item.theorist} ${item.plainCore} ${item.application} ${item.keywords.join(' ')} ${(item.supplements || []).join(' ')}`.toLowerCase();
                 if (searchTerm && !searchable.includes(searchTerm)) return;
 
                 const cardHTML = createTheoryCardHTML(item);
@@ -605,7 +722,6 @@
         function createTheoryCardHTML(item) {
             const isContent = item.category === 'content';
             const isMastered = !!appState.mastered[item.id];
-            const userNote = appState.notes[item.id] || '';
 
             const accentBorder = isContent
                 ? 'border-l-4 border-l-blue-500'
@@ -613,6 +729,16 @@
             const badgeStyle = isContent
                 ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200/70 dark:border-blue-800/60'
                 : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-800/60';
+
+            // 必考補充重點清單
+            const supplementsHTML = (item.supplements && item.supplements.length) ? `
+                <div class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed bg-indigo-50/60 dark:bg-indigo-950/30 p-3.5 rounded-xl border border-indigo-100/80 dark:border-indigo-900/50 space-y-1.5">
+                    <div class="text-xs font-bold text-indigo-700 dark:text-indigo-300 mb-1">📌 必考深掘與延伸重點</div>
+                    <ul class="space-y-1.5 list-disc list-inside marker:text-indigo-400">
+                        ${item.supplements.map(s => `<li>${s}</li>`).join('')}
+                    </ul>
+                </div>
+            ` : '';
 
             // 期望理論專屬互動模擬器
             const vroomWidget = item.hasInteractiveWidget ? `
@@ -632,10 +758,10 @@
                         </div>
                         <div>
                             <label class="flex justify-between text-slate-600 dark:text-slate-300 mb-1"><span>V 效價</span><strong id="valV">${appState.vroom.v}</strong></label>
-                            <input type="range" min="0" max="10" value="${appState.vroom.v}" oninput="updateVroom('v', this.value)" class="w-full accent-emerald-600 cursor-pointer">
+                            <input type="range" min="-5" max="10" value="${appState.vroom.v}" oninput="updateVroom('v', this.value)" class="w-full accent-emerald-600 cursor-pointer">
                         </div>
                     </div>
-                    <p class="text-[11px] text-emerald-700/80 dark:text-emerald-400/80 mt-1.5">試著將任一項拉到 0，體驗「缺一則激勵為零」的乘法效應！</p>
+                    <p class="text-[11px] text-emerald-700/80 dark:text-emerald-400/80 mt-1.5">試著將任一項拉到 0（無動力），或將 V 效價拉到負值體驗「反激勵」！</p>
                 </div>
             ` : '';
 
@@ -667,28 +793,27 @@
                             <p>${item.coreHtml}</p>
                         </div>
 
+                        <!-- 完整補充考點 -->
+                        ${supplementsHTML}
+
                         ${vroomWidget}
 
                         <!-- 學校行政應用 -->
-                        <div class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                        <div class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed pt-1">
                             <span class="inline-block text-xs font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 px-2 py-0.5 rounded mr-1.5">🏫 學校行政應用</span>
                             <span>${item.application}</span>
                         </div>
                     </div>
 
-                    <!-- 個人筆記欄 -->
-                    <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
-                        <label class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
-                            <span>✏️ 個人補充筆記</span>
-                            <span id="noteSavedTag-${item.id}" class="text-indigo-500 dark:text-indigo-400 ${userNote ? '' : 'hidden'}">已記錄</span>
-                        </label>
-                        <textarea rows="2" data-note-id="${item.id}" oninput="saveTheoryNote('${item.id}', this.value)" placeholder="寫下自己的例子、考古題重點或記憶聯想..." class="w-full p-2.5 text-xs sm:text-sm rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white resize-none">${userNote}</textarea>
+                    <!-- 關鍵字標籤列 -->
+                    <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-1.5">
+                        ${item.keywords.map(kw => `<span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">#${kw}</span>`).join('')}
                     </div>
                 </article>
             `;
         }
 
-        // 更新期望理論小工具數值
+        // 更新期望理論小工具數值（支援負效價體驗）
         function updateVroom(key, val) {
             appState.vroom[key] = Number(val);
             const { e, i, v } = appState.vroom;
@@ -697,10 +822,16 @@
             document.getElementById('valI').textContent = i;
             document.getElementById('valV').textContent = v;
             const resEl = document.getElementById('vroomResult');
-            resEl.textContent = total === 0 ? '激勵值：0（無動力！）' : `激勵值：${total}`;
-            resEl.className = total === 0
-                ? 'text-xs font-black px-2 py-0.5 rounded-md bg-rose-600 text-white'
-                : 'text-xs font-black px-2 py-0.5 rounded-md bg-emerald-600 text-white';
+            if (total < 0) {
+                resEl.textContent = `激勵值：${total}（負效價反激勵！）`;
+                resEl.className = 'text-xs font-black px-2 py-0.5 rounded-md bg-amber-600 text-white';
+            } else if (total === 0) {
+                resEl.textContent = '激勵值：0（無動力！）';
+                resEl.className = 'text-xs font-black px-2 py-0.5 rounded-md bg-rose-600 text-white';
+            } else {
+                resEl.textContent = `激勵值：${total}`;
+                resEl.className = 'text-xs font-black px-2 py-0.5 rounded-md bg-emerald-600 text-white';
+            }
         }
 
         // 切換熟記狀態
@@ -708,7 +839,6 @@
             appState.mastered[id] = !appState.mastered[id];
             updateMasteryUI();
             renderTheories();
-            if (window.scheduleCloudSave) window.scheduleCloudSave(true);
         }
 
         // 更新熟記進度條
@@ -719,77 +849,6 @@
 
             document.getElementById('masteryCountText').textContent = `${masteredCount} / ${total}`;
             document.getElementById('masteryProgressBar').style.width = `${percent}%`;
-        }
-
-        // 儲存單一理論筆記
-        function saveTheoryNote(id, text) {
-            appState.notes[id] = text;
-            const tag = document.getElementById(`noteSavedTag-${id}`);
-            if (tag) tag.classList.toggle('hidden', !text.trim());
-            updateNotesBadge();
-            if (window.scheduleCloudSave) window.scheduleCloudSave(false);
-        }
-
-        // 儲存整體心得
-        function updateGeneralNote(text) {
-            appState.generalNote = text;
-            updateNotesBadge();
-            if (window.scheduleCloudSave) window.scheduleCloudSave(false);
-        }
-
-        // 套用雲端載入的資料並更新畫面（避免干擾正在輸入的游標）
-        window.applyCloudData = function (data, isInitialLoad) {
-            if (!data) return;
-
-            appState.mastered = data.mastered || {};
-            appState.notes = data.notes || {};
-            appState.generalNote = data.generalNote || '';
-
-            updateMasteryUI();
-            updateNotesBadge();
-
-            // 更新整體心得輸入框（若使用者未聚焦於該欄）
-            const generalInput = document.getElementById('generalNoteInput');
-            if (generalInput && document.activeElement !== generalInput) {
-                generalInput.value = appState.generalNote;
-            }
-
-            // 若為初次載入或目前沒有聚焦在任何筆記輸入框，重新渲染卡片以反映熟記與筆記狀態
-            const activeEl = document.activeElement;
-            const isTypingInNote = activeEl && activeEl.tagName === 'TEXTAREA' && activeEl.dataset.noteId;
-
-            if (isInitialLoad || !isTypingInNote) {
-                renderTheories();
-            } else {
-                // 若正在輸入某張卡片，僅更新其他未聚焦卡片的內容
-                document.querySelectorAll('textarea[data-note-id]').forEach(ta => {
-                    if (ta !== activeEl) {
-                        const id = ta.dataset.noteId;
-                        ta.value = appState.notes[id] || '';
-                        const tag = document.getElementById(`noteSavedTag-${id}`);
-                        if (tag) tag.classList.toggle('hidden', !ta.value.trim());
-                    }
-                });
-            }
-
-            if (appState.currentTab === 'notes') {
-                renderNotesSummary();
-            }
-        };
-
-        // 更新分頁上的筆記數量徽章
-        function updateNotesBadge() {
-            const theoryNotesCount = Object.values(appState.notes).filter(t => t && t.trim()).length;
-            const totalNotes = theoryNotesCount + (appState.generalNote && appState.generalNote.trim() ? 1 : 0);
-            const badge = document.getElementById('notesBadge');
-            if (!badge) return;
-
-            if (totalNotes > 0) {
-                badge.textContent = totalNotes;
-                badge.classList.remove('hidden');
-            } else {
-                badge.classList.add('hidden');
-            }
         }
 
         // ==========================================
@@ -869,76 +928,44 @@
         // ==========================================
         // 5. 筆記彙整與匯出複製邏輯
         // ==========================================
-        function renderNotesSummary() {
-            const listEl = document.getElementById('notesSummaryList');
-            listEl.innerHTML = '';
-
-            theoriesData.forEach(item => {
-                const isMastered = !!appState.mastered[item.id];
-                const note = (appState.notes[item.id] || '').trim();
-                const catTag = item.category === 'content'
-                    ? '<span class="text-[11px] px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 font-medium">內容論</span>'
-                    : '<span class="text-[11px] px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 font-medium">過程論</span>';
-
-                listEl.insertAdjacentHTML('beforeend', `
-                    <div class="p-4 bg-white dark:bg-slate-900 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                        <div class="space-y-1 flex-1">
-                            <div class="flex items-center gap-2">
-                                ${catTag}
-                                <span class="font-bold text-sm text-slate-900 dark:text-white">${item.name}（${item.theorist}）</span>
-                                <span class="text-xs ${isMastered ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-400'}">
-                                    ${isMastered ? '✓ 已熟記' : '○ 待複習'}
-                                </span>
-                            </div>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">${item.plainCore}</p>
-                            ${note
-                                ? `<div class="mt-2 p-2.5 rounded-lg bg-indigo-50/70 dark:bg-indigo-950/40 text-xs sm:text-sm text-slate-800 dark:text-slate-200 border border-indigo-100 dark:border-indigo-900/50"><strong>我的筆記：</strong>${note}</div>`
-                                : `<p class="text-xs text-slate-400 italic mt-1">尚未填寫個人補充筆記</p>`
-                            }
-                        </div>
-                    </div>
-                `);
-            });
+        // 5. 一鍵複製完整重點文字（去除 HTML 標籤）
+        // ==========================================
+        function stripHtml(html) {
+            const div = document.createElement('div');
+            div.innerHTML = html;
+            return div.textContent || div.innerText || '';
         }
 
-        // 一鍵複製純文字筆記（使用 execCommand 確保在 iframe 中正常運作）
-        function copyAllNotes() {
+        function copyAllSummary() {
             try {
-                let text = '【激勵理論重點記憶筆記】\n';
-                text += '====================================\n\n';
+                let text = '【激勵理論完整重點整理（教育行政與組織行為學）】\n';
+                text += '==============================================\n\n';
 
                 text += '一、內容論（找誘因：什麼因素能驅動人？）\n';
                 text += '口訣：馬斯洛爬五樓、赫茲伯格分兩邊、阿德佛退回頭、麥克里蘭看三愛\n\n';
                 theoriesData.filter(t => t.category === 'content').forEach(t => {
-                    text += `▪ ${t.name} (${t.theorist}) ${appState.mastered[t.id] ? '[已熟記]' : '[待複習]'}\n`;
+                    text += `▪ ${t.name} (${t.theorist})\n`;
                     text += `  核心：${t.plainCore}\n`;
-                    text += `  應用：${t.application}\n`;
-                    if (appState.notes[t.id]?.trim()) {
-                        text += `  ★ 個人筆記：${appState.notes[t.id].trim()}\n`;
-                    }
-                    text += '\n';
+                    (t.supplements || []).forEach(s => {
+                        text += `  • ${stripHtml(s)}\n`;
+                    });
+                    text += `  🏫 行政應用：${t.application}\n\n`;
                 });
 
                 text += '二、過程論（看算計：如何評估努力與回報？）\n';
                 text += '口訣：亞當斯愛比較、佛洛姆算乘法、洛克訂 SMART\n\n';
                 theoriesData.filter(t => t.category === 'process').forEach(t => {
-                    text += `▪ ${t.name} (${t.theorist}) ${appState.mastered[t.id] ? '[已熟記]' : '[待複習]'}\n`;
+                    text += `▪ ${t.name} (${t.theorist})\n`;
                     text += `  核心：${t.plainCore}\n`;
-                    text += `  應用：${t.application}\n`;
-                    if (appState.notes[t.id]?.trim()) {
-                        text += `  ★ 個人筆記：${appState.notes[t.id].trim()}\n`;
-                    }
-                    text += '\n';
+                    (t.supplements || []).forEach(s => {
+                        text += `  • ${stripHtml(s)}\n`;
+                    });
+                    text += `  🏫 行政應用：${t.application}\n\n`;
                 });
 
                 text += '三、考題秒殺關鍵字\n';
-                text += '• 內容論：需求、滿足、保健／激勵因素、挫折退化、後天動機\n';
-                text += '• 過程論：比較、投入產出比、期望、效價、目標、回饋、認知評估、選擇行為\n\n';
-
-                if (appState.generalNote.trim()) {
-                    text += '四、整體複習心得\n';
-                    text += appState.generalNote.trim() + '\n';
-                }
+                text += '• 內容論：需求、滿足、保健／激勵因素、工作豐富化、挫折退化、後天動機、中等難度\n';
+                text += '• 過程論：比較、投入產出比、分配／程序／互動公平、期望、媒介、效價（正負）、SMART 目標、回饋、目標承諾\n';
 
                 const tempTextArea = document.createElement('textarea');
                 tempTextArea.value = text;
@@ -949,9 +976,9 @@
                 document.execCommand('copy');
                 document.body.removeChild(tempTextArea);
 
-                showToast('✅ 完整重點與個人筆記已複製到剪貼簿！');
+                showToast('✅ 完整理論重點與補充考點已複製到剪貼簿！');
             } catch (err) {
-                showToast('複製失敗，請改用「列印 / 存成 PDF」功能保存。');
+                showToast('複製失敗，請改用右上角「列印 PDF」功能保存。');
             }
         }
 
@@ -966,120 +993,6 @@
                 toast.classList.add('translate-y-20', 'opacity-0');
             }, 2600);
         }
-    </script>
-
-    <!-- 雲端自動儲存與同步模組 -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-        // 更新頂部同步狀態顯示
-        function setSyncStatus(state, text) {
-            const dot = document.getElementById('syncDot');
-            const label = document.getElementById('syncText');
-            if (!dot || !label) return;
-
-            label.textContent = text;
-            dot.className = 'w-2 h-2 rounded-full';
-            if (state === 'saved') {
-                dot.classList.add('bg-emerald-500');
-            } else if (state === 'saving' || state === 'loading') {
-                dot.classList.add('bg-amber-400', 'animate-pulse');
-            } else {
-                dot.classList.add('bg-rose-500');
-            }
-        }
-
-        let db = null;
-        let currentUser = null;
-        let userDocRef = null;
-        let saveDebounceTimer = null;
-        let hasLoadedInitial = false;
-
-        // 執行寫入雲端
-        async function persistToCloud() {
-            if (!currentUser || !userDocRef) return;
-            try {
-                setSyncStatus('saving', '儲存中...');
-                await setDoc(userDocRef, {
-                    mastered: appState.mastered,
-                    notes: appState.notes,
-                    generalNote: appState.generalNote,
-                    updatedAt: Date.now()
-                }, { merge: true });
-                setSyncStatus('saved', '已自動儲存');
-            } catch (err) {
-                console.error('雲端儲存失敗:', err);
-                setSyncStatus('error', '儲存失敗，請稍後再試');
-            }
-        }
-
-        // 提供給主程式呼叫的排程儲存函式（文字輸入防抖動，勾選熟記立即儲存）
-        window.scheduleCloudSave = function (immediate = false) {
-            if (!currentUser || !userDocRef) return;
-            setSyncStatus('saving', '儲存中...');
-            if (saveDebounceTimer) clearTimeout(saveDebounceTimer);
-            if (immediate) {
-                persistToCloud();
-            } else {
-                saveDebounceTimer = setTimeout(persistToCloud, 600);
-            }
-        };
-
-        // 初始化雲端儲存連線
-        async function initCloudSync() {
-            try {
-                if (typeof __firebase_config === 'undefined') {
-                    setSyncStatus('error', '目前為單次離線模式');
-                    return;
-                }
-
-                const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-                const firebaseConfig = JSON.parse(__firebase_config);
-
-                const app = initializeApp(firebaseConfig);
-                const auth = getAuth(app);
-                db = getFirestore(app);
-
-                // 優先使用環境提供的驗證憑證，否則使用匿名登入
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
-                } else {
-                    await signInAnonymously(auth);
-                }
-
-                currentUser = auth.currentUser;
-                if (!currentUser) {
-                    setSyncStatus('error', '無法驗證身分');
-                    return;
-                }
-
-                // 使用使用者專屬的私有路徑儲存筆記與進度
-                userDocRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'studyData', 'motivationNotes');
-
-                // 即時監聽並載入已保存的筆記資料
-                onSnapshot(
-                    userDocRef,
-                    (snapshot) => {
-                        if (snapshot.exists()) {
-                            window.applyCloudData(snapshot.data(), !hasLoadedInitial);
-                        }
-                        hasLoadedInitial = true;
-                        setSyncStatus('saved', '已自動儲存');
-                    },
-                    (error) => {
-                        console.error('同步監聽錯誤:', error);
-                        setSyncStatus('error', '同步異常');
-                    }
-                );
-            } catch (err) {
-                console.error('初始化同步失敗:', err);
-                setSyncStatus('error', '同步連線失敗');
-            }
-        }
-
-        initCloudSync();
     </script>
 </body>
 </html>
