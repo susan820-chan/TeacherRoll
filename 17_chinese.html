@@ -95,6 +95,10 @@
 
                 <!-- 總進度與功能按鈕 -->
                 <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                    <div id="sync-status-badge" class="flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1.5 rounded-xl text-[11px] font-bold">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                        <span id="sync-status-text">雲端連線中...</span>
+                    </div>
                     <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700">
                         <span class="w-2 h-2 rounded-full bg-teal-500"></span>
                         <span>已完成：<strong id="completed-count" class="text-teal-700">0</strong> / <span id="total-units-count">20</span> 單元</span>
@@ -122,8 +126,36 @@
     <!-- 主內容區 -->
     <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
 
+        <!-- AI 正在生成新單元的狀態卡片（全域顯示，無論在總覽或單元內皆可見） -->
+        <div id="ai-generating-banner" class="hidden mb-6 bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-2xl p-5 shadow-md flex items-center gap-4">
+            <div class="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center shrink-0 animate-pulse-ring text-xl">
+                ✨
+            </div>
+            <div class="flex-1">
+                <h3 class="font-bold text-base">AI 正在為你量身打造全新複習單元...</h3>
+                <p id="ai-generating-subtext" class="text-xs sm:text-sm text-indigo-100 mt-0.5">正在避開前 20 單元已出現的字詞，挑選中等教檢高頻形似字與易錯成語並編寫過關測驗。</p>
+            </div>
+            <div class="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin shrink-0"></div>
+        </div>
+
         <!-- ==================== 視圖 A：單元總覽地圖 ==================== -->
         <section id="view-dashboard" class="space-y-6">
+
+            <!-- 繼續上次學習進度橫幅（有紀錄時顯示） -->
+            <div id="resume-banner" class="hidden bg-gradient-to-r from-teal-600 to-emerald-600 text-white rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center text-xl shrink-0">
+                        📍
+                    </div>
+                    <div>
+                        <div class="text-xs font-bold text-teal-100 uppercase tracking-wider">上次學習進度已自動記錄</div>
+                        <h3 id="resume-unit-title" class="font-bold text-base sm:text-lg mt-0.5">單元 01｜載入中...</h3>
+                    </div>
+                </div>
+                <button onclick="resumeLastUnit()" class="px-5 py-2.5 rounded-xl bg-white text-teal-800 font-bold text-sm hover:bg-teal-50 transition-all shrink-0 shadow-sm active:scale-95">
+                    繼續學習 →
+                </button>
+            </div>
 
             <!-- 自動擴充說明橫幅與篩選列 -->
             <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -137,21 +169,9 @@
 
                 <!-- 自動擴充開關 -->
                 <label class="flex items-center gap-2.5 cursor-pointer select-none bg-indigo-50/70 px-3.5 py-2 rounded-xl border border-indigo-100 self-start lg:self-auto">
-                    <input type="checkbox" id="auto-ai-toggle" checked class="w-4 h-4 accent-indigo-600 rounded">
+                    <input type="checkbox" id="auto-ai-toggle" checked onchange="toggleAutoAI(this.checked)" class="w-4 h-4 accent-indigo-600 rounded">
                     <span class="text-xs font-semibold text-indigo-900">全部複習完畢時，自動由 AI 新增下一個單元</span>
                 </label>
-            </div>
-
-            <!-- AI 正在生成新單元的狀態卡片（預設隱藏） -->
-            <div id="ai-generating-banner" class="hidden bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-2xl p-5 shadow-md flex items-center gap-4">
-                <div class="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center shrink-0 animate-pulse-ring text-xl">
-                    ✨
-                </div>
-                <div class="flex-1">
-                    <h3 class="font-bold text-base">AI 正在為你量身打造全新複習單元...</h3>
-                    <p id="ai-generating-subtext" class="text-xs sm:text-sm text-indigo-100 mt-0.5">正在避開前 20 單元已出現的字詞，挑選中等教檢高頻形似字與易錯成語並編寫過關測驗。</p>
-                </div>
-                <div class="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin shrink-0"></div>
             </div>
 
             <!-- 單元卡片網格 -->
@@ -308,275 +328,14 @@
         </div>
     </footer>
 
-    <script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
         /* ==================== 內建 20 個中等教檢高頻單元 ==================== */
         let units = [
-            {
-                id: 1, type: 'confusable', isAI: false,
-                title: '「辨辯辦瓣」與高頻形近字',
-                items: [
-                    { term: '明辨是非', wrong: '明辯是非', explanation: '「辨」中間是刀字旁（刂），指分辨、區別；「辯」中間是言，指口頭爭論。', example: '教師應引導學生明辨是非，培養獨立思考能力。' },
-                    { term: '針灸', wrong: '針炙', explanation: '「灸」上面是「久」，音ㄐㄧㄡˇ，指中醫艾灸；「炙」上面是肉（月），音ㄓˋ，指燒烤（如膾炙人口）。', example: '他長期肩頸痠痛，決定嘗試中醫針灸治療。' },
-                    { term: '作祟', wrong: '作崇', explanation: '「祟」音ㄙㄨㄟˋ，上面是「出」，指鬼神降禍或暗中搗鬼；「崇」音ㄔㄨㄥˊ，上面是「山」，指高大、尊敬。', example: '這場誤會純粹是他的猜忌心理在作祟。' },
-                    { term: '老弱羸病', wrong: '老弱贏病', explanation: '「羸」音ㄌㄟˊ，中間是「羊」，指瘦弱疲憊；「贏」中間是「貝」，指獲勝、賺錢。', example: '久病未癒的他顯得身形消瘦、體質羸弱。' }
-                ],
-                quiz: [
-                    { q: '下列選項中，何者用字「完全正確」？', options: ['他因為心理作崇，始終無法明辯是非。', '這家餐廳的料理膾灸人口，令老弱贏病者都食指大動。', '我們要明辨是非，絕不讓忌妒心在暗中作祟。', '經過中醫針炙調理後，他羸弱的體質已大幅改善。'], answer: 2, explain: '正確用字為「明辨是非」、「作祟」、「膾炙人口」、「老弱羸病」、「針灸」。' },
-                    { q: '「體質ㄌㄟˊ弱」的「ㄌㄟˊ」應寫作哪一個字？', options: ['贏', '羸', '嬴', '瀛'], answer: 1, explain: '「羸」從羊，有瘦弱之意；「贏」從貝，為輸贏；「嬴」從女，為秦國姓氏。' }
-                ]
-            },
-            {
-                id: 2, type: 'idiom', isAI: false,
-                title: '易錯成語（一）：厲、部、及、籌',
-                items: [
-                    { term: '再接再厲', wrong: '再接再勵', explanation: '原指公雞相鬥前磨利嘴喙。「厲」同「礪」，磨利之意，不可寫成鼓勵的「勵」。', example: '雖然這次模擬考未達預期，但只要再接再厲，必能金榜題名。' },
-                    { term: '按部就班', wrong: '按步就班', explanation: '「部」指門類、次序，「班」指等級。原指寫文章結構嚴謹，後指依一定次序進行，不可寫成「步」。', example: '準備教檢只要按部就班複習，就不必過度焦慮。' },
-                    { term: '迫不及待', wrong: '迫不急待', explanation: '「及」是來得及，指急迫得來不及等待，不可寫成「急」。', example: '一拿到新書，他就迫不及待地翻閱起來。' },
-                    { term: '一籌莫展', wrong: '一愁莫展', explanation: '「籌」是計策、籌碼，指一點計策都施展不出來，不可寫成憂愁的「愁」。', example: '面對這道棘手的行政難題，大家一時之間一籌莫展。' }
-                ],
-                quiz: [
-                    { q: '下列成語中，何者「沒有」錯別字？', options: ['再接再勵', '按步就班', '迫不急待', '一籌莫展'], answer: 3, explain: '正確寫法分別為：再接再厲、按部就班、迫不及待、一籌莫展。' },
-                    { q: '「面對突發狀況，他並未□□□□，反而按部就班地擬定應變計畫。」缺空處應填入何者？', options: ['一愁莫展', '一籌莫展', '迫不急待', '再接再勵'], answer: 1, explain: '「一籌莫展」指想不出任何計策，字形為竹字頭的「籌」。' }
-                ]
-            },
-            {
-                id: 3, type: 'confusable', isAI: false,
-                title: '偏旁陷阱：砭、瞻、膾、掣',
-                items: [
-                    { term: '針砭時弊', wrong: '針貶時弊', explanation: '「砭」從石，古代用來治病的石針，比喻規勸過失；「貶」從貝，指降低、批評。', example: '這篇社論言辭犀利，深刻地針砭時弊。' },
-                    { term: '高瞻遠矚', wrong: '高贍遠矚', explanation: '「瞻」從目，指往上看、遠望；「贍」從貝，指供給、富足（如贍養費、文辭豐贍）。', example: '一位優秀的教育領導者必須具備高瞻遠矚的視野。' },
-                    { term: '膾炙人口', wrong: '劊炙人口', explanation: '「膾」從肉（月），細切的肉，比喻作品受人喜愛；「劊」從刀（刂），指劊子手。', example: '這首詩詞意境優美，至今依然膾炙人口。' },
-                    { term: '捉襟見肘／掣肘', wrong: '摯肘', explanation: '「掣」音ㄔㄜˋ，從手，指牽制、拉住手肘；「摯」音ㄓˋ，指誠懇（如真摯）。', example: '若各部門互不配合，只會彼此掣肘，降低效率。' }
-                ],
-                quiz: [
-                    { q: '下列文句中，何者用字完全正確？', options: ['這篇文章針貶時弊，堪稱劊炙人口的佳作。', '他以高贍遠矚的眼光，化解了部門間互相摯肘的危機。', '這篇社論針砭時弊，且見解高瞻遠矚，令人佩服。', '為了支付瞻養費，他的經濟狀況顯得捉襟見肘。'], answer: 2, explain: '正確用字：針砭時弊、膾炙人口、高瞻遠矚、掣肘、贍養費。' },
-                    { q: '「文辭豐ㄕㄢˋ」與「高ㄓㄢ遠矚」的正確字形依序為？', options: ['瞻／贍', '贍／瞻', '贍／贍', '瞻／瞻'], answer: 1, explain: '「豐贍」指豐富充足（從貝）；「高瞻」指站得高看得遠（從目）。' }
-                ]
-            },
-            {
-                id: 4, type: 'idiom', isAI: false,
-                title: '易錯成語（二）：釜、墨、竽、投',
-                items: [
-                    { term: '破釜沉舟', wrong: '破斧沉舟', explanation: '「釜」是古代的鍋子，砸破飯鍋、鑿沉渡船，表決心一戰，不是斧頭的「斧」。', example: '他辭去原職專心備考，展現了破釜沉舟的決心。' },
-                    { term: '墨守成規', wrong: '默守成規', explanation: '典出墨子善守城，指固守舊規矩不肯變通，不是沉默的「默」。', example: '教學方法應隨時代創新，切忌墨守成規。' },
-                    { term: '濫竽充數', wrong: '濫芋充數', explanation: '「竽」從竹，古代樂器；指沒有真才實學卻混在行家中充數，不可寫成芋頭的「芋」。', example: '這項研究團隊實力堅強，絕無濫竽充數之輩。' },
-                    { term: '走投無路', wrong: '走頭無路', explanation: '「投」是投奔，指無處可投奔，比喻陷入絕境，不可寫成「頭」。', example: '歹徒在警方重重包圍下，早已走投無路。' }
-                ],
-                quiz: [
-                    { q: '下列成語字形完全正確的選項是？', options: ['破斧沉舟', '默守成規', '濫芋充數', '走投無路'], answer: 3, explain: '應為：破釜沉舟、墨守成規、濫竽充數、走投無路。' },
-                    { q: '「墨守成規」一詞中的「墨」，原本是指哪一位歷史人物？', options: ['墨子', '孟子', '荀子', '莊子'], answer: 0, explain: '戰國時期墨子善於守城，後人便以「墨守」比喻固守舊規。' }
-                ]
-            },
-            {
-                id: 5, type: 'confusable', isAI: false,
-                title: '形近辨析：肄、稗、謳、蹉',
-                items: [
-                    { term: '大學肄業', wrong: '大學肆業', explanation: '「肄」音ㄧˋ，指學習、未畢業；「肆」音ㄙˋ，指放縱（如肆無忌憚）、商店、數字四。', example: '他雖為大學肄業，卻憑藉自學成為業界頂尖工程師。' },
-                    { term: '稗官野史', wrong: '裨官野史', explanation: '「稗」音ㄅㄞˋ，從禾，指微小、雜草；「裨」音ㄅㄧˋ，從衣，指補助、益處（如大有裨益）。', example: '這部歷史劇融入了許多稗官野史的趣味情節。' },
-                    { term: '歌功頌德／謳歌', wrong: '嘔歌', explanation: '「謳」音ㄡ，從言，指歌唱、讚頌；「嘔」從口，指嘔吐（如嘔心瀝血）。', example: '詩人以動人的筆觸謳歌這片土地的堅韌生命力。' },
-                    { term: '蹉跎歲月', wrong: '磋跎歲月', explanation: '「蹉」從足，指失足、虛度光陰；「磋」從石，指切磋琢磨、商討。', example: '青春短暫，我們應把握當下，切莫蹉跎歲月。' }
-                ],
-                quiz: [
-                    { q: '下列哪一組詞語的用字「完全正確」？', options: ['大學肆業／大有稗益', '稗官野史／切磋琢磨', '嘔歌和平／蹉跎歲月', '肆無忌憚／磋跎光陰'], answer: 1, explain: '正確用字：大學肄業、大有裨益、謳歌、蹉跎光陰。' },
-                    { q: '「老師的一席話，對我未來的教學設計大有ㄅㄧˋ益。」括號字應為？', options: ['稗', '裨', '脾', '婢'], answer: 1, explain: '「裨益」指益處、幫助，為衣字旁（衤）。' }
-                ]
-            },
-            {
-                id: 6, type: 'idiom', isAI: false,
-                title: '易錯成語（三）：咎、脛、鶩、茅',
-                items: [
-                    { term: '既往不咎', wrong: '既往不究', explanation: '「咎」音ㄐㄧㄡˋ，指責、怪罪。指對過去的錯誤不再責怪，不是追究的「究」。', example: '只要他誠心悔過，委員會決定對過去的疏失既往不咎。' },
-                    { term: '不脛而走', wrong: '不徑而走', explanation: '「脛」音ㄐㄧㄥˋ，小腿。沒有小腿卻能跑得很快，比喻消息流傳極快，不是小路的「徑」。', example: '這項新政策才剛宣布，消息便在校園內不脛而走。' },
-                    { term: '趨之若鶩', wrong: '趨之若驚', explanation: '「鶩」音ㄨˋ，野鴨。像成群野鴨般爭相奔赴，比喻眾人爭相追逐（多含貶義），不是「驚」。', example: '這款限量商品一推出，便讓消費者趨之若鶩。' },
-                    { term: '名列前茅', wrong: '名列前矛', explanation: '「茅」指古代行軍前哨拿的茅草旗幟，比喻成績優異排在前面，不可寫成武器的「矛」。', example: '她在全國語文競賽中表現亮眼，總是名列前茅。' }
-                ],
-                quiz: [
-                    { q: '下列成語何者用字「完全正確」？', options: ['既往不究', '不徑而走', '趨之若鶩', '名列前矛'], answer: 2, explain: '正確字形：既往不咎、不脛而走、趨之若鶩、名列前茅。' },
-                    { q: '「不ㄐㄧㄥˋ而走」的「ㄐㄧㄥˋ」意思是？', options: ['小路', '小腿', '直徑', '途徑'], answer: 1, explain: '「脛」從肉（月），指小腿；沒有腿卻自己跑開，形容傳播迅速。' }
-                ]
-            },
-            {
-                id: 7, type: 'confusable', isAI: false,
-                title: '形近辨析：剽、緘、峻、揣',
-                items: [
-                    { term: '剽竊', wrong: '飄竊', explanation: '「剽」音ㄆㄧㄠˋ，從刀（刂），指搶劫、抄襲他人成果；「飄」從風，指飛揚。', example: '學術研究最忌諱剽竊他人的創意與文字。' },
-                    { term: '三緘其口', wrong: '三箴其口', explanation: '「緘」音ㄐㄧㄢ，從糸，指封口、書信，比喻沉默不語；「箴」從竹，指規勸、勸誡（如箴言）。', example: '面對媒體追問，當事人始終三緘其口。' },
-                    { term: '工程竣工', wrong: '工程峻工', explanation: '「竣」從立，指完工、結束；「峻」從山，指高大陡峭、嚴厲（如嚴刑峻法、崇山峻嶺）。', example: '這座圖書館預計於明年秋季正式竣工啟用。' },
-                    { term: '揣測', wrong: '湍測', explanation: '「揣」音ㄔㄨㄞˇ，從手，指估量、推測；「湍」音ㄊㄨㄢ，從水，指急流（如湍急）。', example: '在證據確鑿之前，我們不應任意揣測他人的動機。' }
-                ],
-                quiz: [
-                    { q: '下列文句中，哪一句「沒有」錯別字？', options: ['這項公共工程終於順利峻工了。', '他因為涉嫌飄竊論文，面對詢問只能三箴其口。', '面對湍急的溪水，大家不敢輕易揣測水深。', '這本人生緘言收錄了許多發人深省的語錄。'], answer: 2, explain: '正確用字：竣工、剽竊、三緘其口、人生箴言；「湍急」與「揣測」皆正確。' },
-                    { q: '「嚴刑ㄐㄩㄣˋ法」與「工程ㄐㄩㄣˋ工」應分別填入哪兩個字？', options: ['峻／竣', '竣／峻', '俊／竣', '峻／俊'], answer: 0, explain: '嚴厲用「峻」（從山）；完工用「竣」（從立）。' }
-                ]
-            },
-            {
-                id: 8, type: 'idiom', isAI: false,
-                title: '易錯成語（四）：愎、舐、罄、荼',
-                items: [
-                    { term: '剛愎自用', wrong: '剛腹自用', explanation: '「愎」音ㄅㄧˋ，從心（忄），指固執任性，不接受他人意見，不是肚腹的「腹」。', example: '領導者若剛愎自用，往往會錯失傾聽基層建言的機會。' },
-                    { term: '舐犢情深', wrong: '舔犢情深', explanation: '「舐」音ㄕˋ，老牛舔小牛，比喻父母疼愛子女之深情。教檢常考字音「ㄕˋ」與字形「舐」。', example: '父母對子女的關愛，正是最動人的舐犢情深。' },
-                    { term: '罄竹難書', wrong: '磬竹難書', explanation: '「罄」從缶，指用盡、空了；指罪狀多得用盡竹簡都寫不完。「磬」從石，是古代樂器。', example: '這位貪官污吏的惡行真是罄竹難書。' },
-                    { term: '如火如荼', wrong: '如火如茶', explanation: '「荼」音ㄊㄨˊ，茅草開的白花，比喻軍容盛大或氣氛熱烈，不可誤看成「茶」。', example: '全國教師甄試的複習工作正在如火如荼地展開。' }
-                ],
-                quiz: [
-                    { q: '下列成語的字形與讀音配對，何者「完全正確」？', options: ['剛腹自用（ㄈㄨˋ）', '舐犢情深（ㄕˋ）', '磬竹難書（ㄑㄧㄥˋ）', '如火如茶（ㄔㄚˊ）'], answer: 1, explain: '「舐」讀作ㄕˋ；其餘正確字形為剛愎（ㄅㄧˋ）自用、罄竹難書、如火如荼（ㄊㄨˊ）。' },
-                    { q: '「罄竹難書」的「罄」是什麼部首？', options: ['石部', '竹部', '缶部', '土部'], answer: 2, explain: '「罄」下方為「缶」（瓦器），指器物中空、用盡；下方為「石」的是樂器「磬」。' }
-                ]
-            },
-            {
-                id: 9, type: 'confusable', isAI: false,
-                title: '同聲符字族：啜綴掇輟、僥饒驍撓',
-                items: [
-                    { term: '啜泣／輟學', wrong: '綴泣／掇學', explanation: '「啜」從口（抽泣、飲用）；「輟」從車（停止、中止）；「綴」從糸（點綴、連綴）；「掇」從手（拾取）。', example: '她聽聞噩耗後不禁低聲啜泣，幸好並未因此中輟學業。' },
-                    { term: '僥倖', wrong: '饒倖', explanation: '「僥」音ㄐㄧㄠˇ，從人，指企求非分、意外獲利；「饒」音ㄖㄠˊ，從食，指寬恕、豐富（如富饒）。', example: '面對考試切勿心存僥倖，紮實準備才是王道。' },
-                    { term: '驍勇善戰', wrong: '撓勇善戰', explanation: '「驍」音ㄒㄧㄠ，從馬，指勇猛矯健；「撓」音ㄋㄠˊ，從手，指彎曲、阻礙（如不屈不撓）。', example: '這支球隊的選手個個驍勇善戰、不屈不撓。' },
-                    { term: '點綴／拾掇', wrong: '點輟／拾綴', explanation: '用花草裝飾為「點綴」（糸部）；用手整理收拾為「拾掇」（手部）。', example: '幾盞暖黃的燈光點綴著寧靜的夜空。' }
-                ],
-                quiz: [
-                    { q: '「不屈不ㄋㄠˊ」、「ㄒㄧㄠ勇善戰」、「心存ㄐㄧㄠˇ倖」依序應填入哪些字？', options: ['撓／驍／僥', '驍／撓／饒', '撓／饒／僥', '嬈／驍／僥'], answer: 0, explain: '不屈不撓（手部）、驍勇善戰（馬部）、僥倖（人部）。' },
-                    { q: '下列「」內的字形，何者使用錯誤？', options: ['低聲「啜」泣', '繁星點「綴」', '半途而「掇」', '中「輟」學業'], answer: 2, explain: '停止應為車部的「輟」（如半途而輟、中輟）；「掇」為手部，指拾取。' }
-                ]
-            },
-            {
-                id: 10, type: 'idiom', isAI: false,
-                title: '易錯成語（五）：厲、川、菅、曲',
-                items: [
-                    { term: '變本加厲', wrong: '變本加利', explanation: '「厲」指更加猛烈、嚴重。指情況比原來更加嚴重（多含貶義），不可寫成利益的「利」。', example: '若不即時制止霸凌行為，恐怕會讓狀況變本加厲。' },
-                    { term: '川流不息', wrong: '穿流不息', explanation: '「川」是河流，像河水一樣連續不斷地流動，不可寫成「穿」。', example: '週末的文創市集人潮川流不息，熱鬧非凡。' },
-                    { term: '草菅人命', wrong: '草管人命', explanation: '「菅」音ㄐㄧㄢ，一種野草。把人命當作野草般任意踐踏，不可誤看成「管」。', example: '歷史上的暴君往往草菅人命，終致民怨沸騰。' },
-                    { term: '委曲求全', wrong: '委屈求全', explanation: '「委曲」指勉強遷就、曲意忍讓以求顧全大局；教育部辭典正字為「委曲求全」，非「委屈」。', example: '為了讓專案順利推進，他只好暫時委曲求全。' }
-                ],
-                quiz: [
-                    { q: '下列成語中，何者字形「完全正確」？', options: ['變本加利', '穿流不息', '草管人命', '委曲求全'], answer: 3, explain: '正確字形：變本加厲、川流不息、草菅人命、委曲求全。' },
-                    { q: '「草菅人命」的「菅」字，讀音與字義分別為何？', options: ['ㄍㄨㄢˇ，竹管', 'ㄐㄧㄢ，野草', 'ㄍㄨㄢ，官吏', 'ㄐㄧㄢˇ，簡陋'], answer: 1, explain: '「菅」音ㄐㄧㄢ，草字頭，指一種多年生的野草。' }
-                ]
-            },
-            {
-                id: 11, type: 'confusable', isAI: false,
-                title: '考場冷門殺手：哂、倏、覬、迥',
-                items: [
-                    { term: '莞爾一笑／哂笑', wrong: '晒笑', explanation: '「哂」音ㄕㄣˇ，從口，指微笑或譏笑（如不值一哂）；「晒」同「曬」，日部。', example: '對於這種毫無根據的流言，他只是不值一哂。' },
-                    { term: '倏忽即逝', wrong: '條忽即逝', explanation: '「倏」音ㄕㄨˋ，下面從「犬」，指極快、忽然；「條」下面從「木」，指枝條、項目。', example: '一轉眼實習半年倏忽即逝，留下滿滿回憶。' },
-                    { term: '覬覦', wrong: '凱覦', explanation: '「覬」音ㄐㄧˋ，從見，指非分的希求、暗中窺伺；「凱」從几，指凱旋。', example: '這塊珍貴的歷史古蹟，長期受到不肖建商的覬覦。' },
-                    { term: '大相逕庭／迥異', wrong: '迴異', explanation: '「迥」音ㄐㄩㄥˇ，裡面是「冋」，指遠、差異極大；「迴」裡面是「回」，指旋轉、返回。', example: '這兩位學者的教育理念可說是截然迥異。' }
-                ],
-                quiz: [
-                    { q: '下列哪一句的用字「完全正確」？', options: ['青春條忽即逝，切莫虛度。', '這兩種教學法的風格可說是截然迴異。', '這般粗淺的伎倆，在行家眼中簡直不值一哂。', '他早已凱覦這個職位許久。'], answer: 2, explain: '正確字形：倏忽即逝、迥異、不值一哂、覬覦。' },
-                    { q: '「倏忽」的正確讀音與下方部件為何？', options: ['ㄕㄨˋ，犬', 'ㄊㄧㄠˊ，木', 'ㄧㄡ，心', 'ㄕㄨˋ，火'], answer: 0, explain: '「倏」音ㄕㄨˋ，下方是「犬」，象徵狗奔跑般迅速。' }
-                ]
-            },
-            {
-                id: 12, type: 'idiom', isAI: false,
-                title: '易錯成語（六）：輪、絀、貽、瑕',
-                items: [
-                    { term: '美輪美奐', wrong: '美侖美奐', explanation: '「輪」指高大，「奐」指華麗眾多，形容建築物高大華美。教檢正字以車部的「輪」為主（亦見侖，但輪最標準）。', example: '這座新建的演藝廳外觀氣派，內部更是美輪美奐。' },
-                    { term: '相形見絀', wrong: '相形見拙', explanation: '「絀」音ㄔㄨˋ，從糸，指不足、欠缺；相比較之下顯得不足，不是笨拙的「拙」。', example: '與前輩的精湛作品相比，我的初稿顯得相形見絀。' },
-                    { term: '貽笑大方', wrong: '遺笑大方', explanation: '「貽」音ㄧˊ，從貝，指留給、招致；指被內行人笑話，不可寫成遺留的「遺」。', example: '這份簡報錯字連篇，若直接上台只怕會貽笑大方。' },
-                    { term: '白璧微瑕', wrong: '白璧微暇', explanation: '「瑕」從玉，指玉上的斑點缺點；「暇」從日，指空閒（如目不暇給）。', example: '這篇文章整體結構嚴謹，偶有一兩處用詞不夠精準，僅屬白璧微瑕。' }
-                ],
-                quiz: [
-                    { q: '下列成語用字完全正確的是？', options: ['相形見拙', '遺笑大方', '白璧微暇', '相形見絀'], answer: 3, explain: '正確寫法：相形見絀（ㄔㄨˋ）、貽笑大方、白璧微瑕（玉部）。' },
-                    { q: '「目不ㄒㄧㄚˊ給」與「白璧微ㄒㄧㄚˊ」應分別填入哪兩個字？', options: ['瑕／暇', '暇／瑕', '霞／瑕', '暇／遐'], answer: 1, explain: '「目不暇給」指眼睛來不及看（空閒，日部）；「白璧微瑕」指玉上小缺點（玉部）。' }
-                ]
-            },
-            {
-                id: 13, type: 'confusable', isAI: false,
-                title: '形近辨析：躊、斡、瞋、綻',
-                items: [
-                    { term: '躊躇不前', wrong: '籌躇不前', explanation: '「躊」從足，指猶豫徘徊；「籌」從竹，指策劃、籌碼（如運籌帷幄）。', example: '面對人生的十字路口，他一度躊躇不前。' },
-                    { term: '居中斡旋', wrong: '居中幹旋', explanation: '「斡」音ㄨㄛˋ，從斗，指旋轉、調解爭端；常被誤認或誤寫成「幹」。', example: '幸虧有公正的第三方居中斡旋，這場勞資糾紛才順利落幕。' },
-                    { term: '瞋目而視', wrong: '嗔目而視', explanation: '「瞋」音ㄔㄣ，從目，指生氣地瞪大眼睛；「嗔」從口，指生氣責怪（如嬌嗔）。', example: '聽到對方無理的指控，他氣得瞋目而視。' },
-                    { term: '破綻百出', wrong: '破淀百出', explanation: '「綻」從糸，指衣服裂開的縫隙，比喻漏洞；「淀」從水，指淺湖或沉澱。', example: '這份說詞前後矛盾、破綻百出，難以令人信服。' }
-                ],
-                quiz: [
-                    { q: '「居中ㄨㄛˋ旋」的正確字形為何？', options: ['幹', '斡', '翰', '瀚'], answer: 1, explain: '「斡旋」音ㄨㄛˋ ㄒㄩㄢˊ，右邊是「斗」，指調解轉圜。' },
-                    { q: '下列哪組詞語的字形「完全正確」？', options: ['籌躇不前／破淀百出', '瞋目而視／嬌嗔', '居中幹旋／運籌帷幄', '嗔目而視／破綻百出'], answer: 1, explain: '瞪眼為目部的「瞋」；生氣責怪為口部的「嗔」（嬌嗔）。' }
-                ]
-            },
-            {
-                id: 14, type: 'idiom', isAI: false,
-                title: '易錯成語（七）：炙、肓、繆、揠',
-                items: [
-                    { term: '炙手可熱', wrong: '灸手可熱', explanation: '「炙」指烤肉，手一靠近就覺得燙，比喻氣焰極盛、權勢極大，不是針灸的「灸」。', example: '這位新銳導演近年來在國際影壇炙手可熱。' },
-                    { term: '病入膏肓', wrong: '病入膏盲', explanation: '「肓」音ㄏㄨㄤ，上面是「亡」，下面是「肉（月）」，指心尖脂肪下方；不是眼盲的「盲」。', example: '這套僵化的制度早已病入膏肓，非徹底改革不可。' },
-                    { term: '未雨綢繆', wrong: '未雨綢謬', explanation: '「繆」音ㄇㄡˊ，從糸，原指鳥類趁天未下雨先修補巢穴，比喻事先準備；「謬」從言，指錯誤。', example: '面對少子化衝擊，學校必須未雨綢繆，及早轉型。' },
-                    { term: '揠苗助長', wrong: '偃苗助長', explanation: '「揠」音ㄧㄚˋ，從手，指拔起。比喻急於求成反害其成長；「偃」音ㄧㄢˇ，指倒伏、停止（如偃旗息鼓）。', example: '過度填鴨式的超前學習，往往只是揠苗助長。' }
-                ],
-                quiz: [
-                    { q: '下列成語的字形何者「完全正確」？', options: ['灸手可熱', '病入膏盲', '未雨綢謬', '揠苗助長'], answer: 3, explain: '正確字形：炙手可熱、病入膏肓（ㄏㄨㄤ）、未雨綢繆（ㄇㄡˊ）、揠苗助長。' },
-                    { q: '「未雨綢繆」與「荒謬絕倫」中，「繆」與「謬」的讀音分別是？', options: ['ㄇㄡˊ／ㄇㄧㄡˋ', 'ㄇㄧㄡˋ／ㄇㄡˊ', 'ㄇㄧㄠˋ／ㄇㄧㄡˋ', 'ㄇㄡˊ／ㄇㄡˊ'], answer: 0, explain: '綢繆讀作ㄔㄡˊ ㄇㄡˊ；荒謬讀作ㄏㄨㄤ ㄇㄧㄡˋ。' }
-                ]
-            },
-            {
-                id: 15, type: 'confusable', isAI: false,
-                title: '形近辨析：摒擯、懾囁躡',
-                items: [
-                    { term: '摒棄／屏息', wrong: '屏棄', explanation: '「摒」音ㄅㄧㄥˋ，從手，指排除、捨棄（如摒棄成見、摒除）；「屏」音ㄅㄧㄥˇ，指抑止（如屏息）。', example: '我們應摒棄刻板印象，以開放的心態理解每位學生。' },
-                    { term: '擯斥／擯棄', wrong: '嬪斥', explanation: '「擯」音ㄅㄧㄣˋ，從手，指排斥、拋棄；「嬪」從女，指宮中女官（如妃嬪）。', example: '凡是違反學術倫理的行為，都應予以嚴正擯斥。' },
-                    { term: '懾服', wrong: '攝服', explanation: '「懾」音ㄓㄜˊ，從心（忄），指因恐懼而屈服；「攝」音ㄕㄜˋ，從手，指吸收、拍攝（如攝取）。', example: '敵軍見我方軍容壯盛，未戰便已心生懾服。' },
-                    { term: '囁嚅／躡手躡腳', wrong: '躡嚅／懾手懾腳', explanation: '「囁」音ㄋㄧㄝˋ，從口，指想說又不敢說的樣子；「躡」音ㄋㄧㄝˋ，從足，指放輕腳步走路。', example: '他躡手躡腳地走進教室，面對老師的提問顯得口吻囁嚅。' }
-                ],
-                quiz: [
-                    { q: '「心生ㄓㄜˊ服」、「口吻ㄋㄧㄝˋ嚅」、「ㄋㄧㄝˋ手ㄋㄧㄝˋ腳」依序應填入？', options: ['攝／躡／囁', '懾／囁／躡', '懾／躡／囁', '攝／囁／躡'], answer: 1, explain: '看部首記最快：心裡怕＝懾（忄）；口欲言又止＝囁（口）；腳步輕＝躡（足）。' },
-                    { q: '下列用字何者完全正確？', options: ['摒棄成見', '嬪斥異己', '攝服人心', '屏除雜念（手部應為摒）'], answer: 0, explain: '「摒棄」從手，指排除捨棄。' }
-                ]
-            },
-            {
-                id: 16, type: 'idiom', isAI: false,
-                title: '易錯成語（八）：聵、悛、殄、跋',
-                items: [
-                    { term: '振聾發聵', wrong: '振聾發潰', explanation: '「聵」音ㄎㄨㄟˋ，從耳，指天生耳聾；比喻言論能喚醒糊塗麻木的人，不是崩潰的「潰」。', example: '這場關於教育平權的演講，簡直具有振聾發聵的力量。' },
-                    { term: '怙惡不悛', wrong: '怙惡不俊', explanation: '「悛」音ㄑㄩㄢ，從心（忄），指改過；指堅持作惡不肯悔改，不可寫成「俊」。', example: '對於這種怙惡不悛的累犯，法律必須給予嚴懲。' },
-                    { term: '暴殄天物', wrong: '暴珍天物', explanation: '「殄」音ㄊㄧㄢˇ，從歹，指滅絕、糟蹋；指任意糟蹋自然萬物，不是珍惜的「珍」。', example: '將完好的食物隨意丟棄，實在是暴殄天物。' },
-                    { term: '飛揚跋扈', wrong: '飛揚拔扈', explanation: '「跋」音ㄅㄚˊ，從足，指踩踏、專橫傲慢；指態度驕橫放肆，不是拔起的「拔」。', example: '他一向為人謙遜，絕不會表現出飛揚跋扈的態度。' }
-                ],
-                quiz: [
-                    { q: '下列成語的字形何者「完全正確」？', options: ['振聾發潰', '怙惡不俊', '暴珍天物', '飛揚跋扈'], answer: 3, explain: '正確字形：振聾發聵（耳部）、怙惡不悛（心部）、暴殄天物（歹部）、飛揚跋扈（足部）。' },
-                    { q: '「暴ㄊㄧㄢˇ天物」的「ㄊㄧㄢˇ」字義為何？', options: ['珍惜', '滅絕、糟蹋', '增添', '點綴'], answer: 1, explain: '「殄」從歹，本義為滅絕、糟蹋。' }
-                ]
-            },
-            {
-                id: 17, type: 'confusable', isAI: false,
-                title: '「卑／比」字族：裨、睥、毗、媲',
-                items: [
-                    { term: '裨益', wrong: '脾益', explanation: '「裨」音ㄅㄧˋ，從衣（衤），指補助、益處；「脾」從肉（月），指脾臟、脾氣。', example: '跨領域閱讀對提升批判思考大有裨益。' },
-                    { term: '睥睨群雄', wrong: '婢睨群雄', explanation: '「睥」音ㄅㄧˋ，從目，指斜眼看人、傲視一切；「婢」從女，指侍女（如奴顏婢膝）。', example: '這支勁旅在賽場上展現出睥睨群雄的氣勢。' },
-                    { term: '毗鄰而居', wrong: '琵鄰而居', explanation: '「毗」音ㄆㄧˊ，從比，指相連、接壤；「琵」為樂器琵琶。', example: '這兩所學校毗鄰而建，經常合辦社團交流活動。' },
-                    { term: '媲美', wrong: '批美', explanation: '「媲」音ㄆㄧˋ，從女，指匹配、比得上。', example: '這座社區圖書館的空間設計，足以媲美國際級建築。' }
-                ],
-                quiz: [
-                    { q: '「大有ㄅㄧˋ益」、「ㄅㄧˋ睨一切」、「ㄆㄧˊ鄰而居」、「足以ㄆㄧˋ美」依序應填入？', options: ['裨／睥／毗／媲', '脾／婢／琵／媲', '裨／婢／毗／批', '裨／睥／琵／媲'], answer: 0, explain: '益處＝裨（衣）；斜眼看＝睥（目）；相鄰＝毗（比）；比得上＝媲（女）。' },
-                    { q: '「奴顏ㄅㄧˋ膝」的「ㄅㄧˋ」應寫作哪一個字？', options: ['睥', '裨', '婢', '脾'], answer: 2, explain: '「奴顏婢膝」指像奴僕侍女般卑躬屈膝，為女部的「婢」。' }
-                ]
-            },
-            {
-                id: 18, type: 'idiom', isAI: false,
-                title: '易錯成語（九）：蠟、銷、濫、窠',
-                items: [
-                    { term: '味同嚼蠟', wrong: '味同嚼臘', explanation: '「蠟」從虫，指蜂蠟、蠟燭，比喻文章或言語枯燥無味；「臘」從肉（月），指臘肉、臘月。', example: '若只照本宣科唸簡報，課堂聽起來就會味同嚼蠟。' },
-                    { term: '銷聲匿跡', wrong: '消聲匿跡', explanation: '「銷」從金，指消除、隱藏；指隱藏行跡不公開露面，教育部正字以金部的「銷」為主。', example: '這名詐騙嫌犯在案發後便銷聲匿跡。' },
-                    { term: '陳腔濫調', wrong: '陳腔爛調', explanation: '「濫」指浮泛不實、過度；指老套、毫無新意的言論，不可寫成「爛」。', example: '寫申論題應提出獨到見解，避免落入陳腔濫調。' },
-                    { term: '不落窠臼', wrong: '不落巢臼', explanation: '「窠」音ㄎㄜ，穴部，指鳥獸的巢穴，比喻舊格式、老套路；不可寫成「巢」。', example: '她的教學設計極具創意，總是能不落窠臼。' }
-                ],
-                quiz: [
-                    { q: '下列成語中，何者字形「完全正確」？', options: ['味同嚼臘', '陳腔爛調', '不落巢臼', '不落窠臼'], answer: 3, explain: '正確字形：味同嚼蠟（虫部）、陳腔濫調（水部）、不落窠臼（穴部）。' },
-                    { q: '「味同嚼蠟」的「蠟」字，部首是？', options: ['肉部', '火部', '虫部', '木部'], answer: 2, explain: '「蠟」原指蜜蜂分泌的蜂蠟，因此為「虫」部；臘肉才是肉部「臘」。' }
-                ]
-            },
-            {
-                id: 19, type: 'confusable', isAI: false,
-                title: '「且」字族大集合：狙、沮、齟、趄',
-                items: [
-                    { term: '狙擊', wrong: '阻擊', explanation: '「狙」音ㄐㄩ，從犬（犭），原指猿猴，引申為埋伏偷襲。', example: '警方在制高點部署狙擊手，以確保人質安全。' },
-                    { term: '沮喪', wrong: '咀喪', explanation: '「沮」音ㄐㄩˇ，從水，指灰心喪氣；「咀」從口，指咀嚼。', example: '一時的測驗失利難免令人沮喪，但切記要迅速調整心態。' },
-                    { term: '齟齬', wrong: '組齬', explanation: '「齟齬」音ㄐㄩˇ ㄩˇ，從齒，原指上下牙齒咬合不正，比喻意見不合、發生摩擦。', example: '兩人在合作初期雖偶有齟齬，磨合後卻默契十足。' },
-                    { term: '趑趄不前', wrong: '趑沮不前', explanation: '「趑趄」音ㄗ ㄐㄩ，從走，指想前進又不敢前進、猶豫徘徊的樣子。', example: '面對充滿未知的挑戰，他顯得有些趑趄不前。' }
-                ],
-                quiz: [
-                    { q: '「意見ㄐㄩˇ ㄩˇ」比喻彼此意見不合，正確字形是？', options: ['咀嚼', '齟齬', '沮喪', '趑趄'], answer: 1, explain: '「齟齬」從齒，形容牙齒不齊、彼此意見不合。' },
-                    { q: '下列「且」字族詞語中，何者用字完全正確？', options: ['心情咀喪', '趑趄不前', '細細沮嚼', '埋伏組擊'], answer: 1, explain: '正確用字：心情沮喪、趑趄不前、細細咀嚼、埋伏狙擊。' }
-                ]
-            },
+// ... existing code ... -->
             {
                 id: 20, type: 'idiom', isAI: false,
                 title: '易錯成語（十）：拭、拜、徇、漁',
@@ -593,10 +352,59 @@
             }
         ];
 
+        /* ==================== 離線／備用高頻教檢擴充題庫（當 AI 連線異常時自動接手） ==================== */
+        const fallbackExpansionPool = [
+            {
+                type: 'confusable',
+                title: '形似字特訓：渙煥、諱韋、膺贗、悖勃',
+                items: [
+                    { term: '精神煥發', wrong: '精神渙發', explanation: '「煥」從火，指光明、有神采；「渙」從水，指消散（如冰釋渙然、人心渙散）。', example: '經過充分休息後，她走進考場時顯得精神煥發。' },
+                    { term: '諱疾忌醫', wrong: '違疾忌醫', explanation: '「諱」音ㄏㄨㄟˋ，從言，指隱瞞、避忌；比喻隱瞞缺點不願接受批評改正。', example: '面對教學上的盲點，我們應勇於改進，切勿諱疾忌醫。' },
+                    { term: '義憤填膺', wrong: '義憤填贗', explanation: '「膺」音ㄧㄥ，從肉（月），指胸膛、承受（如榮膺）；「贗」音ㄧㄢˋ，指偽造的（如贗品）。', example: '得知這起不公義的事件後，眾人無不義憤填膺。' },
+                    { term: '並行不悖', wrong: '並行不勃', explanation: '「悖」音ㄅㄟˋ，從心（忄），指違背、衝突；「勃」指興盛、突然（如生氣勃勃）。', example: '素養導向教學與基礎學科知識的紮根其實可以並行不悖。' }
+                ],
+                quiz: [
+                    { q: '下列詞語用字「完全正確」的是哪一項？', options: ['精神渙發', '違疾忌醫', '義憤填膺', '並行不勃'], answer: 2, explain: '正確用字：精神煥發、諱疾忌醫、義憤填膺、並行不悖。' },
+                    { q: '「這幅畫經過專家鑑定後，證實為ㄧㄢˋ品。」括號中應填入？', options: ['膺', '贗', '鷹', '應'], answer: 1, explain: '「贗品」指假貨、偽造品，從貝。' }
+                ]
+            },
+            {
+                type: 'idiom',
+                title: '易錯成語（十一）：藉、璧、籌、截',
+                items: [
+                    { term: '杯盤狼藉', wrong: '杯盤狼籍', explanation: '「藉」音ㄐㄧˊ，從艸，指雜亂不堪（如聲名狼藉）；「籍」從竹，指書冊、戶籍。', example: '宴會散場後，餐桌上顯得杯盤狼藉。' },
+                    { term: '完璧歸趙', wrong: '完壁歸趙', explanation: '「璧」從玉，指古代圓形平玉（和氏璧）；「壁」從土，指牆壁。', example: '向圖書館借閱的珍貴教具，務必愛惜並完璧歸趙。' },
+                    { term: '略勝一籌', wrong: '略勝一愁', explanation: '「籌」從竹，古代計數工具，指比對方稍微高明一點，不可寫成「愁」。', example: '兩組簡報各具特色，但甲組在互動設計上略勝一籌。' },
+                    { term: '直截了當', wrong: '直接了當', explanation: '「截」指切斷、乾脆爽快，形容說話或行事乾脆不拐彎抹角，正字為「直截了當」。', example: '老師直截了當地點出這份教案最核心的改進方向。' }
+                ],
+                quiz: [
+                    { q: '下列成語中，何者用字「完全正確」？', options: ['聲名狼籍', '完壁歸趙', '略勝一愁', '直截了當'], answer: 3, explain: '正確字形：聲名狼藉（艸部）、完璧歸趙（玉部）、略勝一籌（竹部）、直截了當。' },
+                    { q: '「完ㄅㄧˋ歸趙」與「斷垣殘ㄅㄧˋ」依序應填入？', options: ['璧／壁', '壁／璧', '碧／壁', '璧／碧'], answer: 0, explain: '和氏璧為玉部「璧」；牆壁為土部「壁」。' }
+                ]
+            },
+            {
+                type: 'confusable',
+                title: '形似字特訓：祟崇、僥饒、掣摯、裨稗',
+                items: [
+                    { term: '真摯動人', wrong: '真掣動人', explanation: '「摯」音ㄓˋ，從手，指誠懇深厚；「掣」音ㄔㄜˋ，指牽制拉扯（如掣肘）。', example: '畢業典禮上學生的致詞情感真摯動人。' },
+                    { term: '挑撥離間', wrong: '挑拔離間', explanation: '「撥」從手（發），指撥動、挑動是非；「拔」指抽拉、高出（如出類拔萃）。', example: '班級經營應建立互信氣氛，避免有人在背後挑撥離間。' },
+                    { term: '出類拔萃', wrong: '出類拔粹', explanation: '「萃」從艸，指草叢生、聚集，比喻才能超出同輩；「粹」從米，指純淨（如純粹）。', example: '她在實習期間表現出類拔萃，深獲指導教師肯定。' },
+                    { term: '一蹴可幾', wrong: '一蹴可及', explanation: '「幾」音ㄐㄧ，指接近、達成。比喻事情輕而易舉即可成功（多用於否定句，如非一蹴可幾）。', example: '語文能力的養成絕非一蹴可幾，需要長期累積閱讀。' }
+                ],
+                quiz: [
+                    { q: '「出類拔ㄘㄨㄟˋ」與「純ㄘㄨㄟˋ」的正確字形依序為？', options: ['粹／萃', '萃／粹', '翠／粹', '萃／悴'], answer: 1, explain: '出類拔萃為艸部「萃」；純粹為米部「粹」。' },
+                    { q: '下列何者用字完全正確？', options: ['情感真掣', '挑拔離間', '非一蹴可幾', '出類拔粹'], answer: 2, explain: '教育部辭典正字為「一蹴可幾」（幾，接近）。' }
+                ]
+            }
+        ];
+
         /* ==================== 應用狀態管理 ==================== */
         let completedUnitIds = new Set();
-        let unitScores = {}; // unitId -> { score, total }
-        let mistakes = [];   // { id, unitTitle, q, correctOpt, explain }
+        let visitedUnitIds = new Set();
+        let unitScores = {};       // unitId -> { score, total }
+        let mistakes = [];         // { id, unitTitle, q, correctOpt, explain }
+        let lastVisitedUnitId = null;
+        let lastVisitedMode = 'study';
         let currentFilter = 'all';
         let activeUnitId = null;
         let isStudyCloze = false;
@@ -606,6 +414,137 @@
         let activeQuizIdx = 0;
         let activeQuizScore = 0;
         let activeQuizAnswered = false;
+
+        // 雲端存檔狀態
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let appId = 'default-app-id';
+
+        /* ==================== 雲端自動存檔（Firestore） ==================== */
+        function setSyncBadge(text, state = 'ok') {
+            const badge = document.getElementById('sync-status-badge');
+            const label = document.getElementById('sync-status-text');
+            if (!badge || !label) return;
+            label.textContent = text;
+            if (state === 'saving') {
+                badge.className = 'flex items-center gap-1.5 bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-1.5 rounded-xl text-[11px] font-bold';
+            } else if (state === 'offline') {
+                badge.className = 'flex items-center gap-1.5 bg-slate-100 text-slate-600 border border-slate-200 px-2.5 py-1.5 rounded-xl text-[11px] font-bold';
+            } else {
+                badge.className = 'flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1.5 rounded-xl text-[11px] font-bold';
+            }
+        }
+
+        async function initCloudSync() {
+            try {
+                appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+                if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+                    setSyncBadge('單機模式（本頁有效）', 'offline');
+                    return;
+                }
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // 先完成登入驗證再存取資料
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+
+                if (!currentUser) return;
+                await loadProgressFromCloud();
+                setSyncBadge('☁️ 進度已自動同步', 'ok');
+            } catch (err) {
+                console.error('雲端同步初始化失敗：', err);
+                setSyncBadge('本頁暫存模式', 'offline');
+            }
+        }
+
+        async function loadProgressFromCloud() {
+            if (!currentUser || !db) return;
+            try {
+                const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'studyProgress', 'main');
+                const snap = await getDoc(ref);
+                if (!snap.exists()) return;
+
+                const data = snap.data();
+                if (Array.isArray(data.completedUnitIds)) {
+                    completedUnitIds = new Set(data.completedUnitIds);
+                }
+                if (Array.isArray(data.visitedUnitIds)) {
+                    visitedUnitIds = new Set(data.visitedUnitIds);
+                }
+                if (data.unitScores && typeof data.unitScores === 'object') {
+                    unitScores = data.unitScores;
+                }
+                if (typeof data.mistakesJson === 'string') {
+                    try { mistakes = JSON.parse(data.mistakesJson); } catch (e) {}
+                }
+                if (typeof data.aiUnitsJson === 'string') {
+                    try {
+                        const savedAiUnits = JSON.parse(data.aiUnitsJson);
+                        if (Array.isArray(savedAiUnits)) {
+                            savedAiUnits.forEach(u => {
+                                if (!units.some(existing => existing.id === u.id)) {
+                                    units.push(u);
+                                }
+                            });
+                        }
+                    } catch (e) {}
+                }
+                if (typeof data.lastVisitedUnitId === 'number') {
+                    lastVisitedUnitId = data.lastVisitedUnitId;
+                }
+                if (data.lastVisitedMode === 'study' || data.lastVisitedMode === 'quiz') {
+                    lastVisitedMode = data.lastVisitedMode;
+                }
+                if (typeof data.autoAIEnabled === 'boolean') {
+                    const toggle = document.getElementById('auto-ai-toggle');
+                    if (toggle) toggle.checked = data.autoAIEnabled;
+                }
+
+                updateGlobalStats();
+                renderResumeBanner();
+                renderUnitsGrid();
+            } catch (err) {
+                console.error('讀取雲端進度失敗：', err);
+            }
+        }
+
+        async function saveProgressToCloud() {
+            if (!currentUser || !db) return;
+            setSyncBadge('☁️ 儲存進度中...', 'saving');
+            try {
+                const aiUnits = units.filter(u => u.isAI);
+                const autoAIEl = document.getElementById('auto-ai-toggle');
+                const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'studyProgress', 'main');
+                await setDoc(ref, {
+                    completedUnitIds: Array.from(completedUnitIds),
+                    visitedUnitIds: Array.from(visitedUnitIds),
+                    unitScores,
+                    mistakesJson: JSON.stringify(mistakes),
+                    aiUnitsJson: JSON.stringify(aiUnits),
+                    lastVisitedUnitId,
+                    lastVisitedMode,
+                    autoAIEnabled: autoAIEl ? autoAIEl.checked : true,
+                    updatedAt: Date.now()
+                }, { merge: true });
+                setSyncBadge('☁️ 進度已自動儲存', 'ok');
+            } catch (err) {
+                console.error('儲存雲端進度失敗：', err);
+                setSyncBadge('儲存暫時失敗', 'offline');
+            }
+        }
+
+        function toggleAutoAI(checked) {
+            saveProgressToCloud();
+        }
 
         /* ==================== Toast 提示工具（無 alert） ==================== */
         function showToast(title, message, variant = 'info') {
@@ -641,6 +580,29 @@
             document.getElementById('mistake-badge').textContent = mistakes.length;
             const pct = total > 0 ? Math.round((done / total) * 100) : 0;
             document.getElementById('global-progress-bar').style.width = `${pct}%`;
+        }
+
+        function renderResumeBanner() {
+            const banner = document.getElementById('resume-banner');
+            const titleEl = document.getElementById('resume-unit-title');
+            if (!lastVisitedUnitId) {
+                banner.classList.add('hidden');
+                return;
+            }
+            const unit = units.find(u => u.id === lastVisitedUnitId);
+            if (!unit) {
+                banner.classList.add('hidden');
+                return;
+            }
+            const modeText = lastVisitedMode === 'quiz' ? '過關測驗' : '考點精讀';
+            const statusText = completedUnitIds.has(unit.id) ? '已過關' : '學習中';
+            titleEl.textContent = `單元 ${String(unit.id).padStart(2, '0')}｜${unit.title}（${modeText}・${statusText}）`;
+            banner.classList.remove('hidden');
+        }
+
+        function resumeLastUnit() {
+            if (!lastVisitedUnitId) return;
+            openUnit(lastVisitedUnitId, lastVisitedMode);
         }
 
         function setFilter(filter) {
@@ -683,6 +645,8 @@
 
             filtered.forEach(u => {
                 const isDone = completedUnitIds.has(u.id);
+                const isVisited = visitedUnitIds.has(u.id);
+                const isLast = u.id === lastVisitedUnitId;
                 const scoreInfo = unitScores[u.id];
                 const typeLabel = u.type === 'confusable' ? '形似字' : '易錯成語';
                 const typeStyle = u.type === 'confusable'
@@ -691,17 +655,30 @@
 
                 const card = document.createElement('div');
                 card.className = `group bg-white rounded-2xl p-4 border-2 transition-all cursor-pointer flex flex-col justify-between hover:shadow-md ${
-                    isDone ? 'border-emerald-200 bg-emerald-50/10' : (u.isAI ? 'border-indigo-200 hover:border-indigo-400' : 'border-slate-200 hover:border-teal-400')
+                    isLast
+                        ? 'border-teal-500 ring-2 ring-teal-100'
+                        : isDone
+                            ? 'border-emerald-200 bg-emerald-50/10'
+                            : (u.isAI ? 'border-indigo-200 hover:border-indigo-400' : 'border-slate-200 hover:border-teal-400')
                 }`;
                 card.onclick = () => openUnit(u.id);
 
                 // 預覽前 3 個詞
                 const previewTerms = u.items.slice(0, 3).map(it => it.term).join('、');
 
+                const statusHtml = isDone
+                    ? `<span class="text-emerald-600 flex items-center gap-1">✓ 已過關 (${scoreInfo ? `${scoreInfo.score}/${scoreInfo.total}` : '完成'})</span>`
+                    : isVisited
+                        ? `<span class="text-sky-600 flex items-center gap-1">📖 學習中（點擊繼續）</span>`
+                        : `<span class="text-slate-400 group-hover:text-teal-600">開始複習 →</span>`;
+
                 card.innerHTML = `
                     <div>
                         <div class="flex items-center justify-between gap-2 mb-2.5">
-                            <span class="text-xs font-black text-slate-400">單元 ${String(u.id).padStart(2, '0')}</span>
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-xs font-black text-slate-400">單元 ${String(u.id).padStart(2, '0')}</span>
+                                ${isLast ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-teal-600 text-white">📍 上次學到</span>' : ''}
+                            </div>
                             <div class="flex items-center gap-1.5">
                                 ${u.isAI ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">✨ AI</span>' : ''}
                                 <span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${typeStyle}">${typeLabel}</span>
@@ -711,10 +688,7 @@
                         <p class="text-xs text-slate-500 mt-2 line-clamp-1">${previewTerms}…</p>
                     </div>
                     <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold">
-                        ${isDone
-                            ? `<span class="text-emerald-600 flex items-center gap-1">✓ 已過關 (${scoreInfo.score}/${scoreInfo.total})</span>`
-                            : `<span class="text-slate-400 group-hover:text-teal-600">開始複習 →</span>`
-                        }
+                        ${statusHtml}
                         <span class="text-[11px] text-slate-400 font-medium">${u.items.length} 考點</span>
                     </div>
                 `;
@@ -723,10 +697,17 @@
         }
 
         /* ==================== 進入單元學習與測驗 ==================== */
-        function openUnit(unitId) {
+        function openUnit(unitId, initialMode = 'study') {
             activeUnitId = unitId;
             const unit = units.find(u => u.id === unitId);
             if (!unit) return;
+
+            // 即時記錄學到哪一個單元並存檔
+            visitedUnitIds.add(unitId);
+            lastVisitedUnitId = unitId;
+            lastVisitedMode = initialMode;
+            renderResumeBanner();
+            saveProgressToCloud();
 
             document.getElementById('view-dashboard').classList.add('hidden');
             document.getElementById('view-unit').classList.remove('hidden');
@@ -750,21 +731,25 @@
             isStudyCloze = false;
             updateStudyClozeUI();
             renderStudyItems(unit);
-            switchUnitMode('study');
+            switchUnitMode(initialMode, false);
         }
 
         function backToDashboard() {
             document.getElementById('view-unit').classList.add('hidden');
             document.getElementById('view-dashboard').classList.remove('hidden');
+            renderResumeBanner();
             renderUnitsGrid();
             updateGlobalStats();
         }
 
-        function switchUnitMode(mode) {
+        function switchUnitMode(mode, shouldSave = true) {
             const studyBtn = document.getElementById('mode-study-btn');
             const quizBtn = document.getElementById('mode-quiz-btn');
             const studyPanel = document.getElementById('unit-study-panel');
             const quizPanel = document.getElementById('unit-quiz-panel');
+
+            lastVisitedMode = mode;
+            if (shouldSave) saveProgressToCloud();
 
             if (mode === 'study') {
                 studyBtn.className = 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-slate-900 shadow-sm transition-all';
@@ -924,6 +909,8 @@
             completedUnitIds.add(unit.id);
             unitScores[unit.id] = { score: activeQuizScore, total: unit.quiz.length };
             updateGlobalStats();
+            renderResumeBanner();
+            saveProgressToCloud();
 
             document.getElementById('quiz-box').classList.add('hidden');
             document.getElementById('unit-complete-box').classList.remove('hidden');
@@ -958,6 +945,7 @@
             if (!mistakes.some(m => m.q === q)) {
                 mistakes.unshift({ id: Date.now(), unitTitle, q, correctOpt, explain });
                 updateGlobalStats();
+                saveProgressToCloud();
             }
         }
 
@@ -997,6 +985,7 @@
         function removeMistake(id) {
             mistakes = mistakes.filter(m => m.id !== id);
             updateGlobalStats();
+            saveProgressToCloud();
             openMistakesModal();
         }
 
@@ -1005,24 +994,60 @@
         }
 
         /* ==================== Gemini AI 自動擴充單元引擎 ==================== */
-        async function fetchWithBackoff(url, options, maxRetries = 3) {
-            const delays = [1000, 2000, 4000];
+        async function fetchWithBackoff(url, options, maxRetries = 2) {
+            const delays = [1000, 2000];
             for (let i = 0; i <= maxRetries; i++) {
                 try {
                     const res = await fetch(url, options);
                     if (res.ok) return await res.json();
-                    if (res.status === 429 || res.status >= 500) {
-                        if (i < maxRetries) {
-                            await new Promise(r => setTimeout(r, delays[i]));
-                            continue;
-                        }
+                    const errText = await res.text().catch(() => '');
+                    if ((res.status === 429 || res.status >= 500) && i < maxRetries) {
+                        await new Promise(r => setTimeout(r, delays[i]));
+                        continue;
                     }
-                    throw new Error(`HTTP ${res.status}`);
+                    throw new Error(`HTTP ${res.status}: ${errText.slice(0, 150)}`);
                 } catch (err) {
                     if (i === maxRetries) throw err;
                     await new Promise(r => setTimeout(r, delays[i]));
                 }
             }
+        }
+
+        function sanitizeGeneratedUnit(parsed, nextId, fallbackType) {
+            if (!parsed || !Array.isArray(parsed.items) || parsed.items.length === 0 || !Array.isArray(parsed.quiz) || parsed.quiz.length === 0) {
+                throw new Error('AI 回傳結構不完整');
+            }
+            const cleanItems = parsed.items.slice(0, 4).map(it => ({
+                term: String(it.term || '').trim(),
+                wrong: String(it.wrong || '').trim(),
+                explanation: String(it.explanation || '').trim(),
+                example: String(it.example || '').trim()
+            })).filter(it => it.term && it.explanation);
+
+            const cleanQuiz = parsed.quiz.slice(0, 3).map(q => {
+                const opts = Array.isArray(q.options) ? q.options.map(o => String(o)) : [];
+                let ans = Number(q.answer);
+                if (Number.isNaN(ans) || ans < 0 || ans >= opts.length) ans = 0;
+                return {
+                    q: String(q.q || '').trim(),
+                    options: opts,
+                    answer: ans,
+                    explain: String(q.explain || '').trim()
+                };
+            }).filter(q => q.q && q.options.length >= 2);
+
+            if (cleanItems.length === 0 || cleanQuiz.length === 0) {
+                throw new Error('AI 題目內容為空');
+            }
+
+            return {
+                id: nextId,
+                type: parsed.type === 'idiom' ? 'idiom' : (parsed.type === 'confusable' ? 'confusable' : fallbackType),
+                isAI: true,
+                title: String(parsed.title || `進階${fallbackType === 'idiom' ? '易錯成語' : '形似字'}特訓`).trim(),
+                items: cleanItems,
+                quiz: cleanQuiz
+            };
         }
 
         async function triggerAIGenerateUnit(isAutoTriggered = false) {
@@ -1033,13 +1058,14 @@
             const nextType = nextId % 2 === 1 ? 'confusable' : 'idiom';
             const typeName = nextType === 'confusable' ? '形似字辨析' : '易錯成語';
 
-            // 更新 UI 載入狀態
+            // 更新 UI 載入狀態並捲動至頂部提示列
             const banner = document.getElementById('ai-generating-banner');
             const headerBtn = document.getElementById('header-ai-btn');
             banner.classList.remove('hidden');
             document.getElementById('ai-generating-subtext').textContent = `正在建立「單元 ${nextId}（${typeName}）」，避開前 ${units.length} 單元已學字詞並編寫教檢模擬題...`;
             headerBtn.disabled = true;
             headerBtn.innerHTML = '<span>⏳ AI 出題中...</span>';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
 
             // 彙整已出現過的詞彙與錯題弱點給 AI 參考
             const existingTerms = units.flatMap(u => u.items.map(it => it.term)).join('、');
@@ -1047,19 +1073,16 @@
                 ? `考生最近的錯題包含：${mistakes.slice(0, 5).map(m => m.correctOpt).join('、')}，可設計相似難度與陷阱。`
                 : '請挑選台灣中等教育教師檢定（國語文能力測驗）歷屆高頻易錯考點。';
 
-            const systemPrompt = `你是台灣中等教育教師檢定（國語文能力測驗）的命題專家，嚴格遵循中華民國教育部《重編國語辭典修訂本》正字標準。請為考生設計一個全新的「${typeName}」複習單元，絕對不可與既有字詞重複，且每個錯字陷阱必須是真實考場常見的誤寫。`;
+            const systemPrompt = `你是台灣中等教育教師檢定（國語文能力測驗）命題專家，嚴格遵循中華民國教育部《重編國語辭典修訂本》正字標準。請輸出純 JSON 格式，設計一個全新的「${typeName}」複習單元，不可與既有字詞重複。`;
 
-            const userQuery = `請產生第 ${nextId} 單元，主題類型必須為「${typeName}」（type 欄位請填 "${nextType}"）。
+            const userQuery = `請產生第 ${nextId} 單元，主題類型為「${typeName}」（type 欄位請填 "${nextType}"）。
 包含：
-1. 單元標題（title）：簡潔有力，不含「單元 XX」字樣。
-2. 4 組核心考點（items）：每組包含正確字詞（term）、常見錯字陷阱（wrong）、清楚的部首/字義辨析（explanation）、貼近教育或生活情境的例句（example）。
-3. 2 題中等教檢風格的四選一選擇題（quiz）：包含題幹（q）、四個選項（options）、正確索引 0-3（answer）、詳解（explain）。
+1. title：簡潔有力的單元標題（不含「單元 XX」）。
+2. items：剛好 4 組核心考點，每組含 term（正確字詞）、wrong（常見錯字陷阱）、explanation（部首與字義辨析）、example（例句）。
+3. quiz：剛好 2 題中等教檢四選一選擇題，每題含 q（題幹）、options（4 個選項陣列）、answer（0到3的正確索引整數）、explain（詳解）。
 
-【絕對不可重複的既有字詞】：
-${existingTerms}
-
-【弱點加強提示】：
-${mistakeContext}`;
+【不可重複的既有字詞】：${existingTerms}
+【弱點加強提示】：${mistakeContext}`;
 
             const apiKey = ""; // 環境自動注入
             const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
@@ -1073,7 +1096,7 @@ ${mistakeContext}`;
                         type: "OBJECT",
                         properties: {
                             title: { type: "STRING" },
-                            type: { type: "STRING", enum: ["confusable", "idiom"] },
+                            type: { type: "STRING" },
                             items: {
                                 type: "ARRAY",
                                 items: {
@@ -1084,7 +1107,7 @@ ${mistakeContext}`;
                                         explanation: { type: "STRING" },
                                         example: { type: "STRING" }
                                     },
-                                    required: ["term", "wrong", "explanation", "example"]
+                                    propertyOrdering: ["term", "wrong", "explanation", "example"]
                                 }
                             },
                             quiz: {
@@ -1097,14 +1120,17 @@ ${mistakeContext}`;
                                         answer: { type: "INTEGER" },
                                         explain: { type: "STRING" }
                                     },
-                                    required: ["q", "options", "answer", "explain"]
+                                    propertyOrdering: ["q", "options", "answer", "explain"]
                                 }
                             }
                         },
-                        required: ["title", "type", "items", "quiz"]
+                        propertyOrdering: ["title", "type", "items", "quiz"]
                     }
                 }
             };
+
+            let newUnit = null;
+            let usedFallback = false;
 
             try {
                 const result = await fetchWithBackoff(apiUrl, {
@@ -1113,48 +1139,27 @@ ${mistakeContext}`;
                     body: JSON.stringify(payload)
                 });
 
-                const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                let rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                rawText = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
                 if (!rawText) throw new Error('AI 未回傳有效內容');
 
                 const parsed = JSON.parse(rawText);
-                const newUnit = {
-                    id: nextId,
-                    type: parsed.type === 'idiom' ? 'idiom' : 'confusable',
-                    isAI: true,
-                    title: parsed.title,
-                    items: parsed.items.slice(0, 4),
-                    quiz: parsed.quiz.slice(0, 3)
-                };
-
-                units.push(newUnit);
-                updateGlobalStats();
-                renderUnitsGrid();
-
-                showToast(
-                    `✨ AI 已新增「單元 ${String(newUnit.id).padStart(2, '0')}」！`,
-                    `主題：${newUnit.title}（${newUnit.type === 'confusable' ? '形似字' : '易錯成語'}）`,
-                    'ai'
-                );
-
-                // 如果是全部複習完畢自動觸發，更新過關畫面的按鈕讓使用者直接進入新單元
-                if (isAutoTriggered) {
-                    const notice = document.getElementById('all-done-ai-notice');
-                    notice.innerHTML = `
-                        <div class="font-bold text-indigo-900">✨ 全新「單元 ${String(newUnit.id).padStart(2, '0')}：${newUnit.title}」已生成完畢！</div>
-                        <p class="text-xs text-indigo-700 mt-1">點擊下方按鈕即可無縫繼續特訓！</p>
-                    `;
-                    const nextBtn = document.getElementById('go-next-unit-btn');
-                    nextBtn.disabled = false;
-                    nextBtn.textContent = `進入 AI 新單元（單元 ${newUnit.id}）→`;
-                }
-
+                newUnit = sanitizeGeneratedUnit(parsed, nextId, nextType);
             } catch (err) {
-                console.error('AI 生成單元失敗：', err);
-                showToast('AI 擴充暫時失敗', '請檢查網路連線，或稍後再點擊「AI 立即新增單元」重試。', 'error');
-                if (isAutoTriggered) {
-                    const nextBtn = document.getElementById('go-next-unit-btn');
-                    nextBtn.disabled = false;
-                    nextBtn.textContent = '返回單元總覽';
+                console.error('AI 生成單元失敗，啟用備用擴充題庫：', err);
+                // 從備用教檢題庫中挑選尚未加入的單元，確保使用者可繼續刷題
+                const existingTitles = new Set(units.map(u => u.title));
+                const backup = fallbackExpansionPool.find(b => !existingTitles.has(b.title));
+                if (backup) {
+                    newUnit = { ...backup, id: nextId, isAI: true };
+                    usedFallback = true;
+                } else {
+                    showToast('AI 擴充暫時失敗', '目前無法連線至 AI 出題服務，請稍後再點一次「AI 立即新增單元」。', 'error');
+                    if (isAutoTriggered) {
+                        const nextBtn = document.getElementById('go-next-unit-btn');
+                        nextBtn.disabled = false;
+                        nextBtn.textContent = '返回單元總覽';
+                    }
                 }
             } finally {
                 isGeneratingAI = false;
@@ -1162,12 +1167,58 @@ ${mistakeContext}`;
                 headerBtn.disabled = false;
                 headerBtn.innerHTML = '<span>✨ AI 立即新增單元</span>';
             }
+
+            if (newUnit) {
+                units.push(newUnit);
+                updateGlobalStats();
+                renderUnitsGrid();
+                saveProgressToCloud();
+
+                showToast(
+                    usedFallback
+                        ? `📚 已為你加開「單元 ${String(newUnit.id).padStart(2, '0')}」（備用精選題庫）`
+                        : `✨ AI 已新增「單元 ${String(newUnit.id).padStart(2, '0')}」！`,
+                    `主題：${newUnit.title}（點擊單元卡片即可開始學習）`,
+                    'ai'
+                );
+
+                // 如果是全部複習完畢自動觸發，更新過關畫面按鈕
+                if (isAutoTriggered) {
+                    const notice = document.getElementById('all-done-ai-notice');
+                    notice.innerHTML = `
+                        <div class="font-bold text-indigo-900">✨ 全新「單元 ${String(newUnit.id).padStart(2, '0')}：${newUnit.title}」已準備完成！</div>
+                        <p class="text-xs text-indigo-700 mt-1">點擊下方按鈕即可無縫繼續特訓！</p>
+                    `;
+                    const nextBtn = document.getElementById('go-next-unit-btn');
+                    nextBtn.disabled = false;
+                    nextBtn.textContent = `進入新單元（單元 ${newUnit.id}）→`;
+                }
+            }
         }
+
+        /* ==================== 將事件函式掛載至全域 window（支援 ES Module） ==================== */
+        Object.assign(window, {
+            openMistakesModal,
+            closeMistakesModal,
+            removeMistake,
+            triggerAIGenerateUnit,
+            setFilter,
+            toggleAutoAI,
+            resumeLastUnit,
+            openUnit,
+            backToDashboard,
+            switchUnitMode,
+            toggleStudyCloze,
+            nextUnitQuestion,
+            goToNextUnfinishedUnit
+        });
 
         /* ==================== 初始化 ==================== */
         window.addEventListener('DOMContentLoaded', () => {
             updateGlobalStats();
+            renderResumeBanner();
             renderUnitsGrid();
+            initCloudSync();
         });
     </script>
 </body>
