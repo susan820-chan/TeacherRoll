@@ -91,6 +91,12 @@
 
             <!-- 功能按鈕群組 -->
             <div class="flex items-center gap-2">
+                <!-- 雲端同步狀態提示 -->
+                <div id="syncStatus" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700" title="筆記與熟記進度自動儲存狀態">
+                    <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    <span id="syncText">連線同步中...</span>
+                </div>
+
                 <!-- 背誦遮罩開關 -->
                 <button id="toggleClozeBtn" onclick="toggleClozeMode()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors border border-slate-200 dark:border-slate-700" title="隱藏關鍵字自我測驗">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path></svg>
@@ -674,9 +680,9 @@
                     <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
                         <label class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
                             <span>✏️ 個人補充筆記</span>
-                            ${userNote ? '<span class="text-indigo-500 dark:text-indigo-400">已記錄</span>' : ''}
+                            <span id="noteSavedTag-${item.id}" class="text-indigo-500 dark:text-indigo-400 ${userNote ? '' : 'hidden'}">已記錄</span>
                         </label>
-                        <textarea rows="2" oninput="saveTheoryNote('${item.id}', this.value)" placeholder="寫下自己的例子、考古題重點或記憶聯想..." class="w-full p-2.5 text-xs sm:text-sm rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white resize-none">${userNote}</textarea>
+                        <textarea rows="2" data-note-id="${item.id}" oninput="saveTheoryNote('${item.id}', this.value)" placeholder="寫下自己的例子、考古題重點或記憶聯想..." class="w-full p-2.5 text-xs sm:text-sm rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white resize-none">${userNote}</textarea>
                     </div>
                 </article>
             `;
@@ -702,6 +708,7 @@
             appState.mastered[id] = !appState.mastered[id];
             updateMasteryUI();
             renderTheories();
+            if (window.scheduleCloudSave) window.scheduleCloudSave(true);
         }
 
         // 更新熟記進度條
@@ -717,21 +724,68 @@
         // 儲存單一理論筆記
         function saveTheoryNote(id, text) {
             appState.notes[id] = text;
+            const tag = document.getElementById(`noteSavedTag-${id}`);
+            if (tag) tag.classList.toggle('hidden', !text.trim());
             updateNotesBadge();
+            if (window.scheduleCloudSave) window.scheduleCloudSave(false);
         }
 
         // 儲存整體心得
         function updateGeneralNote(text) {
             appState.generalNote = text;
             updateNotesBadge();
+            if (window.scheduleCloudSave) window.scheduleCloudSave(false);
         }
 
-        // 更新筆記數量徽章
+        // 套用雲端載入的資料並更新畫面（避免干擾正在輸入的游標）
+        window.applyCloudData = function (data, isInitialLoad) {
+            if (!data) return;
+
+            appState.mastered = data.mastered || {};
+            appState.notes = data.notes || {};
+            appState.generalNote = data.generalNote || '';
+
+            updateMasteryUI();
+            updateNotesBadge();
+
+            // 更新整體心得輸入框（若使用者未聚焦於該欄）
+            const generalInput = document.getElementById('generalNoteInput');
+            if (generalInput && document.activeElement !== generalInput) {
+                generalInput.value = appState.generalNote;
+            }
+
+            // 若為初次載入或目前沒有聚焦在任何筆記輸入框，重新渲染卡片以反映熟記與筆記狀態
+            const activeEl = document.activeElement;
+            const isTypingInNote = activeEl && activeEl.tagName === 'TEXTAREA' && activeEl.dataset.noteId;
+
+            if (isInitialLoad || !isTypingInNote) {
+                renderTheories();
+            } else {
+                // 若正在輸入某張卡片，僅更新其他未聚焦卡片的內容
+                document.querySelectorAll('textarea[data-note-id]').forEach(ta => {
+                    if (ta !== activeEl) {
+                        const id = ta.dataset.noteId;
+                        ta.value = appState.notes[id] || '';
+                        const tag = document.getElementById(`noteSavedTag-${id}`);
+                        if (tag) tag.classList.toggle('hidden', !ta.value.trim());
+                    }
+                });
+            }
+
+            if (appState.currentTab === 'notes') {
+                renderNotesSummary();
+            }
+        };
+
+        // 更新分頁上的筆記數量徽章
         function updateNotesBadge() {
-            const count = Object.values(appState.notes).filter(t => t && t.trim().length > 0).length + (appState.generalNote.trim() ? 1 : 0);
+            const theoryNotesCount = Object.values(appState.notes).filter(t => t && t.trim()).length;
+            const totalNotes = theoryNotesCount + (appState.generalNote && appState.generalNote.trim() ? 1 : 0);
             const badge = document.getElementById('notesBadge');
-            if (count > 0) {
-                badge.textContent = count;
+            if (!badge) return;
+
+            if (totalNotes > 0) {
+                badge.textContent = totalNotes;
                 badge.classList.remove('hidden');
             } else {
                 badge.classList.add('hidden');
@@ -739,7 +793,7 @@
         }
 
         // ==========================================
-        // 4. 實戰小測驗邏輯
+        // 4. 實戰小測驗互動邏輯
         // ==========================================
         function renderQuiz() {
             const q = quizData[appState.quizIndex];
@@ -748,28 +802,30 @@
             document.getElementById('quizNumber').textContent = `第 ${appState.quizIndex + 1} 題 / 共 ${quizData.length} 題`;
             document.getElementById('quizQuestion').textContent = q.question;
             document.getElementById('quizScore').textContent = `得分：${appState.quizScore} / ${quizData.length}`;
-            document.getElementById('quizFeedback').classList.add('hidden');
-            document.getElementById('nextQuizBtn').classList.add('hidden');
 
             const optionsEl = document.getElementById('quizOptions');
             optionsEl.innerHTML = '';
 
             q.options.forEach((opt, idx) => {
                 const btn = document.createElement('button');
-                btn.className = 'quiz-opt-btn text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/30 text-sm font-medium text-slate-800 dark:text-slate-200 transition-all';
+                btn.type = 'button';
+                btn.className = 'text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm text-slate-800 dark:text-slate-200 transition-all cursor-pointer';
                 btn.textContent = `${String.fromCharCode(65 + idx)}. ${opt}`;
-                btn.onclick = () => handleQuizAnswer(idx, btn);
+                btn.onclick = () => selectQuizOption(idx);
                 optionsEl.appendChild(btn);
             });
+
+            document.getElementById('quizFeedback').classList.add('hidden');
+            document.getElementById('nextQuizBtn').classList.add('hidden');
         }
 
-        function handleQuizAnswer(selectedIdx, btnEl) {
+        function selectQuizOption(selectedIdx) {
             if (appState.quizAnswered) return;
             appState.quizAnswered = true;
 
             const q = quizData[appState.quizIndex];
             const isCorrect = selectedIdx === q.answer;
-            const allBtns = document.querySelectorAll('.quiz-opt-btn');
+            const allBtns = document.querySelectorAll('#quizOptions button');
 
             allBtns.forEach((b, i) => {
                 b.disabled = true;
@@ -910,6 +966,120 @@
                 toast.classList.add('translate-y-20', 'opacity-0');
             }, 2600);
         }
+    </script>
+
+    <!-- 雲端自動儲存與同步模組 -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // 更新頂部同步狀態顯示
+        function setSyncStatus(state, text) {
+            const dot = document.getElementById('syncDot');
+            const label = document.getElementById('syncText');
+            if (!dot || !label) return;
+
+            label.textContent = text;
+            dot.className = 'w-2 h-2 rounded-full';
+            if (state === 'saved') {
+                dot.classList.add('bg-emerald-500');
+            } else if (state === 'saving' || state === 'loading') {
+                dot.classList.add('bg-amber-400', 'animate-pulse');
+            } else {
+                dot.classList.add('bg-rose-500');
+            }
+        }
+
+        let db = null;
+        let currentUser = null;
+        let userDocRef = null;
+        let saveDebounceTimer = null;
+        let hasLoadedInitial = false;
+
+        // 執行寫入雲端
+        async function persistToCloud() {
+            if (!currentUser || !userDocRef) return;
+            try {
+                setSyncStatus('saving', '儲存中...');
+                await setDoc(userDocRef, {
+                    mastered: appState.mastered,
+                    notes: appState.notes,
+                    generalNote: appState.generalNote,
+                    updatedAt: Date.now()
+                }, { merge: true });
+                setSyncStatus('saved', '已自動儲存');
+            } catch (err) {
+                console.error('雲端儲存失敗:', err);
+                setSyncStatus('error', '儲存失敗，請稍後再試');
+            }
+        }
+
+        // 提供給主程式呼叫的排程儲存函式（文字輸入防抖動，勾選熟記立即儲存）
+        window.scheduleCloudSave = function (immediate = false) {
+            if (!currentUser || !userDocRef) return;
+            setSyncStatus('saving', '儲存中...');
+            if (saveDebounceTimer) clearTimeout(saveDebounceTimer);
+            if (immediate) {
+                persistToCloud();
+            } else {
+                saveDebounceTimer = setTimeout(persistToCloud, 600);
+            }
+        };
+
+        // 初始化雲端儲存連線
+        async function initCloudSync() {
+            try {
+                if (typeof __firebase_config === 'undefined') {
+                    setSyncStatus('error', '目前為單次離線模式');
+                    return;
+                }
+
+                const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+                const firebaseConfig = JSON.parse(__firebase_config);
+
+                const app = initializeApp(firebaseConfig);
+                const auth = getAuth(app);
+                db = getFirestore(app);
+
+                // 優先使用環境提供的驗證憑證，否則使用匿名登入
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                currentUser = auth.currentUser;
+                if (!currentUser) {
+                    setSyncStatus('error', '無法驗證身分');
+                    return;
+                }
+
+                // 使用使用者專屬的私有路徑儲存筆記與進度
+                userDocRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'studyData', 'motivationNotes');
+
+                // 即時監聽並載入已保存的筆記資料
+                onSnapshot(
+                    userDocRef,
+                    (snapshot) => {
+                        if (snapshot.exists()) {
+                            window.applyCloudData(snapshot.data(), !hasLoadedInitial);
+                        }
+                        hasLoadedInitial = true;
+                        setSyncStatus('saved', '已自動儲存');
+                    },
+                    (error) => {
+                        console.error('同步監聽錯誤:', error);
+                        setSyncStatus('error', '同步異常');
+                    }
+                );
+            } catch (err) {
+                console.error('初始化同步失敗:', err);
+                setSyncStatus('error', '同步連線失敗');
+            }
+        }
+
+        initCloudSync();
     </script>
 </body>
 </html>
