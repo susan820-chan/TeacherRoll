@@ -95,10 +95,13 @@
 
                 <!-- 總進度與功能按鈕 -->
                 <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-                    <div id="sync-status-badge" class="flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1.5 rounded-xl text-[11px] font-bold">
+                    <button onclick="manualSyncNow()" id="sync-status-badge" title="點擊手動重新同步" class="flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1.5 rounded-xl text-[11px] font-bold hover:opacity-80 transition-opacity">
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                         <span id="sync-status-text">雲端連線中...</span>
-                    </div>
+                    </button>
+                    <button onclick="openBackupModal()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition-colors">
+                        <span>💾 備份／還原</span>
+                    </button>
                     <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700">
                         <span class="w-2 h-2 rounded-full bg-teal-500"></span>
                         <span>已完成：<strong id="completed-count" class="text-teal-700">0</strong> / <span id="total-units-count">20</span> 單元</span>
@@ -321,6 +324,32 @@
         </div>
     </div>
 
+    <!-- 進度備份／還原 Modal -->
+    <div id="backup-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div>
+                    <h3 class="font-bold text-base sm:text-lg text-slate-900">💾 學習進度備份與還原</h3>
+                    <p class="text-xs text-slate-500">平時會自動雲端存檔；這裡可手動複製或貼上備份碼（含錯題本與 AI 單元）</p>
+                </div>
+                <button onclick="closeBackupModal()" class="p-2 rounded-lg text-slate-500 hover:bg-slate-200 transition-colors">✕</button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="backup-textarea" class="text-xs font-bold text-slate-700">進度備份碼（JSON）</label>
+                        <button onclick="copyBackupData()" class="px-3 py-1 rounded-lg bg-teal-600 text-white text-xs font-bold hover:bg-teal-700 transition-colors">📋 複製目前進度</button>
+                    </div>
+                    <textarea id="backup-textarea" rows="6" class="w-full p-3 rounded-xl border border-slate-300 text-xs font-mono text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500" placeholder="可貼上先前複製的備份碼，再點擊下方還原進度..."></textarea>
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button onclick="closeBackupModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200">關閉</button>
+                    <button onclick="restoreBackupData()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700">⬆️ 還原此備份碼</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- 頁尾 -->
     <footer class="bg-white border-t border-slate-200 py-4 mt-8">
         <div class="max-w-6xl mx-auto px-4 text-center text-xs text-slate-400">
@@ -331,7 +360,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         /* ==================== 內建 20 個中等教檢高頻單元 ==================== */
         let units = [
@@ -420,19 +449,53 @@
         let auth = null;
         let currentUser = null;
         let appId = 'default-app-id';
+        let isCloudReady = false;
+        let hasPendingLocalChanges = false;
+        let unsubMistakes = null;
+        let unsubAiUnits = null;
+        let unsubProgress = null;
 
-        /* ==================== 雲端自動存檔（Firestore） ==================== */
+        /* ==================== 雲端自動存檔（Firestore 獨立集合＋即時同步） ==================== */
         function setSyncBadge(text, state = 'ok') {
             const badge = document.getElementById('sync-status-badge');
             const label = document.getElementById('sync-status-text');
             if (!badge || !label) return;
             label.textContent = text;
             if (state === 'saving') {
-                badge.className = 'flex items-center gap-1.5 bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-1.5 rounded-xl text-[11px] font-bold';
+                badge.className = 'flex items-center gap-1.5 bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-1.5 rounded-xl text-[11px] font-bold hover:opacity-80 transition-opacity';
             } else if (state === 'offline') {
-                badge.className = 'flex items-center gap-1.5 bg-slate-100 text-slate-600 border border-slate-200 px-2.5 py-1.5 rounded-xl text-[11px] font-bold';
+                badge.className = 'flex items-center gap-1.5 bg-slate-100 text-slate-600 border border-slate-200 px-2.5 py-1.5 rounded-xl text-[11px] font-bold hover:opacity-80 transition-opacity';
             } else {
-                badge.className = 'flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1.5 rounded-xl text-[11px] font-bold';
+                badge.className = 'flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1.5 rounded-xl text-[11px] font-bold hover:opacity-80 transition-opacity';
+            }
+        }
+
+        function getProgressDocRef() {
+            return doc(db, 'artifacts', appId, 'users', currentUser.uid, 'studyProgress', 'main');
+        }
+        function getMistakesColRef() {
+            return collection(db, 'artifacts', appId, 'users', currentUser.uid, 'mistakes');
+        }
+        function getAiUnitsColRef() {
+            return collection(db, 'artifacts', appId, 'users', currentUser.uid, 'aiUnits');
+        }
+
+        function mergeAIUnitIntoList(unitObj) {
+            if (!unitObj || typeof unitObj.id !== 'number') return;
+            const existingIdx = units.findIndex(u => u.id === unitObj.id || (u.isAI && u.title === unitObj.title));
+            if (existingIdx === -1) {
+                units.push({ ...unitObj, isAI: true });
+            } else if (units[existingIdx].isAI) {
+                units[existingIdx] = { ...unitObj, isAI: true };
+            }
+            units.sort((a, b) => a.id - b.id);
+        }
+
+        function mergeMistakeIntoList(mObj) {
+            if (!mObj || !mObj.q) return;
+            if (!mistakes.some(m => m.q === mObj.q)) {
+                mistakes.push(mObj);
+                mistakes.sort((a, b) => (b.id || 0) - (a.id || 0));
             }
         }
 
@@ -440,7 +503,7 @@
             try {
                 appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
                 if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-                    setSyncBadge('單機模式（本頁有效）', 'offline');
+                    setSyncBadge('單機模式（可用備份碼）', 'offline');
                     return;
                 }
                 const firebaseConfig = JSON.parse(__firebase_config);
@@ -448,97 +511,353 @@
                 auth = getAuth(app);
                 db = getFirestore(app);
 
-                // 先完成登入驗證再存取資料
+                // 先完成登入驗證（優先使用自訂憑證，失敗則自動退回匿名登入）
                 if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
-                    currentUser = cred.user;
+                    try {
+                        const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                        currentUser = cred.user;
+                    } catch (tokenErr) {
+                        console.warn('自訂憑證登入失敗，改用匿名登入：', tokenErr);
+                        const cred = await signInAnonymously(auth);
+                        currentUser = cred.user;
+                    }
                 } else {
                     const cred = await signInAnonymously(auth);
                     currentUser = cred.user;
                 }
 
                 if (!currentUser) return;
-                await loadProgressFromCloud();
-                setSyncBadge('☁️ 進度已自動同步', 'ok');
+                isCloudReady = true;
+
+                // 啟動即時同步監聽（進度、錯題本、AI 單元分開儲存與監聽）
+                await loadAndSubscribeCloud();
+
+                // 若使用者在雲端連線完成前就已操作，立刻補存所有資料
+                if (hasPendingLocalChanges) {
+                    await flushAllLocalDataToCloud();
+                }
+
+                setSyncBadge('☁️ 雲端已同步', 'ok');
             } catch (err) {
                 console.error('雲端同步初始化失敗：', err);
-                setSyncBadge('本頁暫存模式', 'offline');
+                setSyncBadge('暫存模式（點擊重試）', 'offline');
             }
         }
 
-        async function loadProgressFromCloud() {
+        async function loadAndSubscribeCloud() {
             if (!currentUser || !db) return;
-            try {
-                const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'studyProgress', 'main');
-                const snap = await getDoc(ref);
-                if (!snap.exists()) return;
 
-                const data = snap.data();
-                if (Array.isArray(data.completedUnitIds)) {
-                    completedUnitIds = new Set(data.completedUnitIds);
+            // 1. 讀取主進度文件（並相容舊版 mistakesJson / aiUnitsJson）
+            const progRef = getProgressDocRef();
+            const initialSnap = await getDoc(progRef);
+            if (initialSnap.exists()) {
+                applyProgressData(initialSnap.data());
+            }
+
+            if (unsubProgress) unsubProgress();
+            unsubProgress = onSnapshot(
+                progRef,
+                (snap) => {
+                    if (snap.exists()) {
+                        applyProgressData(snap.data());
+                    }
+                },
+                (err) => {
+                    console.error('監聽學習進度失敗：', err);
                 }
-                if (Array.isArray(data.visitedUnitIds)) {
-                    visitedUnitIds = new Set(data.visitedUnitIds);
-                }
-                if (data.unitScores && typeof data.unitScores === 'object') {
-                    unitScores = data.unitScores;
-                }
-                if (typeof data.mistakesJson === 'string') {
-                    try { mistakes = JSON.parse(data.mistakesJson); } catch (e) {}
-                }
-                if (typeof data.aiUnitsJson === 'string') {
-                    try {
-                        const savedAiUnits = JSON.parse(data.aiUnitsJson);
-                        if (Array.isArray(savedAiUnits)) {
-                            savedAiUnits.forEach(u => {
-                                if (!units.some(existing => existing.id === u.id)) {
-                                    units.push(u);
-                                }
+            );
+
+            // 2. 即時監聽「錯題本」獨立集合
+            if (unsubMistakes) unsubMistakes();
+            unsubMistakes = onSnapshot(
+                getMistakesColRef(),
+                (snapshot) => {
+                    const cloudMistakes = [];
+                    snapshot.forEach(docSnap => {
+                        const d = docSnap.data();
+                        if (d && d.q) cloudMistakes.push(d);
+                    });
+                    // 以雲端集合為基準並保留尚未送出的本地錯題
+                    if (cloudMistakes.length > 0 || !hasPendingLocalChanges) {
+                        const merged = [...cloudMistakes];
+                        if (hasPendingLocalChanges) {
+                            mistakes.forEach(localM => {
+                                if (!merged.some(cm => cm.q === localM.q)) merged.push(localM);
                             });
                         }
-                    } catch (e) {}
+                        merged.sort((a, b) => (b.id || 0) - (a.id || 0));
+                        mistakes = merged;
+                        updateGlobalStats();
+                        const modal = document.getElementById('mistakes-modal');
+                        if (modal && !modal.classList.contains('hidden')) {
+                            renderMistakesModalList();
+                        }
+                    }
+                },
+                (err) => {
+                    console.error('監聽錯題本失敗：', err);
                 }
-                if (typeof data.lastVisitedUnitId === 'number') {
-                    lastVisitedUnitId = data.lastVisitedUnitId;
-                }
-                if (data.lastVisitedMode === 'study' || data.lastVisitedMode === 'quiz') {
-                    lastVisitedMode = data.lastVisitedMode;
-                }
-                if (typeof data.autoAIEnabled === 'boolean') {
-                    const toggle = document.getElementById('auto-ai-toggle');
-                    if (toggle) toggle.checked = data.autoAIEnabled;
-                }
+            );
 
-                updateGlobalStats();
-                renderResumeBanner();
-                renderUnitsGrid();
-            } catch (err) {
-                console.error('讀取雲端進度失敗：', err);
+            // 3. 即時監聽「AI 生成單元」獨立集合
+            if (unsubAiUnits) unsubAiUnits();
+            unsubAiUnits = onSnapshot(
+                getAiUnitsColRef(),
+                (snapshot) => {
+                    snapshot.forEach(docSnap => {
+                        const d = docSnap.data();
+                        if (!d || typeof d.id !== 'number') return;
+                        try {
+                            const items = typeof d.itemsJson === 'string' ? JSON.parse(d.itemsJson) : (Array.isArray(d.items) ? d.items : []);
+                            const quiz = typeof d.quizJson === 'string' ? JSON.parse(d.quizJson) : (Array.isArray(d.quiz) ? d.quiz : []);
+                            if (items.length > 0 && quiz.length > 0) {
+                                mergeAIUnitIntoList({
+                                    id: d.id,
+                                    type: d.type || 'confusable',
+                                    isAI: true,
+                                    title: d.title || `AI 擴充單元 ${d.id}`,
+                                    items,
+                                    quiz
+                                });
+                            }
+                        } catch (parseErr) {
+                            console.error('解析雲端 AI 單元失敗：', parseErr);
+                        }
+                    });
+                    updateGlobalStats();
+                    renderResumeBanner();
+                    renderUnitsGrid();
+                },
+                (err) => {
+                    console.error('監聽 AI 單元失敗：', err);
+                }
+            );
+        }
+
+        function applyProgressData(data) {
+            if (!data) return;
+            if (Array.isArray(data.completedUnitIds)) {
+                data.completedUnitIds.forEach(id => completedUnitIds.add(id));
             }
+            if (Array.isArray(data.visitedUnitIds)) {
+                data.visitedUnitIds.forEach(id => visitedUnitIds.add(id));
+            }
+            if (data.unitScores && typeof data.unitScores === 'object') {
+                unitScores = { ...data.unitScores, ...unitScores };
+            }
+            // 相容舊版單檔儲存的錯題與 AI 單元
+            if (typeof data.mistakesJson === 'string') {
+                try {
+                    const legacyMistakes = JSON.parse(data.mistakesJson);
+                    if (Array.isArray(legacyMistakes)) {
+                        legacyMistakes.forEach(m => mergeMistakeIntoList(m));
+                    }
+                } catch (e) {}
+            }
+            if (typeof data.aiUnitsJson === 'string') {
+                try {
+                    const legacyAiUnits = JSON.parse(data.aiUnitsJson);
+                    if (Array.isArray(legacyAiUnits)) {
+                        legacyAiUnits.forEach(u => mergeAIUnitIntoList(u));
+                    }
+                } catch (e) {}
+            }
+            if (typeof data.lastVisitedUnitId === 'number' && !lastVisitedUnitId) {
+                lastVisitedUnitId = data.lastVisitedUnitId;
+            }
+            if ((data.lastVisitedMode === 'study' || data.lastVisitedMode === 'quiz') && !activeUnitId) {
+                lastVisitedMode = data.lastVisitedMode;
+            }
+            if (typeof data.autoAIEnabled === 'boolean') {
+                const toggle = document.getElementById('auto-ai-toggle');
+                if (toggle) toggle.checked = data.autoAIEnabled;
+            }
+
+            updateGlobalStats();
+            renderResumeBanner();
+            renderUnitsGrid();
         }
 
         async function saveProgressToCloud() {
-            if (!currentUser || !db) return;
-            setSyncBadge('☁️ 儲存進度中...', 'saving');
+            if (!currentUser || !db || !isCloudReady) {
+                hasPendingLocalChanges = true;
+                return;
+            }
+            setSyncBadge('☁️ 儲存中...', 'saving');
             try {
-                const aiUnits = units.filter(u => u.isAI);
                 const autoAIEl = document.getElementById('auto-ai-toggle');
-                const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'studyProgress', 'main');
-                await setDoc(ref, {
+                await setDoc(getProgressDocRef(), {
                     completedUnitIds: Array.from(completedUnitIds),
                     visitedUnitIds: Array.from(visitedUnitIds),
                     unitScores,
-                    mistakesJson: JSON.stringify(mistakes),
-                    aiUnitsJson: JSON.stringify(aiUnits),
-                    lastVisitedUnitId,
-                    lastVisitedMode,
+                    lastVisitedUnitId: lastVisitedUnitId ?? null,
+                    lastVisitedMode: lastVisitedMode || 'study',
                     autoAIEnabled: autoAIEl ? autoAIEl.checked : true,
                     updatedAt: Date.now()
                 }, { merge: true });
-                setSyncBadge('☁️ 進度已自動儲存', 'ok');
+                setSyncBadge('☁️ 已自動存檔', 'ok');
             } catch (err) {
-                console.error('儲存雲端進度失敗：', err);
-                setSyncBadge('儲存暫時失敗', 'offline');
+                console.error('儲存學習進度失敗：', err);
+                hasPendingLocalChanges = true;
+                setSyncBadge('存檔失敗（點擊重試）', 'offline');
+            }
+        }
+
+        async function saveMistakeToCloud(mistakeObj) {
+            if (!currentUser || !db || !isCloudReady) {
+                hasPendingLocalChanges = true;
+                return;
+            }
+            setSyncBadge('☁️ 儲存錯題...', 'saving');
+            try {
+                const mRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'mistakes', String(mistakeObj.id));
+                await setDoc(mRef, {
+                    id: mistakeObj.id,
+                    unitTitle: String(mistakeObj.unitTitle || ''),
+                    q: String(mistakeObj.q || ''),
+                    correctOpt: String(mistakeObj.correctOpt || ''),
+                    explain: String(mistakeObj.explain || ''),
+                    savedAt: Date.now()
+                });
+                setSyncBadge('☁️ 錯題已存檔', 'ok');
+            } catch (err) {
+                console.error('儲存錯題失敗：', err);
+                hasPendingLocalChanges = true;
+                setSyncBadge('錯題存檔失敗', 'offline');
+            }
+        }
+
+        async function deleteMistakeFromCloud(mistakeId) {
+            if (!currentUser || !db || !isCloudReady) {
+                hasPendingLocalChanges = true;
+                return;
+            }
+            try {
+                const mRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'mistakes', String(mistakeId));
+                await deleteDoc(mRef);
+                setSyncBadge('☁️ 錯題已更新', 'ok');
+            } catch (err) {
+                console.error('刪除雲端錯題失敗：', err);
+            }
+        }
+
+        async function saveAIUnitToCloud(unitObj) {
+            if (!currentUser || !db || !isCloudReady) {
+                hasPendingLocalChanges = true;
+                return;
+            }
+            setSyncBadge('☁️ 儲存 AI 單元...', 'saving');
+            try {
+                const uRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'aiUnits', `unit_${unitObj.id}`);
+                await setDoc(uRef, {
+                    id: unitObj.id,
+                    type: unitObj.type || 'confusable',
+                    isAI: true,
+                    title: String(unitObj.title || ''),
+                    itemsJson: JSON.stringify(unitObj.items || []),
+                    quizJson: JSON.stringify(unitObj.quiz || []),
+                    createdAt: Date.now()
+                });
+                setSyncBadge('☁️ AI 單元已存檔', 'ok');
+            } catch (err) {
+                console.error('儲存 AI 單元失敗：', err);
+                hasPendingLocalChanges = true;
+                setSyncBadge('AI 單元存檔失敗', 'offline');
+            }
+        }
+
+        async function flushAllLocalDataToCloud() {
+            if (!currentUser || !db || !isCloudReady) return;
+            setSyncBadge('☁️ 補存所有進度...', 'saving');
+            try {
+                await saveProgressToCloud();
+                for (const m of mistakes) {
+                    await saveMistakeToCloud(m);
+                }
+                for (const u of units.filter(u => u.isAI)) {
+                    await saveAIUnitToCloud(u);
+                }
+                hasPendingLocalChanges = false;
+                setSyncBadge('☁️ 全部進度已同步', 'ok');
+            } catch (err) {
+                console.error('補存進度失敗：', err);
+            }
+        }
+
+        async function manualSyncNow() {
+            if (!isCloudReady) {
+                await initCloudSync();
+            } else {
+                await flushAllLocalDataToCloud();
+                showToast('☁️ 雲端同步完成', `已同步 ${completedUnitIds.size} 個完成單元、${mistakes.length} 筆錯題與 ${units.filter(u => u.isAI).length} 個 AI 單元。`, 'success');
+            }
+        }
+
+        /* ==================== 手動備份／還原（雙重保險） ==================== */
+        function openBackupModal() {
+            const modal = document.getElementById('backup-modal');
+            const textarea = document.getElementById('backup-textarea');
+            const payload = {
+                completedUnitIds: Array.from(completedUnitIds),
+                visitedUnitIds: Array.from(visitedUnitIds),
+                unitScores,
+                lastVisitedUnitId,
+                lastVisitedMode,
+                mistakes,
+                aiUnits: units.filter(u => u.isAI)
+            };
+            textarea.value = JSON.stringify(payload);
+            modal.classList.remove('hidden');
+        }
+
+        function closeBackupModal() {
+            document.getElementById('backup-modal').classList.add('hidden');
+        }
+
+        function copyBackupData() {
+            const textarea = document.getElementById('backup-textarea');
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('📋 已複製進度備份碼', '你可以把這段文字存到記事本，隨時貼回這裡還原所有進度！', 'success');
+            } catch (err) {
+                showToast('請手動複製', '請全選框內文字後按 Ctrl+C / Cmd+C 複製。', 'info');
+            }
+        }
+
+        async function restoreBackupData() {
+            const textarea = document.getElementById('backup-textarea');
+            try {
+                const parsed = JSON.parse(textarea.value.trim());
+                if (Array.isArray(parsed.completedUnitIds)) {
+                    completedUnitIds = new Set(parsed.completedUnitIds);
+                }
+                if (Array.isArray(parsed.visitedUnitIds)) {
+                    visitedUnitIds = new Set(parsed.visitedUnitIds);
+                }
+                if (parsed.unitScores && typeof parsed.unitScores === 'object') {
+                    unitScores = parsed.unitScores;
+                }
+                if (typeof parsed.lastVisitedUnitId === 'number') {
+                    lastVisitedUnitId = parsed.lastVisitedUnitId;
+                }
+                if (parsed.lastVisitedMode === 'study' || parsed.lastVisitedMode === 'quiz') {
+                    lastVisitedMode = parsed.lastVisitedMode;
+                }
+                if (Array.isArray(parsed.mistakes)) {
+                    parsed.mistakes.forEach(m => mergeMistakeIntoList(m));
+                }
+                if (Array.isArray(parsed.aiUnits)) {
+                    parsed.aiUnits.forEach(u => mergeAIUnitIntoList(u));
+                }
+                updateGlobalStats();
+                renderResumeBanner();
+                renderUnitsGrid();
+                await flushAllLocalDataToCloud();
+                closeBackupModal();
+                showToast('✅ 進度還原成功', '已載入你的學習紀錄、錯題本與 AI 新增單元！', 'success');
+            } catch (err) {
+                showToast('備份碼格式錯誤', '請確認貼上的是完整的 JSON 備份碼。', 'error');
             }
         }
 
@@ -943,23 +1262,28 @@
         /* ==================== 錯題本管理 ==================== */
         function addMistake(unitTitle, q, correctOpt, explain) {
             if (!mistakes.some(m => m.q === q)) {
-                mistakes.unshift({ id: Date.now(), unitTitle, q, correctOpt, explain });
+                const newMistake = { id: Date.now(), unitTitle, q, correctOpt, explain };
+                mistakes.unshift(newMistake);
                 updateGlobalStats();
+                saveMistakeToCloud(newMistake);
                 saveProgressToCloud();
             }
         }
 
         function openMistakesModal() {
-            const modal = document.getElementById('mistakes-modal');
+            document.getElementById('mistakes-modal').classList.remove('hidden');
+            renderMistakesModalList();
+        }
+
+        function renderMistakesModalList() {
             const list = document.getElementById('mistakes-list');
-            modal.classList.remove('hidden');
 
             if (mistakes.length === 0) {
                 list.innerHTML = `
                     <div class="text-center py-10 space-y-2">
                         <div class="text-3xl">🌟</div>
                         <p class="font-bold text-slate-700 text-sm">目前沒有錯題！</p>
-                        <p class="text-xs text-slate-400">作答單元測驗時，答錯的題目會自動記錄在這裡。</p>
+                        <p class="text-xs text-slate-400">作答單元測驗時，答錯的題目會自動記錄在這裡並雲端存檔。</p>
                     </div>
                 `;
                 return;
@@ -985,8 +1309,9 @@
         function removeMistake(id) {
             mistakes = mistakes.filter(m => m.id !== id);
             updateGlobalStats();
+            deleteMistakeFromCloud(id);
             saveProgressToCloud();
-            openMistakesModal();
+            renderMistakesModalList();
         }
 
         function closeMistakesModal() {
@@ -1054,7 +1379,7 @@
             if (isGeneratingAI) return;
             isGeneratingAI = true;
 
-            const nextId = units.length + 1;
+            const nextId = Math.max(20, ...units.map(u => u.id)) + 1;
             const nextType = nextId % 2 === 1 ? 'confusable' : 'idiom';
             const typeName = nextType === 'confusable' ? '形似字辨析' : '易錯成語';
 
@@ -1169,15 +1494,16 @@
             }
 
             if (newUnit) {
-                units.push(newUnit);
+                mergeAIUnitIntoList(newUnit);
                 updateGlobalStats();
                 renderUnitsGrid();
-                saveProgressToCloud();
+                await saveAIUnitToCloud(newUnit);
+                await saveProgressToCloud();
 
                 showToast(
                     usedFallback
                         ? `📚 已為你加開「單元 ${String(newUnit.id).padStart(2, '0')}」（備用精選題庫）`
-                        : `✨ AI 已新增「單元 ${String(newUnit.id).padStart(2, '0')}」！`,
+                        : `✨ AI 已新增「單元 ${String(newUnit.id).padStart(2, '0')}」並自動存檔！`,
                     `主題：${newUnit.title}（點擊單元卡片即可開始學習）`,
                     'ai'
                 );
@@ -1201,6 +1527,11 @@
             openMistakesModal,
             closeMistakesModal,
             removeMistake,
+            openBackupModal,
+            closeBackupModal,
+            copyBackupData,
+            restoreBackupData,
+            manualSyncNow,
             triggerAIGenerateUnit,
             setFilter,
             toggleAutoAI,
