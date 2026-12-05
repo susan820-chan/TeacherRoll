@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>教育心理學特訓｜四大智力理論全景記憶網頁</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* 3D 翻卡動畫 */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.55s cubic-bezier(0.4, 0.2, 0.2, 1);
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+
+        /* 主動回憶遮蔽模式樣式 */
+        .cloze-item {
+            transition: all 0.22s ease;
+            cursor: pointer;
+            border-radius: 0.5rem;
+        }
+        .cloze-mode .cloze-item:not(.revealed) {
+            background-color: #e2e8f0 !important;
+            color: transparent !important;
+            border-color: #cbd5e1 !important;
+            user-select: none;
+            position: relative;
+        }
+        .cloze-mode .cloze-item:not(.revealed) * {
+            color: transparent !important;
+            background-color: transparent !important;
+            border-color: transparent !important;
+        }
+        .cloze-mode .cloze-item:not(.revealed)::after {
+            content: "點擊揭曉";
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #475569;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+        }
+        .cloze-mode .cloze-item:not(.revealed):hover {
+            background-color: #cbd5e1 !important;
+        }
+
+        /* 隱藏橫向捲軸 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-900">
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 py-3.5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-cyan-600 flex items-center justify-center text-white font-black text-lg shadow-sm shrink-0">
+                        智
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">四大智力理論全景特訓</h1>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">教檢／教甄必考</span>
+                        </div>
+                        <p class="text-xs text-slate-500">Sternberg 三元論 × Cattell 流體晶體 × Guilford 結構論 × Gardner 多元智力</p>
+                    </div>
+                </div>
+
+                <!-- 學習進度徽章 -->
+                <div class="flex items-center gap-2 bg-slate-100 px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-600 self-start sm:self-auto">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span>已熟記翻卡：<strong id="mastered-count" class="text-slate-900">0</strong> / <span id="total-cards-count">16</span></span>
+                </div>
+            </div>
+
+            <!-- 主分頁導覽 -->
+            <nav class="flex gap-1.5 sm:gap-2 mt-3.5 overflow-x-auto no-scrollbar pb-1" role="tablist">
+                <button onclick="switchTab('sternberg')" id="tab-sternberg" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all bg-indigo-600 text-white shadow-sm">
+                    1. Sternberg 智力三元論
+                </button>
+                <button onclick="switchTab('others')" id="tab-others" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
+                    2. Cattell・Guilford・Gardner
+                </button>
+                <button onclick="switchTab('flashcards')" id="tab-flashcards" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
+                    3. 3D 翻卡主動回憶
+                </button>
+                <button onclick="switchTab('quiz')" id="tab-quiz" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
+                    4. 教檢陷阱題特訓
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 sm:py-8">
+
+        <!-- ==================== 分頁 1：Sternberg 智力三元論 ==================== -->
+        <section id="section-sternberg" class="tab-section space-y-7">
+
+            <!-- 核心導言與遮蔽開關 -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="space-y-1.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">組合性（分析）＝腦內認知</span>
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200">經驗（創造）＝新舊經驗與自動化</span>
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">肆應性（實用）＝外在環境生存</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-600">
+                        核心主張：<strong>智力不等於智商</strong>（傳統 IQ 多只測語文與數學）。開啟右側遮蔽模式，可點擊表格逐格自我檢測！
+                    </p>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="sternberg-cloze-btn" onclick="toggleSternbergCloze()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-all shadow-sm">
+                        👁️ 開啟「遮蔽背誦模式」
+                    </button>
+                    <button id="sternberg-reveal-all" onclick="revealAllIn('sternberg-table-wrap')" class="hidden px-3 py-2.5 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100">
+                        全部顯示
+                    </button>
+                </div>
+            </div>
+
+            <!-- 1. 智力三元論完整比較表 -->
+            <div id="sternberg-table-wrap" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 bg-slate-50/80 border-b border-slate-200">
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900">斯滕伯格（Robert Sternberg）智力三元論完整比較表</h2>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[700px] text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-200">
+                                <th class="p-4 bg-slate-50 font-bold text-slate-600 w-[15%]">比較向度</th>
+                                <th class="p-4 bg-blue-50/70 font-bold text-blue-900 w-[28.3%]">組合性智力<br><span class="text-xs font-normal text-blue-600">Componential Intelligence</span></th>
+                                <th class="p-4 bg-purple-50/70 font-bold text-purple-900 w-[28.3%]">經驗智力<br><span class="text-xs font-normal text-purple-600">Experiential Intelligence</span></th>
+                                <th class="p-4 bg-amber-50/70 font-bold text-amber-900 w-[28.3%]">肆應性智力<br><span class="text-xs font-normal text-amber-700">Contextual Intelligence</span></th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200">
+                            <tr>
+                                <td class="p-4 font-bold text-slate-700 bg-slate-50/40">常見別稱／俗稱</td>
+                                <td class="p-3"><div class="cloze-item p-2.5 bg-blue-50/30" onclick="toggleReveal(this)"><strong class="text-blue-800">分析性智力 (Analytical)</strong><br><span class="text-xs text-slate-500">俗稱：書呆子智慧 (Book Smart)</span></div></td>
+                                <td class="p-3"><div class="cloze-item p-2.5 bg-purple-50/30" onclick="toggleReveal(this)"><strong class="text-purple-800">創造性智力 (Creative)</strong><br><span class="text-xs text-slate-500">俗稱：創意鬼才</span></div></td>
+                                <td class="p-3"><div class="cloze-item p-2.5 bg-amber-50/30" onclick="toggleReveal(this)"><strong class="text-amber-800">實用／實踐性智力 (Practical)</strong><br><span class="text-xs text-slate-500">俗稱：街頭智慧 (Street Smart) / EQ</span></div></td>
+                            </tr>
+                            <tr>
+                                <td class="p-4 font-bold text-slate-700 bg-slate-50/40">互動對象</td>
+                                <td class="p-3"><div class="cloze-item p-2.5" onclick="toggleReveal(this)"><strong>內在心理歷程</strong>（資訊處理、評估與邏輯分析）</div></td>
+                                <td class="p-3"><div class="cloze-item p-2.5" onclick="toggleReveal(this)"><strong>個人新舊經驗</strong>（觸類旁通、統合概念產生頓悟）</div></td>
+                                <td class="p-3"><div class="cloze-item p-2.5" onclick="toggleReveal(this)"><strong>外在現實環境</strong>（社會與文化脈絡、人情世故）</div></td>
+                            </tr>
+                            <tr>
+                                <td class="p-4 font-bold text-slate-700 bg-slate-50/40">核心次成分<br><span class="text-[11px] font-normal text-rose-600">★ 必背考點</span></td>
+                                <td class="p-3">
+                                    <div class="cloze-item p-2.5 space-y-1.5 text-xs sm:text-sm" onclick="toggleReveal(this)">
+                                        <div><span class="font-bold text-blue-700">1. 後設成分：</span>計畫、監控、評估策略</div>
+                                        <div><span class="font-bold text-blue-700">2. 表現成分：</span>執行解題、推理運算</div>
+                                        <div><span class="font-bold text-blue-700">3. 知識獲得成分：</span>學習新知、篩選重點</div>
+                                    </div>
+                                </td>
+                                <td class="p-3">
+                                    <div class="cloze-item p-2.5 space-y-1.5 text-xs sm:text-sm" onclick="toggleReveal(this)">
+                                        <div><span class="font-bold text-purple-700">1. 處理新奇情境：</span>面對陌生問題舉一反三、隨機應變、發揮創意</div>
+                                        <div><span class="font-bold text-purple-700">2. 資訊處理自動化：</span>熟能生巧，不費腦力即可執行</div>
+                                    </div>
+                                </td>
+                                <td class="p-3">
+                                    <div class="cloze-item p-2.5 space-y-1.5 text-xs sm:text-sm" onclick="toggleReveal(this)">
+                                        <div><span class="font-bold text-amber-800">1. 適應環境：</span>調整自己配合環境與組織文化</div>
+                                        <div><span class="font-bold text-amber-800">2. 選擇環境：</span>離開不適合處，另覓新環境</div>
+                                        <div><span class="font-bold text-amber-800">3. 塑造(創造)環境：</span>改變環境規則以配合自己</div>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="p-4 font-bold text-slate-700 bg-slate-50/40">傳統 IQ 測驗</td>
+                                <td class="p-3"><div class="cloze-item p-2.5 font-bold text-emerald-700" onclick="toggleReveal(this)">✓ 傳統 IQ 與學科考試最常測的部分</div></td>
+                                <td class="p-3"><div class="cloze-item p-2.5 font-bold text-rose-600" onclick="toggleReveal(this)">✕ 傳統 IQ 測驗測不到</div></td>
+                                <td class="p-3"><div class="cloze-item p-2.5 font-bold text-rose-600" onclick="toggleReveal(this)">✕ 傳統 IQ 測驗測不到</div></td>
+                            </tr>
+                            <tr>
+                                <td class="p-4 font-bold text-slate-700 bg-slate-50/40">生活實例</td>
+                                <td class="p-3"><div class="cloze-item p-2.5 text-xs sm:text-sm text-slate-600" onclick="toggleReveal(this)">拆解數學應用題步驟、分析兩份企劃書優缺點、規劃讀書進度表</div></td>
+                                <td class="p-3"><div class="cloze-item p-2.5 text-xs sm:text-sm text-slate-600" onclick="toggleReveal(this)">臨時沒工具用現有物品修好東西、發明新產品、藝術創作、老手盲打鍵盤</div></td>
+                                <td class="p-3"><div class="cloze-item p-2.5 text-xs sm:text-sm text-slate-600" onclick="toggleReveal(this)">看場合說話、進新公司摸清職場潛規則、發現科系不合果斷轉系、提案改制度</div></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 2. 考場秒殺口訣（三選一快速定位） -->
+            <div class="bg-gradient-to-br from-slate-900 to-indigo-950 rounded-2xl p-6 text-white shadow-md">
+                <h3 class="text-base sm:text-lg font-bold flex items-center gap-2 mb-4">
+                    <span>⚡</span> 考場秒殺口訣：抓「動詞與情境」瞬間三選一
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                    <div class="bg-white/10 border border-white/15 rounded-xl p-4 space-y-1.5">
+                        <div class="text-xs font-bold text-blue-300">關鍵字鎖定 →</div>
+                        <p class="font-bold text-white">分析、推理、規劃步驟、考試高分、記憶知識</p>
+                        <div class="pt-2 text-blue-200 font-black text-base">＝ 組合性智力（分析）</div>
+                    </div>
+                    <div class="bg-white/10 border border-white/15 rounded-xl p-4 space-y-1.5">
+                        <div class="text-xs font-bold text-purple-300">關鍵字鎖定 →</div>
+                        <p class="font-bold text-white">創意、新奇問題、突發奇想、觸類旁通、熟能生巧、自動化</p>
+                        <div class="pt-2 text-purple-200 font-black text-base">＝ 經驗智力（創造）</div>
+                    </div>
+                    <div class="bg-white/10 border border-white/15 rounded-xl p-4 space-y-1.5">
+                        <div class="text-xs font-bold text-amber-300">關鍵字鎖定 →</div>
+                        <p class="font-bold text-white">適應、人情世故、看場合說話、職場生存、換環境（選擇）、改規則（塑造）</p>
+                        <div class="pt-2 text-amber-200 font-black text-base">＝ 肆應性智力（實用）</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. 進階必考：訊息處理三歷程 & 成功智力 -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- 訊息處理的運作歷程（知識獲得成分細項） -->
+                <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-base sm:text-lg font-bold text-slate-900">🧠 訊息處理的三大運作歷程</h3>
+                        <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700">知識獲得成分</span>
+                    </div>
+                    <p class="text-xs text-slate-500">Sternberg 拆解人類如何獲得新知與產生頓悟的三個步驟：</p>
+
+                    <div class="space-y-3">
+                        <div class="p-3.5 rounded-xl bg-blue-50/50 border border-blue-100">
+                            <div class="font-bold text-blue-900 text-sm">1. 選擇性編碼（Selective Encoding｜獲得成份）</div>
+                            <p class="text-xs sm:text-sm text-slate-600 mt-1">過濾環境中的無關刺激，<strong>篩選出重要訊息</strong>。</p>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-indigo-50/50 border border-indigo-100">
+                            <div class="font-bold text-indigo-900 text-sm">2. 選擇性結合（Selective Combination｜聯結成份）</div>
+                            <p class="text-xs sm:text-sm text-slate-600 mt-1">將篩選出來的零散訊息，<strong>整合成連貫、有意義的結構</strong>。</p>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-violet-50/50 border border-violet-100">
+                            <div class="font-bold text-violet-900 text-sm">3. 選擇性比較（Selective Comparison｜應用成份）</div>
+                            <p class="text-xs sm:text-sm text-slate-600 mt-1">將新訊息與<strong>長期記憶中的既有經驗</strong>進行對比與連結。</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 成功智力與教育延伸 -->
+                <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col justify-between space-y-4">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-base sm:text-lg font-bold text-slate-900">🏆 延伸考點：成功智力（2008）</h3>
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800">Successful Intelligence</span>
+                        </div>
+                        <p class="text-sm text-slate-700 leading-relaxed bg-amber-50/40 p-4 rounded-xl border border-amber-100">
+                            Sternberg（2008）認為，成功不能只靠單一的組合性智力（高學歷／高 IQ），而是個人透過<strong>有目的地運用自身優勢來彌補短處（截長補短）</strong>，平衡三種智力，進而找出如何從生活中獲得所追求目標的能力。
+                        </p>
+                    </div>
+
+                    <div class="space-y-2.5 pt-2 border-t border-slate-100">
+                        <div class="text-xs font-bold text-slate-500 uppercase tracking-wider">教育現場連結關鍵詞</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="font-bold text-slate-900 text-sm">📚 差異化教學</div>
+                                <p class="text-xs text-slate-600 mt-1">教學與評量不該只考記憶分析，應兼顧分析、創造與實作任務，讓不同優勢的學生都能發光。</p>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="font-bold text-slate-900 text-sm">🏛️ 文化資本反思</div>
+                                <p class="text-xs text-slate-600 mt-1">不同文化背景定義的「實用／成功」標準不同，避免以單一主流 IQ 測驗貼標籤。</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 分頁 2：Cattell / Guilford / Gardner ==================== -->
+        <section id="section-others" class="tab-section hidden space-y-8">
+
+            <!-- 1. Cattell 流體智力 vs 晶體智力 -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 bg-cyan-50/70 border-b border-cyan-100 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-cyan-950">★ Cattell（卡特爾）：流體智力 (Gf) 與 晶體智力 (Gc)</h2>
+                        <p class="text-xs text-cyan-700">必考重點：生理衰退 vs. 文化累積成長</p>
+                    </div>
+                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-white text-cyan-800 border border-cyan-200">發展趨勢對比</span>
+                </div>
+
+                <div class="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    <!-- 左側文字卡片 -->
+                    <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="p-4 rounded-2xl bg-sky-50/60 border border-sky-200 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-black text-sky-900 text-base">流體智力 (Gf)</h3>
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-sky-200 text-sky-900">先天生物</span>
+                            </div>
+                            <ul class="text-xs sm:text-sm text-slate-700 space-y-1.5 list-disc list-inside">
+                                <li><strong>核心能力：</strong>解決新穎問題、抽象邏輯推理、反應速度。</li>
+                                <li><strong>影響因素：</strong>受<strong>生物神經與遺傳</strong>影響大。</li>
+                                <li><strong>年齡變化：</strong>成年早期達顛峰後，隨年齡<strong>緩慢衰退</strong>。</li>
+                            </ul>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-teal-50/60 border border-teal-200 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-black text-teal-900 text-base">晶體智力 (Gc)</h3>
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-teal-200 text-teal-900">後天經驗</span>
+                            </div>
+                            <ul class="text-xs sm:text-sm text-slate-700 space-y-1.5 list-disc list-inside">
+                                <li><strong>核心能力：</strong>詞彙、語文理解、常識、專業技能。</li>
+                                <li><strong>影響因素：</strong>受<strong>文化、教育與生活經驗</strong>累積。</li>
+                                <li><strong>年齡變化：</strong>隨年齡<strong>持續增長，不會衰退</strong>。</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- 右側 SVG 視覺曲線圖 -->
+                    <div class="lg:col-span-5 bg-slate-50 rounded-2xl p-4 border border-slate-200">
+                        <div class="text-xs font-bold text-slate-600 mb-2 text-center">📈 年齡與智力發展趨勢示意圖</div>
+                        <svg viewBox="0 0 320 175" class="w-full h-auto">
+                            <!-- 座標軸 -->
+                            <line x1="35" y1="145" x2="300" y2="145" stroke="#94a3b8" stroke-width="1.5"/>
+                            <line x1="35" y1="20" x2="35" y2="145" stroke="#94a3b8" stroke-width="1.5"/>
+                            <!-- 標籤 -->
+                            <text x="165" y="166" text-anchor="middle" font-size="10" fill="#64748b" font-weight="bold">年齡（幼年 → 成年 → 老年）</text>
+                            <text x="18" y="85" text-anchor="middle" font-size="10" fill="#64748b" font-weight="bold" transform="rotate(-90 18 85)">能力水準</text>
+                            <!-- 晶體智力曲線 Gc (持續上升趨穩) -->
+                            <path d="M 40 135 Q 110 95, 180 65 T 290 32" fill="none" stroke="#0d9488" stroke-width="3" stroke-linecap="round"/>
+                            <text x="235" y="28" font-size="11" fill="#0f766e" font-weight="bold">晶體智力 (Gc) 持續增長</text>
+                            <!-- 流體智力曲線 Gf (成年顛峰後緩慢衰退) -->
+                            <path d="M 40 135 Q 100 35, 135 45 T 290 105" fill="none" stroke="#0284c7" stroke-width="3" stroke-dasharray="6,3" stroke-linecap="round"/>
+                            <circle cx="130" cy="45" r="4" fill="#0284c7"/>
+                            <text x="130" y="34" text-anchor="middle" font-size="9.5" fill="#0369a1" font-weight="bold">成年顛峰</text>
+                            <text x="225" y="118" font-size="11" fill="#0369a1" font-weight="bold">流體智力 (Gf) 緩慢衰退</text>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Guilford 智力結構論 (SI) 與擴散思考四力 -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 bg-rose-50/70 border-b border-rose-100 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-rose-950">★ Guilford（吉爾福特）：智力結構論 (SI) 與創造力</h2>
+                        <p class="text-xs text-rose-700">立體三維模型 ＋ 擴散思考（Divergent Thinking）四大指標</p>
+                    </div>
+                    <div class="px-3.5 py-1.5 rounded-xl bg-rose-600 text-white text-xs sm:text-sm font-black shadow-sm">
+                        內容 (5) × 運作 (6) × 產物 (6) ＝ 180 種獨立能力
+                    </div>
+                </div>
+
+                <div class="p-5 sm:p-6 space-y-5">
+                    <div class="bg-rose-50/40 border border-rose-100 rounded-xl p-4 text-sm text-slate-700">
+                        <strong>💡 教檢必考重點：</strong>在思維運作中，<strong>「擴散思維（Divergent Thinking）」</strong>常被用來解釋人類的<strong>創造力</strong>！點選下方四張卡片記住四大指標的差別（最愛考「變通力 vs. 獨創力」）：
+                    </div>
+
+                    <!-- 擴散思考四力互動卡片 -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="p-4 rounded-2xl border-2 border-rose-100 bg-white hover:border-rose-300 transition-all space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-lg font-black text-rose-700">1. 流暢力</span>
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-700">量</span>
+                            </div>
+                            <p class="text-xs sm:text-sm font-bold text-slate-800">點子「數量多」</p>
+                            <p class="text-xs text-slate-600 leading-relaxed">在有限時間內能想出大量想法。例如：一分鐘內說出 20 種迴紋針的用途。</p>
+                        </div>
+
+                        <div class="p-4 rounded-2xl border-2 border-orange-100 bg-white hover:border-orange-300 transition-all space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-lg font-black text-orange-700">2. 變通力</span>
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-orange-100 text-orange-700">類</span>
+                            </div>
+                            <p class="text-xs sm:text-sm font-bold text-slate-800">類別廣、差異大、舉一反三</p>
+                            <p class="text-xs text-slate-600 leading-relaxed">思考面向能跳脫單一框架、跨領域轉換。例如：把磚塊拿來蓋房、當武器、壓紙、磨刀（橫跨多類別）。</p>
+                        </div>
+
+                        <div class="p-4 rounded-2xl border-2 border-fuchsia-100 bg-white hover:border-fuchsia-300 transition-all space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-lg font-black text-fuchsia-700">3. 獨創力</span>
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-fuchsia-100 text-fuchsia-700">新</span>
+                            </div>
+                            <p class="text-xs sm:text-sm font-bold text-slate-800">點子「新穎獨特」</p>
+                            <p class="text-xs text-slate-600 leading-relaxed">別人想不到的稀奇主意，具有高度原創性與罕見度。</p>
+                        </div>
+
+                        <div class="p-4 rounded-2xl border-2 border-indigo-100 bg-white hover:border-indigo-300 transition-all space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-lg font-black text-indigo-700">4. 精進力</span>
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-indigo-100 text-indigo-700">細</span>
+                            </div>
+                            <p class="text-xs sm:text-sm font-bold text-slate-800">補充細節、錦上添花</p>
+                            <p class="text-xs text-slate-600 leading-relaxed">在原本的想法上增添細節、修飾完善，使其更具體豐富。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Gardner 多元智力論 (MI) -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 bg-emerald-50/70 border-b border-emerald-100 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-emerald-950">★ Gardner（加德納）：多元智力論（8 種獨立智力）</h2>
+                        <p class="text-xs text-emerald-700">點擊下方 8 個智力方塊，查看教學應用與核心特徵</p>
+                    </div>
+                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-white text-emerald-800 border border-emerald-200">因材施教核心理論</span>
+                </div>
+
+                <div class="p-5 sm:p-6 space-y-5">
+                    <!-- 8 種智力互動方格 -->
+                    <div id="gardner-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <!-- 由 JS 渲染 -->
+                    </div>
+
+                    <!-- 點擊後顯示細節 -->
+                    <div id="gardner-detail-box" class="bg-emerald-50/60 border border-emerald-200 rounded-xl p-4 text-sm text-emerald-950">
+                        <strong id="gardner-detail-title">👉 點擊上方任一種智力</strong>
+                        <p id="gardner-detail-desc" class="text-xs sm:text-sm text-emerald-800 mt-1">查看該智力的核心表現與課堂因材施教策略。</p>
+                    </div>
+
+                    <!-- 教檢三大必考觀念 -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-100 text-xs sm:text-sm">
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="font-bold text-slate-900">1. 智力不等於智商</div>
+                            <p class="text-slate-600 mt-1">8 種智力彼此<strong>相對獨立</strong>，某項弱不代表整體不聰明。</p>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="font-bold text-slate-900">2. 可塑性與感官迷思</div>
+                            <p class="text-slate-600 mt-1">智力具有<strong>大腦可塑性</strong>，且<strong>不強制綁定特定感官</strong>（例：盲人也能有極佳空間智力）。</p>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="font-bold text-slate-900">3. 教育應用</div>
+                            <p class="text-slate-600 mt-1">評量應多元化，發掘學生<strong>優勢智力</strong>並實施<strong>因材施教</strong>。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 分頁 3：3D 翻卡主動回憶 ==================== -->
+        <section id="section-flashcards" class="tab-section hidden space-y-6">
+            
+            <!-- 篩選與洗牌 -->
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="filterCards('all')" data-filter="all" class="card-filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white transition-all">全部 (16)</button>
+                    <button onclick="filterCards('sternberg')" data-filter="sternberg" class="card-filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">Sternberg</button>
+                    <button onclick="filterCards('cattell')" data-filter="cattell" class="card-filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">Cattell</button>
+                    <button onclick="filterCards('guilford')" data-filter="guilford" class="card-filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">Guilford</button>
+                    <button onclick="filterCards('gardner')" data-filter="gardner" class="card-filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">Gardner</button>
+                </div>
+                <button onclick="shuffleCards()" class="text-xs sm:text-sm font-bold text-slate-600 hover:text-indigo-600 px-3 py-1.5 rounded-xl hover:bg-slate-100 transition-colors">
+                    🔀 隨機洗牌
+                </button>
+            </div>
+
+            <!-- 進度條 -->
+            <div class="max-w-xl mx-auto">
+                <div class="flex justify-between text-xs font-bold text-slate-500 mb-1.5 px-1">
+                    <span id="card-cat-label">分類</span>
+                    <span id="card-progress-text">1 / 16</span>
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                    <div id="card-progress-bar" class="bg-indigo-600 h-2 rounded-full transition-all duration-300" style="width: 6%"></div>
+                </div>
+            </div>
+
+            <!-- 3D 翻卡主體 -->
+            <div class="max-w-xl mx-auto perspective-1000">
+                <div id="flashcard-inner" onclick="flipCard()" class="relative w-full min-h-[300px] sm:min-h-[340px] cursor-pointer transform-style-3d">
+                    <!-- 正面 -->
+                    <div class="absolute inset-0 backface-hidden bg-white rounded-3xl border-2 border-slate-200 shadow-md p-6 sm:p-8 flex flex-col justify-between">
+                        <div class="flex justify-between items-center">
+                            <span id="card-tag-front" class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">Sternberg</span>
+                            <span id="card-mastered-badge" class="hidden px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">✓ 已熟記</span>
+                        </div>
+                        <div class="my-auto py-4 text-center">
+                            <p class="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2">ACTIVE RECALL</p>
+                            <h3 id="card-question" class="text-lg sm:text-2xl font-bold text-slate-900 leading-snug">載入中...</h3>
+                        </div>
+                        <div class="text-center text-xs text-slate-400 font-medium">點擊卡片翻面看解答 ↻</div>
+                    </div>
+
+                    <!-- 背面 -->
+                    <div class="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-indigo-600 to-cyan-700 text-white rounded-3xl shadow-lg p-6 sm:p-8 flex flex-col justify-between">
+                        <div class="flex justify-between items-center">
+                            <span class="px-3 py-1 rounded-full text-xs font-bold bg-white/20">核心解答</span>
+                            <span class="text-xs text-indigo-100">點擊翻回題目</span>
+                        </div>
+                        <div class="my-auto py-4 text-center">
+                            <p id="card-answer" class="text-base sm:text-xl font-bold leading-relaxed"></p>
+                            <p id="card-hint" class="text-xs sm:text-sm text-indigo-50 mt-4 bg-white/15 p-3 rounded-xl leading-relaxed"></p>
+                        </div>
+                        <div class="text-center text-xs text-indigo-100">標記熟練度會自動切換下一張</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 翻卡按鈕列 -->
+            <div class="max-w-xl mx-auto flex items-center justify-between gap-3 pt-1">
+                <button onclick="prevCard()" class="p-3.5 rounded-2xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-sm active:scale-95" aria-label="上一張">←</button>
+                <div class="flex gap-2.5 flex-1 justify-center">
+                    <button onclick="markCard(false)" class="flex-1 max-w-[160px] py-3 px-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 font-bold text-sm hover:bg-rose-100 active:scale-95">😅 再背一次</button>
+                    <button onclick="markCard(true)" class="flex-1 max-w-[160px] py-3 px-4 rounded-2xl bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700 shadow-sm active:scale-95">✅ 已經記熟</button>
+                </div>
+                <button onclick="nextCard()" class="p-3.5 rounded-2xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-sm active:scale-95" aria-label="下一張">→</button>
+            </div>
+        </section>
+
+        <!-- ==================== 分頁 4：教檢陷阱題特訓 ==================== -->
+        <section id="section-quiz" class="tab-section hidden space-y-6">
+            <div class="max-w-2xl mx-auto">
+                <!-- 測驗作答區 -->
+                <div id="quiz-active-panel" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                        <span id="quiz-progress" class="text-xs font-bold text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full">第 1 / 12 題</span>
+                        <span class="text-sm font-bold text-slate-600">得分：<span id="quiz-score" class="text-emerald-600 text-base">0</span></span>
+                    </div>
+
+                    <div>
+                        <span id="quiz-badge" class="inline-block text-xs font-bold text-slate-500 mb-2">考點標籤</span>
+                        <h3 id="quiz-question" class="text-base sm:text-xl font-bold text-slate-900 leading-relaxed">題目載入中...</h3>
+                    </div>
+
+                    <div id="quiz-options" class="space-y-3"></div>
+
+                    <div id="quiz-feedback" class="hidden p-4 rounded-2xl text-sm leading-relaxed border">
+                        <div id="quiz-feedback-title" class="font-bold mb-1"></div>
+                        <p id="quiz-feedback-text"></p>
+                    </div>
+
+                    <div class="flex justify-end pt-2">
+                        <button id="quiz-next-btn" onclick="nextQuizQuestion()" class="hidden px-6 py-3 rounded-xl bg-slate-900 text-white font-bold text-sm hover:bg-slate-800 transition-all">
+                            下一題 →
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 測驗結算區 -->
+                <div id="quiz-result-panel" class="hidden bg-white rounded-3xl border border-slate-200 shadow-sm p-8 text-center space-y-5">
+                    <div class="w-16 h-16 mx-auto rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-3xl">🏆</div>
+                    <div>
+                        <h3 class="text-2xl font-bold text-slate-900">智力理論測驗完成！</h3>
+                        <p class="text-slate-500 text-sm mt-1">檢視你的考點命中率</p>
+                    </div>
+                    <div class="py-2">
+                        <span id="final-score" class="text-5xl font-black text-indigo-600">0</span>
+                        <span class="text-slate-400 font-bold text-xl"> / <span id="final-total">12</span></span>
+                    </div>
+                    <p id="result-comment" class="text-sm font-medium text-slate-700 bg-slate-50 p-4 rounded-2xl"></p>
+                    <button onclick="restartQuiz()" class="px-6 py-3 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 shadow-sm transition-all">
+                        重新洗牌再測一次
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-6xl mx-auto px-4 text-center text-xs text-slate-400">
+            教育心理學智力理論特訓 · Sternberg × Cattell × Guilford × Gardner
+        </div>
+    </footer>
+
+    <script>
+        /* ==================== 資料集定義 ==================== */
+
+        // Gardner 8 種智力資料
+        const gardnerData = [
+            { icon: '🗣️', name: '語文智力', desc: '對文字、語言結構、語意與表達高度敏感。教學應用：閱讀寫作、辯論、說故事、撰寫學習日誌。' },
+            { icon: '🔢', name: '數理智力', desc: '擅長邏輯推理、數量運算與科學假設驗證。教學應用：實驗探究、圖表分析、歸納分類、解題競賽。' },
+            { icon: '🌿', name: '自然智力', desc: '善於觀察、辨識與分類自然界動植物與環境特徵。教學應用：戶外生態考察、標本分類、環境議題探究。' },
+            { icon: '🧭', name: '空間智力', desc: '精準感知視覺空間、方向、色彩與立體轉換（不限視覺，盲人亦可具備）。教學應用：心智圖、模型製作、幾何繪圖。' },
+            { icon: '🎵', name: '音樂智力', desc: '對節奏、音高、旋律與音色敏銳。教學應用：口訣改編歌曲、節奏記憶法、配樂朗讀。' },
+            { icon: '🏃', name: '體能智力', desc: '善於運用身體動作表達情感或操作精細工具（肢體動覺）。教學應用：角色扮演、實作實驗、肢體遊戲學習。' },
+            { icon: '🤝', name: '社交(人際)智力', desc: '能敏銳察覺他人的情緒、動機與意圖，擅長溝通協作。教學應用：合作學習、同儕互評、小組領導任務。' },
+            { icon: '🪞', name: '內省智力', desc: '深刻了解自己的優缺點、情緒與目標，並能自我調節。教學應用：學習檔案反思、自主設定學習目標、獨處思考時間。' }
+        ];
+
+        // 16 張 3D 翻卡資料
+        const allFlashcards = [
+            { id: 1, category: 'sternberg', tag: 'Sternberg 三元論', q: 'Sternberg 智力三元論的三大智力及其別稱分別是？', a: '1. 組合性智力（分析性／書呆子智慧）\n2. 經驗智力（創造性／創意鬼才）\n3. 肆應性智力（實用性／街頭智慧）', hint: '口訣：腦內分析（組合）、新舊創意（經驗）、外在生存（肆應）。' },
+            { id: 2, category: 'sternberg', tag: 'Sternberg 組合性', q: '「組合性智力」包含哪三個核心次成分？', a: '1. 後設成分（計畫、監控、評估策略）\n2. 表現成分（執行解題、推理運算）\n3. 知識獲得成分（學習新知、篩選重點）', hint: '傳統 IQ 測驗與學校考試最常測的就是組合性智力！' },
+            { id: 3, category: 'sternberg', tag: 'Sternberg 訊息處理', q: '訊息處理的運作歷程：選擇性編碼、選擇性結合、選擇性比較，分別做什麼？', a: '• 選擇性編碼（獲得）：過濾刺激、篩選重點\n• 選擇性結合（聯結）：整合成連貫有意義的結構\n• 選擇性比較（應用）：與長期記憶既有經驗對比連結', hint: '順序：先篩選(編碼) → 再拼組(結合) → 對照舊經驗(比較)。' },
+            { id: 4, category: 'sternberg', tag: 'Sternberg 經驗智力', q: '「經驗智力（創造性智力）」的兩大核心能力是什麼？', a: '1. 處理新奇情境（舉一反三、觸類旁通、頓悟創意）\n2. 資訊處理自動化（熟能生巧，不費腦力即可執行）', hint: '教檢常考陷阱：「老手打字不用看鍵盤（自動化）」也屬於經驗智力！' },
+            { id: 5, category: 'sternberg', tag: 'Sternberg 肆應性', q: '「肆應性智力（實用性智力）」與環境互動的三種方式是？', a: '1. 適應環境（調整自己配合環境）\n2. 選擇環境（離開不適合處，另覓新環境）\n3. 塑造／創造環境（改變環境規則配合自己）', hint: '記法：先適應 → 不合就換(選擇) → 有能力就改規則(塑造)。' },
+            { id: 6, category: 'sternberg', tag: 'Sternberg 成功智力', q: 'Sternberg（2008）提出的「成功智力」強調什麼核心概念？', a: '平衡分析、創造、實用三種智力，並有目的地「運用自身優勢彌補短處（截長補短）」，達成人生追求的目標。', hint: '延伸教育考點：差異化教學、反思文化資本。' },
+            { id: 7, category: 'cattell', tag: 'Cattell 智力論', q: 'Cattell 的「流體智力 (Gf)」定義、影響因素與年齡發展趨勢為何？', a: '• 能力：解決新穎問題、邏輯推理\n• 因素：受生物神經、遺傳影響\n• 趨勢：成年期達顛峰後緩慢衰退', hint: '想像「流體」會隨大腦生理老化而慢慢流失。' },
+            { id: 8, category: 'cattell', tag: 'Cattell 智力論', q: 'Cattell 的「晶體智力 (Gc)」定義、影響因素與年齡發展趨勢為何？', a: '• 能力：詞彙、語文、常識等知識經驗累積\n• 因素：受文化與後天教育影響\n• 趨勢：隨年齡持續增長，不會衰退', hint: '想像「水晶」越積越大顆，活到老學到老！' },
+            { id: 9, category: 'guilford', tag: 'Guilford SI 模型', q: 'Guilford「智力結構論 (SI)」的三個維度與總能力數公式是？', a: '思維內容 (5) × 思維運作 (6) × 思維產物 (6) ＝ 180 種獨立能力', hint: '其中「思維運作」裡的「擴散思維」常被用來解釋創造力。' },
+            { id: 10, category: 'guilford', tag: 'Guilford 創造力', q: 'Guilford 指出「擴散思考」包含哪四力？各自代表什麼？', a: '1. 流暢力：點子數量多\n2. 變通力：類別廣、差異大、舉一反三\n3. 獨創力：點子新穎獨特\n4. 精進力：補充細節', hint: '四字口訣：流(量)、變(類)、獨(新)、精(細)。' },
+            { id: 11, category: 'guilford', tag: 'Guilford 辨析', q: '「想出 10 個都屬於文具類的點子」vs.「想出橫跨廚具、防身、裝飾的點子」，分別展現哪種能力？', a: '前者為「流暢力」（數量多）；\n後者為「變通力」（類別廣、差異性大）。', hint: '教檢超愛考「變通力」跟「流暢力／獨創力」的區分！' },
+            { id: 12, category: 'gardner', tag: 'Gardner 多元智力', q: 'Gardner 提出哪 8 種相對獨立的智力？', a: '語文、數理、自然、空間、音樂、體能、社交（人際）、內省。', hint: '記法：讀書(語文/數理)＋看世界(自然/空間)＋才藝(音樂/體能)＋人我(社交/內省)。' },
+            { id: 13, category: 'gardner', tag: 'Gardner 考點', q: '關於 Gardner 多元智力論的「感官」與「大腦」特性，哪個敘述最關鍵？', a: '智力具有「大腦可塑性」，且「不強制綁定特定感官」（例如視障者仍可透過觸覺與聽覺展現高度空間智力）。', hint: '這是教檢是非與選擇題最常出的細膩陷阱！' },
+            { id: 14, category: 'gardner', tag: 'Gardner 教育應用', q: 'Gardner 多元智力論在教育現場最強調什麼教學理念？', a: '智力不等於智商；教師應多元評量、發掘學生的「優勢智力」，並實施「因材施教／差異化教學」。', hint: '不要用單一紙筆測驗否定其他領域有天賦的孩子。' },
+            { id: 15, category: 'sternberg', tag: '考場秒殺', q: '「發現目前科系不適合自己，果斷準備轉系」屬於 Sternberg 哪一種智力與次概念？', a: '肆應性智力（實用性智力）中的「選擇環境」。', hint: '適應＝改自己；選擇＝換環境；塑造＝改環境規則。' },
+            { id: 16, category: 'sternberg', tag: '考場秒殺', q: '「在沒有工具的情況下，靈機一動用現有物品創意修好壞掉的器材」屬於哪種智力？', a: '經驗智力（創造性智力）中的「處理新奇情境」。', hint: '關鍵動詞：創意、新奇問題、突發奇想、觸類旁通。' }
+        ];
+
+        // 12 題教檢仿真陷阱測驗
+        const quizPool = [
+            {
+                badge: 'Sternberg 陷阱題',
+                q: '小美練習盲打鍵盤多年，現在不看鍵盤就能邊構思文章邊流暢輸入，幾乎不消耗大腦注意力。依 Sternberg 智力三元論，這種「資訊處理自動化」屬於哪一種智力？',
+                options: ['組合性智力（表現成分）', '經驗智力（創造性智力）', '肆應性智力（適應環境）', '流體智力 (Gf)'],
+                answer: 1,
+                explain: '教檢超高頻陷阱！Sternberg 的「經驗智力」包含兩大核心：(1) 處理新奇情境、(2) 資訊處理自動化（熟能生巧）。'
+            },
+            {
+                badge: 'Sternberg 肆應性',
+                q: '阿傑進入新公司後，發現部門開會流程過於冗長沒效率，於是主動撰寫提案說服主管修改會議制度，讓團隊運作更順暢。這展現了肆應性智力中的哪一項能力？',
+                options: ['適應環境', '選擇環境', '塑造（創造）環境', '後設成分'],
+                answer: 2,
+                explain: '調整自己配合規則是「適應」；離職換公司是「選擇」；改變環境規則來配合自己則是「塑造（創造）環境」。'
+            },
+            {
+                badge: 'Sternberg 組合性',
+                q: '學生在考前先擬定讀書計畫表，複習過程中隨時檢核自己哪一章還不熟並調整策略。這主要發揮了組合性智力中的哪一個次成分？',
+                options: ['後設成分（Metacomponents）', '表現成分（Performance components）', '知識獲得成分（Knowledge-acquisition）', '自動化成分'],
+                answer: 0,
+                explain: '「計畫、監控、評估策略」屬於最高層的執行控制——後設成分；實際解題算數學才是表現成分。'
+            },
+            {
+                badge: '訊息處理三歷程',
+                q: '偵探在紛雜的案發現場中，過濾掉大量無關的雜物，一眼就挑出關鍵的破案線索。這在 Sternberg 的訊息處理歷程中稱為？',
+                options: ['選擇性編碼（Selective Encoding）', '選擇性結合（Selective Combination）', '選擇性比較（Selective Comparison）', '選擇性自動化'],
+                answer: 0,
+                explain: '過濾無關刺激、篩選出重要訊息＝選擇性編碼（獲得成份）；將線索拼湊成完整推論＝選擇性結合；連結過去辦案經驗＝選擇性比較。'
+            },
+            {
+                badge: '訊息處理三歷程',
+                q: '老師教「電流」時，學生立刻聯想到長期記憶中學過的「水流」概念，透過兩者對比快速理解了電壓與電阻。這運用了哪一個歷程？',
+                options: ['選擇性編碼', '選擇性結合', '選擇性比較', '後設監控'],
+                answer: 2,
+                explain: '將新訊息與「長期記憶中的既有經驗」進行對比與連結，即為選擇性比較（應用成份）。'
+            },
+            {
+                badge: '成功智力 (2008)',
+                q: '關於 Sternberg（2008）提出的「成功智力（Successful Intelligence）」，下列敘述何者最正確？',
+                options: [
+                    '強調只要將組合性智力（IQ）衝到最高，就能保證人生成功',
+                    '認為傳統 IQ 測驗已能完整測量分析、創造與實用三種智力',
+                    '強調平衡三種智力，並有目的地運用自身優勢彌補短處（截長補短）',
+                    '主張所有文化對成功的定義都應採用相同的標準化測驗'
+                ],
+                answer: 2,
+                explain: '成功智力核心在於平衡分析、創造、實用三種智力，並懂得「截長補短」，在特定文化脈絡下達成人生目標。'
+            },
+            {
+                badge: 'Cattell 發展趨勢',
+                q: '一位 65 歲的退休國文教授，解陌生圖形推理題的速度比年輕時慢了一些，但他的詞彙量、成語底蘊與人生智慧卻比 25 歲時更加深厚。這最符合 Cattell 的哪項觀點？',
+                options: [
+                    '流體智力與晶體智力皆在成年後同步衰退',
+                    '流體智力 (Gf) 隨年齡緩慢衰退，晶體智力 (Gc) 隨年齡持續增長',
+                    '晶體智力 (Gc) 受生物神經影響而衰退，流體智力 (Gf) 持續增長',
+                    '兩種智力都完全不受年齡與文化經驗影響'
+                ],
+                answer: 1,
+                explain: '流體智力 (Gf) 受生物神經影響，成年達顛峰後緩慢衰退；晶體智力 (Gc) 來自文化與經驗累積（詞彙、語文），隨年齡持續增長。'
+            },
+            {
+                badge: 'Guilford SI 模型',
+                q: '依據 Guilford 的智力結構論 (SI)，人類智力立體模型的三個維度相乘共有多少種獨立能力？',
+                options: [
+                    '內容(4) × 運作(5) × 產物(6) = 120 種',
+                    '內容(5) × 運作(5) × 產物(6) = 150 種',
+                    '內容(5) × 運作(6) × 產物(6) = 180 種',
+                    '內容(6) × 運作(6) × 產物(6) = 216 種'
+                ],
+                answer: 2,
+                explain: '後期修訂版（也是題目與講義重點）為：思維內容(5) × 思維運作(6) × 思維產物(6) = 180 種獨立能力。'
+            },
+            {
+                badge: 'Guilford 擴散思考',
+                q: '在創造力測驗中，甲生能把報紙的用途跨領域發想到「閱讀、摺紙藝術、擦玻璃、當野餐墊、保暖隔層」，涵蓋多種不同類別。這最能展現 Guilford 擴散思考的哪一種能力？',
+                options: ['流暢力', '變通力', '獨創力', '精進力'],
+                answer: 1,
+                explain: '點子「數量多」是流暢力；點子「類別廣、差異性大、能舉一反三轉換視角」則是變通力；稀有新奇是獨創力；補充細節是精進力。'
+            },
+            {
+                badge: 'Gardner 多元智力',
+                q: '下列關於 Gardner 多元智力論（MI）的敘述，何者「錯誤」？',
+                options: [
+                    '提出 8 種相對獨立的智力，強調智力不等於智商',
+                    '智力具有大腦可塑性，可透過環境與教育培養',
+                    '每一種智力都強制綁定特定感官，例如沒有視覺就不可能有空間智力',
+                    '教育上主張發掘學生優勢智力並實施因材施教'
+                ],
+                answer: 2,
+                explain: '重要考點！Gardner 強調智力「不強制綁定特定感官」，例如盲人仍可透過觸覺與聽覺發展出優異的空間智力。'
+            },
+            {
+                badge: '綜合辨析',
+                q: '小華在班上成績普通，但非常會察言觀色、懂得看場合說話，總能輕鬆化解同學間的衝突並獲得老師信任。依 Sternberg 與 Gardner 的理論，這分別對應哪兩種智力？',
+                options: [
+                    '經驗智力 ／ 內省智力',
+                    '肆應性智力 ／ 社交（人際）智力',
+                    '組合性智力 ／ 語文智力',
+                    '流體智力 ／ 自然智力'
+                ],
+                answer: 1,
+                explain: '覺察人情世故、看場合說話對應 Sternberg 的「肆應性智力（實用）」以及 Gardner 的「社交（人際）智力」。'
+            },
+            {
+                badge: '綜合秒殺',
+                q: '小強在美術課畫完一隻恐龍的草圖後，又細心地幫牠加上鱗片紋路、背景火山煙霧、光影陰影與草叢細節，讓作品極為生動。這最符合 Guilford 擴散思考的哪一項指標？',
+                options: ['流暢力', '變通力', '獨創力', '精進力'],
+                answer: 3,
+                explain: '在既有構想上不斷補充細節、修飾豐富，正是「精進力（Elaboration）」。'
+            }
+        ];
+
+        /* ==================== 狀態管理 ==================== */
+        let isSternbergCloze = false;
+        let filteredCards = [...allFlashcards];
+        let currentCardIdx = 0;
+        let masteredSet = new Set();
+
+        let currentQuizList = [];
+        let currentQuizIdx = 0;
+        let quizScore = 0;
+        let quizAnswered = false;
+
+        /* ==================== 分頁切換 ==================== */
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(`section-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-sm');
+                btn.classList.add('bg-slate-100', 'text-slate-600', 'hover:bg-slate-200');
+            });
+            const active = document.getElementById(`tab-${tabName}`);
+            active.classList.remove('bg-slate-100', 'text-slate-600', 'hover:bg-slate-200');
+            active.classList.add('bg-indigo-600', 'text-white', 'shadow-sm');
+
+            if (tabName === 'quiz' && currentQuizList.length === 0) {
+                restartQuiz();
+            }
+        }
+
+        /* ==================== 遮蔽記憶模式 ==================== */
+        function toggleSternbergCloze() {
+            isSternbergCloze = !isSternbergCloze;
+            const wrap = document.getElementById('sternberg-table-wrap');
+            const btn = document.getElementById('sternberg-cloze-btn');
+            const revealBtn = document.getElementById('sternberg-reveal-all');
+
+            if (isSternbergCloze) {
+                wrap.classList.add('cloze-mode');
+                wrap.querySelectorAll('.cloze-item').forEach(el => el.classList.remove('revealed'));
+                btn.textContent = '👁️ 關閉「遮蔽背誦模式」';
+                btn.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow-sm transition-all';
+                revealBtn.classList.remove('hidden');
+            } else {
+                wrap.classList.remove('cloze-mode');
+                btn.textContent = '👁️ 開啟「遮蔽背誦模式」';
+                btn.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-all shadow-sm';
+                revealBtn.classList.add('hidden');
+            }
+        }
+
+        function toggleReveal(el) {
+            el.classList.toggle('revealed');
+        }
+
+        function revealAllIn(containerId) {
+            document.getElementById(containerId).querySelectorAll('.cloze-item').forEach(el => el.classList.add('revealed'));
+        }
+
+        /* ==================== Gardner 8 智力互動方格 ==================== */
+        function renderGardnerGrid() {
+            const grid = document.getElementById('gardner-grid');
+            grid.innerHTML = '';
+            gardnerData.forEach((item, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'gardner-card p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-400 hover:bg-emerald-50/40 text-left transition-all flex items-center gap-2.5';
+                btn.innerHTML = `
+                    <span class="text-xl shrink-0">${item.icon}</span>
+                    <span class="font-bold text-slate-800 text-xs sm:text-sm">${item.name}</span>
+                `;
+                btn.onclick = () => selectGardner(idx, btn);
+                grid.appendChild(btn);
+            });
+        }
+
+        function selectGardner(idx, clickedBtn) {
+            document.querySelectorAll('.gardner-card').forEach(b => {
+                b.classList.remove('border-emerald-500', 'bg-emerald-50');
+                b.classList.add('border-slate-200', 'bg-white');
+            });
+            clickedBtn.classList.remove('border-slate-200', 'bg-white');
+            clickedBtn.classList.add('border-emerald-500', 'bg-emerald-50');
+
+            const item = gardnerData[idx];
+            document.getElementById('gardner-detail-title').textContent = `${item.icon} ${item.name}`;
+            document.getElementById('gardner-detail-desc').textContent = item.desc;
+        }
+
+        /* ==================== 3D 翻卡功能 ==================== */
+        function updateMasteredUI() {
+            document.getElementById('mastered-count').textContent = masteredSet.size;
+            document.getElementById('total-cards-count').textContent = allFlashcards.length;
+        }
+
+        function renderCard() {
+            document.getElementById('flashcard-inner').classList.remove('rotate-y-180');
+            if (filteredCards.length === 0) return;
+
+            const c = filteredCards[currentCardIdx];
+            document.getElementById('card-tag-front').textContent = c.tag;
+            document.getElementById('card-cat-label').textContent = `目前分類：${c.tag}`;
+            document.getElementById('card-question').textContent = c.q;
+            document.getElementById('card-answer').innerHTML = c.a.replace(/\n/g, '<br>');
+            document.getElementById('card-hint').textContent = `💡 考點提示：${c.hint}`;
+
+            document.getElementById('card-progress-text').textContent = `${currentCardIdx + 1} / ${filteredCards.length}`;
+            document.getElementById('card-progress-bar').style.width = `${((currentCardIdx + 1) / filteredCards.length) * 100}%`;
+
+            document.getElementById('card-mastered-badge').classList.toggle('hidden', !masteredSet.has(c.id));
+        }
+
+        function flipCard() {
+            document.getElementById('flashcard-inner').classList.toggle('rotate-y-180');
+        }
+
+        function nextCard() {
+            currentCardIdx = (currentCardIdx + 1) % filteredCards.length;
+            renderCard();
+        }
+
+        function prevCard() {
+            currentCardIdx = (currentCardIdx - 1 + filteredCards.length) % filteredCards.length;
+            renderCard();
+        }
+
+        function markCard(isMastered) {
+            const c = filteredCards[currentCardIdx];
+            if (isMastered) masteredSet.add(c.id);
+            else masteredSet.delete(c.id);
+            updateMasteredUI();
+            setTimeout(() => nextCard(), 160);
+        }
+
+        function filterCards(cat) {
+            document.querySelectorAll('.card-filter-btn').forEach(btn => {
+                const active = btn.dataset.filter === cat;
+                btn.className = active
+                    ? 'card-filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white transition-all'
+                    : 'card-filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all';
+            });
+            filteredCards = cat === 'all' ? [...allFlashcards] : allFlashcards.filter(c => c.category === cat);
+            currentCardIdx = 0;
+            renderCard();
+        }
+
+        function shuffleCards() {
+            for (let i = filteredCards.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [filteredCards[i], filteredCards[j]] = [filteredCards[j], filteredCards[i]];
+            }
+            currentCardIdx = 0;
+            renderCard();
+        }
+
+        /* ==================== 教檢陷阱測驗 ==================== */
+        function restartQuiz() {
+            currentQuizList = [...quizPool].sort(() => Math.random() - 0.5);
+            currentQuizIdx = 0;
+            quizScore = 0;
+            document.getElementById('quiz-result-panel').classList.add('hidden');
+            document.getElementById('quiz-active-panel').classList.remove('hidden');
+            document.getElementById('quiz-score').textContent = '0';
+            renderQuizQuestion();
+        }
+
+        function renderQuizQuestion() {
+            quizAnswered = false;
+            const item = currentQuizList[currentQuizIdx];
+
+            document.getElementById('quiz-progress').textContent = `第 ${currentQuizIdx + 1} / ${currentQuizList.length} 題`;
+            document.getElementById('quiz-badge').textContent = item.badge;
+            document.getElementById('quiz-question').textContent = item.q;
+
+            document.getElementById('quiz-feedback').classList.add('hidden');
+            document.getElementById('quiz-next-btn').classList.add('hidden');
+
+            const optWrap = document.getElementById('quiz-options');
+            optWrap.innerHTML = '';
+
+            item.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 font-medium text-sm sm:text-base text-slate-800 transition-all flex items-start gap-3';
+                btn.innerHTML = `
+                    <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">${String.fromCharCode(65 + idx)}</span>
+                    <span>${opt}</span>
+                `;
+                btn.onclick = () => selectQuizOption(idx);
+                optWrap.appendChild(btn);
+            });
+        }
+
+        function selectQuizOption(selectedIdx) {
+            if (quizAnswered) return;
+            quizAnswered = true;
+
+            const item = currentQuizList[currentQuizIdx];
+            const buttons = document.getElementById('quiz-options').querySelectorAll('button');
+
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                btn.classList.remove('hover:border-indigo-400', 'hover:bg-indigo-50/40');
+                if (idx === item.answer) {
+                    btn.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-900');
+                    btn.classList.remove('border-slate-200');
+                } else if (idx === selectedIdx && idx !== item.answer) {
+                    btn.classList.add('border-rose-400', 'bg-rose-50', 'text-rose-900');
+                    btn.classList.remove('border-slate-200');
+                } else {
+                    btn.classList.add('opacity-50');
+                }
+            });
+
+            const fb = document.getElementById('quiz-feedback');
+            const fbTitle = document.getElementById('quiz-feedback-title');
+            const fbText = document.getElementById('quiz-feedback-text');
+            fb.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-900', 'border-emerald-200', 'bg-rose-50', 'text-rose-900', 'border-rose-200');
+
+            if (selectedIdx === item.answer) {
+                quizScore++;
+                document.getElementById('quiz-score').textContent = quizScore;
+                fb.classList.add('bg-emerald-50', 'text-emerald-900', 'border-emerald-200');
+                fbTitle.textContent = '✅ 答對了！精準鎖定考點';
+            } else {
+                fb.classList.add('bg-rose-50', 'text-rose-900', 'border-rose-200');
+                fbTitle.textContent = '❌ 掉進考題陷阱囉！看解析記起來';
+            }
+            fbText.textContent = item.explain;
+
+            const nextBtn = document.getElementById('quiz-next-btn');
+            nextBtn.classList.remove('hidden');
+            nextBtn.textContent = currentQuizIdx === currentQuizList.length - 1 ? '查看總成績 →' : '下一題 →';
+        }
+
+        function nextQuizQuestion() {
+            if (currentQuizIdx < currentQuizList.length - 1) {
+                currentQuizIdx++;
+                renderQuizQuestion();
+            } else {
+                document.getElementById('quiz-active-panel').classList.add('hidden');
+                document.getElementById('quiz-result-panel').classList.remove('hidden');
+                document.getElementById('final-score').textContent = quizScore;
+                document.getElementById('final-total').textContent = currentQuizList.length;
+
+                const ratio = quizScore / currentQuizList.length;
+                const comment = document.getElementById('result-comment');
+                if (ratio === 1) {
+                    comment.textContent = '太強了！四大智力理論的所有細節與陷阱題全數命中，教檢這塊穩拿滿分！';
+                } else if (ratio >= 0.8) {
+                    comment.textContent = '掌握度非常高！建議回頭用「遮蔽模式」把剛才小猶豫的細項再掃一遍。';
+                } else {
+                    comment.textContent = '熱身完成！推薦先用「3D 翻卡」把 Sternberg 次成分、訊息處理三歷程與擴散思考四力刷熟再來挑戰！';
+                }
+            }
+        }
+
+        /* ==================== 初始化 ==================== */
+        window.addEventListener('DOMContentLoaded', () => {
+            renderGardnerGrid();
+            updateMasteredUI();
+            renderCard();
+        });
+    </script>
+</body>
+</html>

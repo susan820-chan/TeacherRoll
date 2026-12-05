@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>激勵理論｜互動式重點記憶筆記</title>
+    <!-- 引入 Google Fonts: Noto Sans TC 與 Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        contentTheme: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        },
+                        processTheme: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 背誦遮罩模式樣式 */
+        .cloze-active .cloze-target {
+            background-color: #cbd5e1;
+            color: transparent;
+            border-radius: 0.375rem;
+            padding: 0 0.25rem;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.2s ease;
+        }
+        .dark .cloze-active .cloze-target {
+            background-color: #475569;
+        }
+        .cloze-active .cloze-target:hover,
+        .cloze-active .cloze-target.revealed {
+            background-color: transparent;
+            color: inherit;
+        }
+        /* 列印樣式優化，方便存成 PDF 記錄 */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background-color: white !important;
+                color: black !important;
+            }
+            .print-break-avoid {
+                break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 antialiased">
+
+    <!-- 頂部導覽列 -->
+    <header class="sticky top-0 z-40 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 no-print">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-emerald-500 flex items-center justify-center text-white font-bold shadow-sm text-lg">
+                    激
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
+                        激勵理論記憶筆記
+                    </h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">教育行政與組織行為學核心整理</p>
+                </div>
+            </div>
+
+            <!-- 功能按鈕群組 -->
+            <div class="flex items-center gap-2">
+                <!-- 背誦遮罩開關 -->
+                <button id="toggleClozeBtn" onclick="toggleClozeMode()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors border border-slate-200 dark:border-slate-700" title="隱藏關鍵字自我測驗">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path></svg>
+                    <span id="clozeBtnText">背誦遮罩：關</span>
+                </button>
+
+                <!-- 深色模式切換 -->
+                <button id="themeToggleBtn" onclick="toggleDarkMode()" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors border border-slate-200 dark:border-slate-700" aria-label="切換深淺模式">
+                    <svg id="sunIcon" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                    <svg id="moonIcon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+        <!-- 學習進度與核心總覽卡片 -->
+        <section class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="space-y-1.5">
+                    <div class="inline-flex items-center gap-2 text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
+                        <span>核心架構</span>
+                    </div>
+                    <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+                        一眼區分兩大取向：
+                        <span class="text-blue-600 dark:text-blue-400">內容論找「誘因」</span>
+                        <span class="text-slate-400 mx-1">vs.</span>
+                        <span class="text-emerald-600 dark:text-emerald-400">過程論看「算計」</span>
+                    </h2>
+                    <p class="text-sm text-slate-600 dark:text-slate-400">
+                        點擊下方理論卡片可展開個人筆記區與熟記勾選；開啟右上角「背誦遮罩」即可隱藏重點詞彙進行自我抽考。
+                    </p>
+                </div>
+
+                <!-- 熟記進度條 -->
+                <div class="flex-shrink-0 bg-slate-50 dark:bg-slate-800/70 rounded-xl p-4 border border-slate-200/70 dark:border-slate-700/70 min-w-[220px]">
+                    <div class="flex items-center justify-between text-sm font-medium mb-2">
+                        <span class="text-slate-600 dark:text-slate-300">理論熟記進度</span>
+                        <span id="masteryCountText" class="font-bold text-indigo-600 dark:text-indigo-400">0 / 7</span>
+                    </div>
+                    <div class="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2.5 overflow-hidden">
+                        <div id="masteryProgressBar" class="bg-gradient-to-r from-blue-500 to-emerald-500 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 分頁切換列 -->
+        <nav class="flex flex-wrap items-center justify-between gap-3 no-print">
+            <div class="inline-flex bg-slate-200/70 dark:bg-slate-800/80 p-1 rounded-xl w-full sm:w-auto">
+                <button onclick="switchTab('study')" id="tab-study" class="tab-btn flex-1 sm:flex-none px-4 py-2.5 rounded-lg text-sm font-semibold transition-all bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm">
+                    📚 系統重點整理
+                </button>
+                <button onclick="switchTab('cheatsheet')" id="tab-cheatsheet" class="tab-btn flex-1 sm:flex-none px-4 py-2.5 rounded-lg text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+                    ⚡ 口訣與秒殺測驗
+                </button>
+                <button onclick="switchTab('notes')" id="tab-notes" class="tab-btn flex-1 sm:flex-none px-4 py-2.5 rounded-lg text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+                    📝 我的筆記匯出 <span id="notesBadge" class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300 hidden">0</span>
+                </button>
+            </div>
+
+            <!-- 搜尋與篩選（僅在系統重點整理分頁顯示） -->
+            <div id="studyControls" class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                <div class="relative flex-1 sm:w-56">
+                    <input type="text" id="searchInput" oninput="renderTheories()" placeholder="搜尋學者、關鍵字..." class="w-full pl-9 pr-3 py-2 text-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-white">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                </div>
+                <select id="categoryFilter" onchange="renderTheories()" class="px-3 py-2 text-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-white">
+                    <option value="all">全部理論 (7)</option>
+                    <option value="content">內容論 (4)</option>
+                    <option value="process">過程論 (3)</option>
+                    <option value="unmastered">尚未熟記</option>
+                </select>
+            </div>
+        </nav>
+
+        <!-- ==================== 分頁一：系統重點整理 ==================== -->
+        <section id="view-study" class="space-y-8">
+            <!-- 內容論區塊 -->
+            <div id="contentSection" class="space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b-2 border-blue-500/30 pb-2">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">Content Theories</span>
+                        <h3 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            一、內容論
+                            <span class="text-xs font-normal px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300">探討「什麼因素」驅動動機</span>
+                        </h3>
+                    </div>
+                </div>
+                <div id="contentGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <!-- 動態渲染內容論卡片 -->
+                </div>
+            </div>
+
+            <!-- 過程論區塊 -->
+            <div id="processSection" class="space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b-2 border-emerald-500/30 pb-2">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Process Theories</span>
+                        <h3 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            二、過程論
+                            <span class="text-xs font-normal px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300">探討動機「如何產生與評估」</span>
+                        </h3>
+                    </div>
+                </div>
+                <div id="processGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <!-- 動態渲染過程論卡片 -->
+                </div>
+            </div>
+
+            <!-- 查無資料提示 -->
+            <div id="emptyState" class="hidden text-center py-12 bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">
+                <p class="text-slate-500 dark:text-slate-400 text-sm">找不到符合條件的理論，請嘗試其他關鍵字或篩選條件。</p>
+            </div>
+        </section>
+
+        <!-- ==================== 分頁二：口訣與秒殺測驗 ==================== -->
+        <section id="view-cheatsheet" class="hidden space-y-6">
+            <!-- 記憶口訣卡片 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="bg-gradient-to-br from-blue-50 to-indigo-50/70 dark:from-blue-950/40 dark:to-slate-900 rounded-2xl p-6 border border-blue-200/80 dark:border-blue-800/60 shadow-sm">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs font-bold">內容論口訣</span>
+                        <h3 class="font-bold text-slate-900 dark:text-white">四大理論一句背</h3>
+                    </div>
+                    <ul class="space-y-2.5 text-sm sm:text-base text-slate-700 dark:text-slate-200">
+                        <li class="flex items-start gap-2"><span class="text-blue-600 dark:text-blue-400 font-bold">1.</span><span><strong>馬斯洛爬五樓</strong>（需求層次：生理→安全→愛→尊重→自我實現）</span></li>
+                        <li class="flex items-start gap-2"><span class="text-blue-600 dark:text-blue-400 font-bold">2.</span><span><strong>赫茲伯格分兩邊</strong>（雙因素：保健消不滿、激勵增動力）</span></li>
+                        <li class="flex items-start gap-2"><span class="text-blue-600 dark:text-blue-400 font-bold">3.</span><span><strong>阿德佛退回頭</strong>（ERG 理論：生存、關係、成長＋挫折退化）</span></li>
+                        <li class="flex items-start gap-2"><span class="text-blue-600 dark:text-blue-400 font-bold">4.</span><span><strong>麥克里蘭看三愛</strong>（成就動機：成就、權力、親和）</span></li>
+                    </ul>
+                </div>
+
+                <div class="bg-gradient-to-br from-emerald-50 to-teal-50/70 dark:from-emerald-950/40 dark:to-slate-900 rounded-2xl p-6 border border-emerald-200/80 dark:border-emerald-800/60 shadow-sm">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">過程論口訣</span>
+                        <h3 class="font-bold text-slate-900 dark:text-white">三大機制一句背</h3>
+                    </div>
+                    <ul class="space-y-2.5 text-sm sm:text-base text-slate-700 dark:text-slate-200">
+                        <li class="flex items-start gap-2"><span class="text-emerald-600 dark:text-emerald-400 font-bold">1.</span><span><strong>亞當斯愛比較</strong>（公平理論：比較自己與他人的產出／投入比）</span></li>
+                        <li class="flex items-start gap-2"><span class="text-emerald-600 dark:text-emerald-400 font-bold">2.</span><span><strong>佛洛姆算乘法</strong>（期望理論：M = E × I × V，缺一為零）</span></li>
+                        <li class="flex items-start gap-2"><span class="text-emerald-600 dark:text-emerald-400 font-bold">3.</span><span><strong>洛克訂 SMART</strong>（目標設定：明確具挑戰性目標＋及時回饋）</span></li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- 考題秒殺關鍵字對照 -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                    🎯 考題秒殺關鍵字判別表
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="p-4 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/60 dark:border-blue-800/50">
+                        <div class="text-sm font-bold text-blue-700 dark:text-blue-300 mb-2">看到這些字 → 秒選「內容論」</div>
+                        <div class="flex flex-wrap gap-2">
+                            <span class="px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-300 shadow-sm border border-blue-100 dark:border-blue-900">需求</span>
+                            <span class="px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-300 shadow-sm border border-blue-100 dark:border-blue-900">滿足</span>
+                            <span class="px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-300 shadow-sm border border-blue-100 dark:border-blue-900">保健／激勵因素</span>
+                            <span class="px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-300 shadow-sm border border-blue-100 dark:border-blue-900">挫折退化</span>
+                            <span class="px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-300 shadow-sm border border-blue-100 dark:border-blue-900">後天動機</span>
+                        </div>
+                    </div>
+                    <div class="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/50">
+                        <div class="text-sm font-bold text-emerald-700 dark:text-emerald-300 mb-2">看到這些字 → 秒選「過程論」</div>
+                        <div class="flex flex-wrap gap-2">
+                            <span class="px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 shadow-sm border border-emerald-100 dark:border-emerald-900">比較</span>
+                            <span class="px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 shadow-sm border border-emerald-100 dark:border-emerald-900">投入產出比</span>
+                            <span class="px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 shadow-sm border border-emerald-100 dark:border-emerald-900">期望 / 效價</span>
+                            <span class="px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 shadow-sm border border-emerald-100 dark:border-emerald-900">目標 / 回饋</span>
+                            <span class="px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 shadow-sm border border-emerald-100 dark:border-emerald-900">認知評估 / 選擇行為</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 互動式考題快問快答 -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900 dark:text-white">🧠 30 秒實戰小測驗</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">根據教育行政情境，選出最對應的激勵理論！</p>
+                    </div>
+                    <span id="quizScore" class="text-sm font-bold px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">得分：0</span>
+                </div>
+
+                <div id="quizContainer" class="space-y-4">
+                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                        <span id="quizNumber" class="text-xs font-bold text-indigo-600 dark:text-indigo-400">第 1 題 / 共 5 題</span>
+                        <p id="quizQuestion" class="mt-1.5 text-base font-medium text-slate-900 dark:text-white leading-relaxed"></p>
+                    </div>
+                    <div id="quizOptions" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <!-- 選項動態生成 -->
+                    </div>
+                    <div id="quizFeedback" class="hidden p-4 rounded-xl text-sm"></div>
+                    <div class="flex justify-end">
+                        <button id="nextQuizBtn" onclick="nextQuizQuestion()" class="hidden px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors">
+                            下一題 →
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 分頁三：我的筆記匯出 ==================== -->
+        <section id="view-notes" class="hidden space-y-5">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900 dark:text-white">📋 個人學習紀錄與筆記彙整</h3>
+                        <p class="text-sm text-slate-500 dark:text-slate-400">您可以在下方自由補充整體心得，並一鍵複製純文字筆記或列印成 PDF 保存。</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 no-print">
+                        <button onclick="copyAllNotes()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors shadow-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                            一鍵複製筆記
+                        </button>
+                        <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-sm font-semibold transition-colors border border-slate-200 dark:border-slate-700">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                            列印 / 存成 PDF
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 總體心得記錄欄 -->
+                <div class="mb-6">
+                    <label for="generalNoteInput" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">
+                        ✍️ 整體複習心得 / 錯題備忘錄
+                    </label>
+                    <textarea id="generalNoteInput" rows="3" oninput="updateGeneralNote(this.value)" placeholder="記錄容易混淆的觀念、考古題出處或自創口訣..." class="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white"></textarea>
+                </div>
+
+                <!-- 彙整預覽區 -->
+                <div class="space-y-3">
+                    <h4 class="text-sm font-bold text-slate-700 dark:text-slate-300">各理論筆記與熟記狀態一覽</h4>
+                    <div id="notesSummaryList" class="divide-y divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                        <!-- 動態生成彙整清單 -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-400 dark:text-slate-500 no-print">
+        激勵理論互動式學習筆記 • 點擊遮罩文字可逐一揭曉答案
+    </footer>
+
+    <!-- 自訂提示訊息 (Toast)，取代 alert() -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2">
+            <span id="toastMessage">已複製到剪貼簿！</span>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. 核心資料定義（內容論 4 個 + 過程論 3 個）
+        // ==========================================
+        const theoriesData = [
+            {
+                id: 'maslow',
+                category: 'content',
+                name: '需求層次論',
+                enName: 'Hierarchy of Needs',
+                theorist: 'Maslow（馬斯洛）',
+                mnemonic: '馬斯洛爬五樓',
+                coreHtml: '由低至高分為<span class="cloze-target font-semibold text-blue-700 dark:text-blue-300">生理 → 安全 → 愛與隸屬 → 尊重 → 自我實現</span>五層次；<span class="cloze-target font-semibold">低層次滿足後</span>才會追求高層次。',
+                application: '先保障教師基本福利與工作安全，再提供專業發展與自我實現舞台。',
+                keywords: ['需求', '五層次', '自我實現', '低層滿足'],
+                plainCore: '五層遞進：生理→安全→愛與隸屬→尊重→自我實現；低層滿足才追求高層。'
+            },
+            {
+                id: 'herzberg',
+                category: 'content',
+                name: '雙因素理論',
+                enName: 'Two-Factor Theory',
+                theorist: 'Herzberg（赫茲伯格）',
+                mnemonic: '赫茲伯格分兩邊',
+                coreHtml: '分為<span class="cloze-target font-semibold text-blue-700 dark:text-blue-300">保健因素</span>（薪資、環境：缺乏會不滿，具備不激勵）與<span class="cloze-target font-semibold text-blue-700 dark:text-blue-300">激勵因素</span>（成就感、賞識、成長：真正提升工作熱忱）。',
+                application: '改善校園硬體與行政支援（減少不滿），同時賦予教師教學自主權與肯定（激發動力）。',
+                keywords: ['保健因素', '激勵因素', '滿意與不滿意'],
+                plainCore: '保健因素（薪資、環境）缺乏會不滿但具備不激勵；激勵因素（成就、賞識）能真正提升熱忱。'
+            },
+            {
+                id: 'alderfer',
+                category: 'content',
+                name: 'ERG 理論',
+                enName: 'ERG Theory',
+                theorist: 'Alderfer（阿德佛）',
+                mnemonic: '阿德佛退回頭',
+                coreHtml: '濃縮為<span class="cloze-target font-semibold text-blue-700 dark:text-blue-300">生存 (E)、關係 (R)、成長 (G)</span> 三需求；獨創<span class="cloze-target font-semibold text-rose-600 dark:text-rose-400">「挫折—退化」原則</span>（高層次受挫會退回追求低層次）。',
+                application: '若教師在專業成長受挫，可能會轉而更計較薪資或人際關係，行政端需及時疏導。',
+                keywords: ['生存', '關係', '成長', '挫折退化'],
+                plainCore: '濃縮為生存(E)、關係(R)、成長(G)；獨創「挫折—退化」原則（高層受挫退回求低層）。'
+            },
+            {
+                id: 'mcclelland',
+                category: 'content',
+                name: '成就動機論',
+                enName: 'Acquired Needs Theory',
+                theorist: 'McClelland（麥克里蘭）',
+                mnemonic: '麥克里蘭看三愛',
+                coreHtml: '聚焦<span class="cloze-target font-semibold">後天習得</span>的三種高層次動機：<span class="cloze-target font-semibold text-blue-700 dark:text-blue-300">成就需求 (nAch)、權力需求 (nPow)、親和需求 (nAff)</span>。',
+                application: '依教師特質指派任務：高成就者給挑戰性專案、高權力者給領導職務、高親和者安排團隊協作。',
+                keywords: ['後天習得', '成就', '權力', '親和'],
+                plainCore: '後天習得的成就(nAch)、權力(nPow)、親和(nAff)三種高層動機。'
+            },
+            {
+                id: 'adams',
+                category: 'process',
+                name: '公平理論',
+                enName: 'Equity Theory',
+                theorist: 'Adams（亞當斯）',
+                mnemonic: '亞當斯愛比較',
+                coreHtml: '比較自己與他人的<span class="cloze-target font-semibold text-emerald-700 dark:text-emerald-300">「產出 ÷ 投入」比率</span>；若感到不公平，會透過<span class="cloze-target font-semibold">減少投入、要求加薪或離職</span>來恢復心理平衡。',
+                application: '兼任行政職務的減課與加給、考績評定與公開表揚需力求客觀透明，避免「多做多錯、少做少錯」的相對剝奪感。',
+                keywords: ['比較', '產出投入比', '相對剝奪感'],
+                plainCore: '比較自己與他人的「產出／投入」比率；失衡會靠減少投入、要求加薪或離職恢復平衡。'
+            },
+            {
+                id: 'vroom',
+                category: 'process',
+                name: '期望理論',
+                enName: 'Expectancy Theory',
+                theorist: 'Vroom（佛洛姆）',
+                mnemonic: '佛洛姆算乘法',
+                coreHtml: '公式：<span class="cloze-target font-bold text-emerald-700 dark:text-emerald-300">激勵 (M) = 期望 (E) × 媒介 (I) × 效價 (V)</span>（三者相乘，缺一為零）。<br>• <strong>E（期望）</strong>：努力達成績效的機率（做得到）<br>• <strong>I（媒介）</strong>：績效帶來獎賞的關聯性（做了有賞）<br>• <strong>V（效價）</strong>：獎賞對個人的吸引力（賞我想要的）',
+                application: '校長交辦任務時，需提供資源讓教師相信「做得到」(E)、建立明確獎勵制度確保「做了有賞」(I)，並給予教師真正看重的獎勵如記功或進修機會 (V)。',
+                keywords: ['期望', '媒介', '效價', 'M=E×I×V'],
+                plainCore: 'M = E × I × V（期望×媒介×效價），缺一則激勵為零。',
+                hasInteractiveWidget: true
+            },
+            {
+                id: 'locke',
+                category: 'process',
+                name: '目標設定理論',
+                enName: 'Goal-Setting Theory',
+                theorist: 'Locke（洛克）',
+                mnemonic: '洛克訂 SMART',
+                coreHtml: '<span class="cloze-target font-semibold text-emerald-700 dark:text-emerald-300">明確且具挑戰性的目標</span>，搭配<span class="cloze-target font-semibold text-emerald-700 dark:text-emerald-300">及時的回饋</span>，能產生比「盡力而為」更高的工作績效。',
+                application: '校務發展計畫或教師專業社群目標應具體可衡量（SMART原則），並由行政團隊定期給予支持與回饋。',
+                keywords: ['目標', '回饋', 'SMART原則', '具體挑戰'],
+                plainCore: '明確且具挑戰性的目標 ＋ 及時回饋，績效遠高於「盡力而為」。'
+            }
+        ];
+
+        // 實戰小測驗題庫
+        const quizData = [
+            {
+                question: '某教師因為申請教學卓越獎多次落選，專業成長受挫，近期開始非常計較鐘點費與辦公室座位分配。此現象最符合哪一個理論的觀點？',
+                options: ['Maslow 需求層次論', 'Alderfer ERG 理論（挫折—退化原則）', 'Herzberg 雙因素理論', 'Adams 公平理論'],
+                answer: 1,
+                explanation: 'ERG 理論獨創「挫折—退化」原則：當高層次（成長）需求受挫時，個體會退回追求較低層次（生存或關係）的需求。'
+            },
+            {
+                question: '校長改善了教師辦公室的冷氣與電腦設備，雖然老師們不再抱怨環境差，但對於投入創新教學的熱忱卻沒有明顯提升。這可用哪個理論解釋？',
+                options: ['Herzberg 雙因素理論', 'Vroom 期望理論', 'Locke 目標設定理論', 'McClelland 成就動機論'],
+                answer: 0,
+                explanation: '硬體環境屬於「保健因素」，具備只能消除不滿意，無法真正產生激勵作用；需要「激勵因素」（如成就感、賞識）才能提升熱忱。'
+            },
+            {
+                question: '學校推動行政減量，但陳組長發現自己兼任行政的減課時數與工作量不成比例，比隔壁同樣領加給的組長辛苦許多，因此決定減少投入心力。此為哪個理論？',
+                options: ['ERG 理論', '期望理論', '公平理論', '成就動機論'],
+                answer: 2,
+                explanation: 'Adams 公平理論強調個體會比較自己與他人的「產出／投入」比率，若感到不公（相對剝奪感），會透過減少投入來恢復心理平衡。'
+            },
+            {
+                question: '校長希望老師參加教案比賽，雖然提供了豐厚的敘獎（V高）且制度明確（I高），但老師覺得自己根本沒時間準備、不可能得獎（E=0），最後放棄報名。此符合？',
+                options: ['Locke 目標設定理論', 'Maslow 需求層次論', 'Vroom 期望理論', 'Adams 公平理論'],
+                answer: 2,
+                explanation: 'Vroom 期望理論公式 M = E × I × V，只要「期望 (E)」為零（認為自己做不到），整體激勵力量即為零。'
+            },
+            {
+                question: '在考題中看到「認知評估、行為選擇、目標回饋」等關鍵字，應該優先歸類為哪一大取向？',
+                options: ['內容論（Content Theories）', '過程論（Process Theories）', '增強論（Reinforcement Theories）', '特質論（Trait Theories）'],
+                answer: 1,
+                explanation: '「比較、期望、目標、回饋、認知評估、行為選擇」都是過程論的經典關鍵字！'
+            }
+        ];
+
+        // ==========================================
+        // 2. 應用程式狀態管理（記憶體內狀態）
+        // ==========================================
+        const appState = {
+            currentTab: 'study',
+            clozeMode: false,
+            mastered: {},       // { maslow: true, ... }
+            notes: {},          // { maslow: "我的筆記...", ... }
+            generalNote: '',
+            vroom: { e: 8, i: 8, v: 8 },
+            quizIndex: 0,
+            quizScore: 0,
+            quizAnswered: false
+        };
+
+        // ==========================================
+        // 3. 畫面渲染與互動邏輯
+        // ==========================================
+
+        // 初始化頁面
+        window.onload = function () {
+            renderTheories();
+            renderQuiz();
+            updateMasteryUI();
+        };
+
+        // 切換深淺色模式
+        function toggleDarkMode() {
+            document.documentElement.classList.toggle('dark');
+        }
+
+        // 切換背誦遮罩模式
+        function toggleClozeMode() {
+            appState.clozeMode = !appState.clozeMode;
+            const body = document.body;
+            const btnText = document.getElementById('clozeBtnText');
+            const btn = document.getElementById('toggleClozeBtn');
+
+            if (appState.clozeMode) {
+                body.classList.add('cloze-active');
+                btnText.textContent = '背誦遮罩：開';
+                btn.classList.add('ring-2', 'ring-indigo-500', 'bg-indigo-50', 'dark:bg-indigo-950/60', 'text-indigo-700', 'dark:text-indigo-300');
+                showToast('已開啟背誦遮罩！點擊灰色色塊可揭曉答案');
+            } else {
+                body.classList.remove('cloze-active');
+                btnText.textContent = '背誦遮罩：關';
+                btn.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-50', 'dark:bg-indigo-950/60', 'text-indigo-700', 'dark:text-indigo-300');
+                // 清除個別揭曉狀態
+                document.querySelectorAll('.cloze-target.revealed').forEach(el => el.classList.remove('revealed'));
+            }
+        }
+
+        // 點擊遮罩文字揭曉單一答案
+        document.addEventListener('click', function (e) {
+            if (e.target.classList.contains('cloze-target') && appState.clozeMode) {
+                e.target.classList.toggle('revealed');
+            }
+        });
+
+        // 切換分頁
+        function switchTab(tabName) {
+            appState.currentTab = tabName;
+            const views = ['study', 'cheatsheet', 'notes'];
+            views.forEach(v => {
+                document.getElementById(`view-${v}`).classList.toggle('hidden', v !== tabName);
+                const btn = document.getElementById(`tab-${v}`);
+                if (v === tabName) {
+                    btn.classList.add('bg-white', 'dark:bg-slate-900', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+                    btn.classList.remove('text-slate-600', 'dark:text-slate-400');
+                } else {
+                    btn.classList.remove('bg-white', 'dark:bg-slate-900', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+                    btn.classList.add('text-slate-600', 'dark:text-slate-400');
+                }
+            });
+
+            // 搜尋列僅在系統重點整理顯示
+            document.getElementById('studyControls').classList.toggle('hidden', tabName !== 'study');
+
+            if (tabName === 'notes') {
+                renderNotesSummary();
+            }
+        }
+
+        // 渲染理論卡片
+        function renderTheories() {
+            const searchTerm = document.getElementById('searchInput').value.trim().toLowerCase();
+            const filterCat = document.getElementById('categoryFilter').value;
+
+            const contentGrid = document.getElementById('contentGrid');
+            const processGrid = document.getElementById('processGrid');
+            contentGrid.innerHTML = '';
+            processGrid.innerHTML = '';
+
+            let contentCount = 0;
+            let processCount = 0;
+
+            theoriesData.forEach(item => {
+                // 類別與熟記篩選
+                if (filterCat === 'content' && item.category !== 'content') return;
+                if (filterCat === 'process' && item.category !== 'process') return;
+                if (filterCat === 'unmastered' && appState.mastered[item.id]) return;
+
+                // 關鍵字搜尋
+                const searchable = `${item.name} ${item.enName} ${item.theorist} ${item.plainCore} ${item.application} ${item.keywords.join(' ')} ${appState.notes[item.id] || ''}`.toLowerCase();
+                if (searchTerm && !searchable.includes(searchTerm)) return;
+
+                const cardHTML = createTheoryCardHTML(item);
+                if (item.category === 'content') {
+                    contentGrid.insertAdjacentHTML('beforeend', cardHTML);
+                    contentCount++;
+                } else {
+                    processGrid.insertAdjacentHTML('beforeend', cardHTML);
+                    processCount++;
+                }
+            });
+
+            document.getElementById('contentSection').classList.toggle('hidden', contentCount === 0);
+            document.getElementById('processSection').classList.toggle('hidden', processCount === 0);
+            document.getElementById('emptyState').classList.toggle('hidden', contentCount + processCount > 0);
+        }
+
+        // 產生單張理論卡片 HTML
+        function createTheoryCardHTML(item) {
+            const isContent = item.category === 'content';
+            const isMastered = !!appState.mastered[item.id];
+            const userNote = appState.notes[item.id] || '';
+
+            const accentBorder = isContent
+                ? 'border-l-4 border-l-blue-500'
+                : 'border-l-4 border-l-emerald-500';
+            const badgeStyle = isContent
+                ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200/70 dark:border-blue-800/60'
+                : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-800/60';
+
+            // 期望理論專屬互動模擬器
+            const vroomWidget = item.hasInteractiveWidget ? `
+                <div class="mt-3 p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50 no-print">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-emerald-800 dark:text-emerald-300">🎛️ 期望公式體驗器 (M = E × I × V)</span>
+                        <span id="vroomResult" class="text-xs font-black px-2 py-0.5 rounded-md bg-emerald-600 text-white">激勵值：${appState.vroom.e * appState.vroom.i * appState.vroom.v}</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-xs">
+                        <div>
+                            <label class="flex justify-between text-slate-600 dark:text-slate-300 mb-1"><span>E 期望</span><strong id="valE">${appState.vroom.e}</strong></label>
+                            <input type="range" min="0" max="10" value="${appState.vroom.e}" oninput="updateVroom('e', this.value)" class="w-full accent-emerald-600 cursor-pointer">
+                        </div>
+                        <div>
+                            <label class="flex justify-between text-slate-600 dark:text-slate-300 mb-1"><span>I 媒介</span><strong id="valI">${appState.vroom.i}</strong></label>
+                            <input type="range" min="0" max="10" value="${appState.vroom.i}" oninput="updateVroom('i', this.value)" class="w-full accent-emerald-600 cursor-pointer">
+                        </div>
+                        <div>
+                            <label class="flex justify-between text-slate-600 dark:text-slate-300 mb-1"><span>V 效價</span><strong id="valV">${appState.vroom.v}</strong></label>
+                            <input type="range" min="0" max="10" value="${appState.vroom.v}" oninput="updateVroom('v', this.value)" class="w-full accent-emerald-600 cursor-pointer">
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-emerald-700/80 dark:text-emerald-400/80 mt-1.5">試著將任一項拉到 0，體驗「缺一則激勵為零」的乘法效應！</p>
+                </div>
+            ` : '';
+
+            return `
+                <article class="print-break-avoid bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200/80 dark:border-slate-800 ${accentBorder} flex flex-col justify-between transition-all hover:shadow-md ${isMastered ? 'ring-1 ring-emerald-400/60 dark:ring-emerald-600/50' : ''}">
+                    <div class="space-y-3.5">
+                        <!-- 卡片標頭 -->
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h4 class="text-lg font-bold text-slate-900 dark:text-white">${item.name}</h4>
+                                    <span class="text-xs px-2 py-0.5 rounded-md border ${badgeStyle} font-medium">
+                                        <span class="cloze-target">${item.theorist}</span>
+                                    </span>
+                                </div>
+                                <p class="text-xs text-slate-400 dark:text-slate-500 mt-0.5">${item.enName} • 口訣：${item.mnemonic}</p>
+                            </div>
+
+                            <!-- 熟記勾選按鈕 -->
+                            <button onclick="toggleMastery('${item.id}')" class="no-print flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors border ${isMastered ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700' : 'bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'}" title="標記為已熟記">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                                ${isMastered ? '已熟記' : '熟記'}
+                            </button>
+                        </div>
+
+                        <!-- 核心概念 -->
+                        <div class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed bg-slate-50/80 dark:bg-slate-800/50 p-3.5 rounded-xl">
+                            <div class="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">💡 核心概念與機制</div>
+                            <p>${item.coreHtml}</p>
+                        </div>
+
+                        ${vroomWidget}
+
+                        <!-- 學校行政應用 -->
+                        <div class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                            <span class="inline-block text-xs font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 px-2 py-0.5 rounded mr-1.5">🏫 學校行政應用</span>
+                            <span>${item.application}</span>
+                        </div>
+                    </div>
+
+                    <!-- 個人筆記欄 -->
+                    <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+                        <label class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
+                            <span>✏️ 個人補充筆記</span>
+                            ${userNote ? '<span class="text-indigo-500 dark:text-indigo-400">已記錄</span>' : ''}
+                        </label>
+                        <textarea rows="2" oninput="saveTheoryNote('${item.id}', this.value)" placeholder="寫下自己的例子、考古題重點或記憶聯想..." class="w-full p-2.5 text-xs sm:text-sm rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white resize-none">${userNote}</textarea>
+                    </div>
+                </article>
+            `;
+        }
+
+        // 更新期望理論小工具數值
+        function updateVroom(key, val) {
+            appState.vroom[key] = Number(val);
+            const { e, i, v } = appState.vroom;
+            const total = e * i * v;
+            document.getElementById('valE').textContent = e;
+            document.getElementById('valI').textContent = i;
+            document.getElementById('valV').textContent = v;
+            const resEl = document.getElementById('vroomResult');
+            resEl.textContent = total === 0 ? '激勵值：0（無動力！）' : `激勵值：${total}`;
+            resEl.className = total === 0
+                ? 'text-xs font-black px-2 py-0.5 rounded-md bg-rose-600 text-white'
+                : 'text-xs font-black px-2 py-0.5 rounded-md bg-emerald-600 text-white';
+        }
+
+        // 切換熟記狀態
+        function toggleMastery(id) {
+            appState.mastered[id] = !appState.mastered[id];
+            updateMasteryUI();
+            renderTheories();
+        }
+
+        // 更新熟記進度條
+        function updateMasteryUI() {
+            const total = theoriesData.length;
+            const masteredCount = Object.values(appState.mastered).filter(Boolean).length;
+            const percent = Math.round((masteredCount / total) * 100);
+
+            document.getElementById('masteryCountText').textContent = `${masteredCount} / ${total}`;
+            document.getElementById('masteryProgressBar').style.width = `${percent}%`;
+        }
+
+        // 儲存單一理論筆記
+        function saveTheoryNote(id, text) {
+            appState.notes[id] = text;
+            updateNotesBadge();
+        }
+
+        // 儲存整體心得
+        function updateGeneralNote(text) {
+            appState.generalNote = text;
+            updateNotesBadge();
+        }
+
+        // 更新筆記數量徽章
+        function updateNotesBadge() {
+            const count = Object.values(appState.notes).filter(t => t && t.trim().length > 0).length + (appState.generalNote.trim() ? 1 : 0);
+            const badge = document.getElementById('notesBadge');
+            if (count > 0) {
+                badge.textContent = count;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        // ==========================================
+        // 4. 實戰小測驗邏輯
+        // ==========================================
+        function renderQuiz() {
+            const q = quizData[appState.quizIndex];
+            appState.quizAnswered = false;
+
+            document.getElementById('quizNumber').textContent = `第 ${appState.quizIndex + 1} 題 / 共 ${quizData.length} 題`;
+            document.getElementById('quizQuestion').textContent = q.question;
+            document.getElementById('quizScore').textContent = `得分：${appState.quizScore} / ${quizData.length}`;
+            document.getElementById('quizFeedback').classList.add('hidden');
+            document.getElementById('nextQuizBtn').classList.add('hidden');
+
+            const optionsEl = document.getElementById('quizOptions');
+            optionsEl.innerHTML = '';
+
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'quiz-opt-btn text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/30 text-sm font-medium text-slate-800 dark:text-slate-200 transition-all';
+                btn.textContent = `${String.fromCharCode(65 + idx)}. ${opt}`;
+                btn.onclick = () => handleQuizAnswer(idx, btn);
+                optionsEl.appendChild(btn);
+            });
+        }
+
+        function handleQuizAnswer(selectedIdx, btnEl) {
+            if (appState.quizAnswered) return;
+            appState.quizAnswered = true;
+
+            const q = quizData[appState.quizIndex];
+            const isCorrect = selectedIdx === q.answer;
+            const allBtns = document.querySelectorAll('.quiz-opt-btn');
+
+            allBtns.forEach((b, i) => {
+                b.disabled = true;
+                if (i === q.answer) {
+                    b.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/50', 'text-emerald-800', 'dark:text-emerald-300', 'font-bold');
+                } else if (i === selectedIdx && !isCorrect) {
+                    b.classList.add('border-rose-500', 'bg-rose-50', 'dark:bg-rose-950/50', 'text-rose-800', 'dark:text-rose-300');
+                }
+            });
+
+            if (isCorrect) {
+                appState.quizScore++;
+                document.getElementById('quizScore').textContent = `得分：${appState.quizScore} / ${quizData.length}`;
+            }
+
+            const fb = document.getElementById('quizFeedback');
+            fb.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-800', 'dark:bg-emerald-950/40', 'dark:text-emerald-300', 'bg-rose-50', 'text-rose-800', 'dark:bg-rose-950/40', 'dark:text-rose-300');
+            if (isCorrect) {
+                fb.classList.add('bg-emerald-50', 'text-emerald-800', 'dark:bg-emerald-950/40', 'dark:text-emerald-300');
+                fb.innerHTML = `<strong>✅ 答對了！</strong> ${q.explanation}`;
+            } else {
+                fb.classList.add('bg-rose-50', 'text-rose-800', 'dark:bg-rose-950/40', 'dark:text-rose-300');
+                fb.innerHTML = `<strong>❌ 再接再厲！</strong> ${q.explanation}`;
+            }
+
+            const nextBtn = document.getElementById('nextQuizBtn');
+            nextBtn.classList.remove('hidden');
+            nextBtn.textContent = appState.quizIndex === quizData.length - 1 ? '重新測驗 ↻' : '下一題 →';
+        }
+
+        function nextQuizQuestion() {
+            if (appState.quizIndex === quizData.length - 1) {
+                appState.quizIndex = 0;
+                appState.quizScore = 0;
+            } else {
+                appState.quizIndex++;
+            }
+            renderQuiz();
+        }
+
+        // ==========================================
+        // 5. 筆記彙整與匯出複製邏輯
+        // ==========================================
+        function renderNotesSummary() {
+            const listEl = document.getElementById('notesSummaryList');
+            listEl.innerHTML = '';
+
+            theoriesData.forEach(item => {
+                const isMastered = !!appState.mastered[item.id];
+                const note = (appState.notes[item.id] || '').trim();
+                const catTag = item.category === 'content'
+                    ? '<span class="text-[11px] px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 font-medium">內容論</span>'
+                    : '<span class="text-[11px] px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 font-medium">過程論</span>';
+
+                listEl.insertAdjacentHTML('beforeend', `
+                    <div class="p-4 bg-white dark:bg-slate-900 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                        <div class="space-y-1 flex-1">
+                            <div class="flex items-center gap-2">
+                                ${catTag}
+                                <span class="font-bold text-sm text-slate-900 dark:text-white">${item.name}（${item.theorist}）</span>
+                                <span class="text-xs ${isMastered ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-400'}">
+                                    ${isMastered ? '✓ 已熟記' : '○ 待複習'}
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">${item.plainCore}</p>
+                            ${note
+                                ? `<div class="mt-2 p-2.5 rounded-lg bg-indigo-50/70 dark:bg-indigo-950/40 text-xs sm:text-sm text-slate-800 dark:text-slate-200 border border-indigo-100 dark:border-indigo-900/50"><strong>我的筆記：</strong>${note}</div>`
+                                : `<p class="text-xs text-slate-400 italic mt-1">尚未填寫個人補充筆記</p>`
+                            }
+                        </div>
+                    </div>
+                `);
+            });
+        }
+
+        // 一鍵複製純文字筆記（使用 execCommand 確保在 iframe 中正常運作）
+        function copyAllNotes() {
+            try {
+                let text = '【激勵理論重點記憶筆記】\n';
+                text += '====================================\n\n';
+
+                text += '一、內容論（找誘因：什麼因素能驅動人？）\n';
+                text += '口訣：馬斯洛爬五樓、赫茲伯格分兩邊、阿德佛退回頭、麥克里蘭看三愛\n\n';
+                theoriesData.filter(t => t.category === 'content').forEach(t => {
+                    text += `▪ ${t.name} (${t.theorist}) ${appState.mastered[t.id] ? '[已熟記]' : '[待複習]'}\n`;
+                    text += `  核心：${t.plainCore}\n`;
+                    text += `  應用：${t.application}\n`;
+                    if (appState.notes[t.id]?.trim()) {
+                        text += `  ★ 個人筆記：${appState.notes[t.id].trim()}\n`;
+                    }
+                    text += '\n';
+                });
+
+                text += '二、過程論（看算計：如何評估努力與回報？）\n';
+                text += '口訣：亞當斯愛比較、佛洛姆算乘法、洛克訂 SMART\n\n';
+                theoriesData.filter(t => t.category === 'process').forEach(t => {
+                    text += `▪ ${t.name} (${t.theorist}) ${appState.mastered[t.id] ? '[已熟記]' : '[待複習]'}\n`;
+                    text += `  核心：${t.plainCore}\n`;
+                    text += `  應用：${t.application}\n`;
+                    if (appState.notes[t.id]?.trim()) {
+                        text += `  ★ 個人筆記：${appState.notes[t.id].trim()}\n`;
+                    }
+                    text += '\n';
+                });
+
+                text += '三、考題秒殺關鍵字\n';
+                text += '• 內容論：需求、滿足、保健／激勵因素、挫折退化、後天動機\n';
+                text += '• 過程論：比較、投入產出比、期望、效價、目標、回饋、認知評估、選擇行為\n\n';
+
+                if (appState.generalNote.trim()) {
+                    text += '四、整體複習心得\n';
+                    text += appState.generalNote.trim() + '\n';
+                }
+
+                const tempTextArea = document.createElement('textarea');
+                tempTextArea.value = text;
+                tempTextArea.style.position = 'fixed';
+                tempTextArea.style.left = '-9999px';
+                document.body.appendChild(tempTextArea);
+                tempTextArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempTextArea);
+
+                showToast('✅ 完整重點與個人筆記已複製到剪貼簿！');
+            } catch (err) {
+                showToast('複製失敗，請改用「列印 / 存成 PDF」功能保存。');
+            }
+        }
+
+        // 顯示底部 Toast 提示
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2600);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>教檢教育法規特訓｜五大核心法規與 2026 最新分流</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* 3D 翻卡動畫 */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.55s cubic-bezier(0.4, 0.2, 0.2, 1);
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+
+        /* 主動回憶遮蔽模式樣式 */
+        .cloze-item {
+            transition: all 0.2s ease;
+            cursor: pointer;
+            border-radius: 0.5rem;
+        }
+        .cloze-mode .cloze-item:not(.revealed) {
+            background-color: #e2e8f0 !important;
+            color: transparent !important;
+            border-color: #cbd5e1 !important;
+            user-select: none;
+            position: relative;
+        }
+        .cloze-mode .cloze-item:not(.revealed) * {
+            color: transparent !important;
+            background-color: transparent !important;
+            border-color: transparent !important;
+        }
+        .cloze-mode .cloze-item:not(.revealed)::after {
+            content: "點擊揭曉";
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #475569;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+        }
+        .cloze-mode .cloze-item:not(.revealed):hover {
+            background-color: #cbd5e1 !important;
+        }
+
+        /* 隱藏橫向捲軸 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-blue-100 selection:text-blue-900">
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 py-3.5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-700 to-indigo-700 flex items-center justify-center text-white font-black text-lg shadow-sm shrink-0">
+                        法
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">教檢教育法規全景特訓</h1>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">含 2026.10 新規</span>
+                        </div>
+                        <p class="text-xs text-slate-500">國教法 × 性平法 × 特教法 × 校事會議分流 × 校園霸凌防制準則</p>
+                    </div>
+                </div>
+
+                <!-- 學習進度徽章 -->
+                <div class="flex items-center gap-2 bg-slate-100 px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-600 self-start sm:self-auto">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span>已熟記翻卡：<strong id="mastered-count" class="text-slate-900">0</strong> / <span id="total-cards-count">18</span></span>
+                </div>
+            </div>
+
+            <!-- 主分頁導覽 -->
+            <nav class="flex gap-1.5 sm:gap-2 mt-3.5 overflow-x-auto no-scrollbar pb-1" role="tablist">
+                <button onclick="switchTab('laws')" id="tab-laws" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all bg-blue-700 text-white shadow-sm">
+                    1. 五大法規精要與分流
+                </button>
+                <button onclick="switchTab('numbers')" id="tab-numbers" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
+                    2. 必考數字與比例牆
+                </button>
+                <button onclick="switchTab('flashcards')" id="tab-flashcards" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
+                    3. 3D 翻卡主動回憶
+                </button>
+                <button onclick="switchTab('quiz')" id="tab-quiz" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
+                    4. 教檢法規實戰測驗
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 sm:py-8">
+
+        <!-- ==================== 分頁 1：五大法規精要與分流 ==================== -->
+        <section id="section-laws" class="tab-section space-y-6">
+
+            <!-- 控制列：法規快速跳轉與全局遮蔽開關 -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="#law-ed" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors">① 國教法</a>
+                    <a href="#law-gender" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 transition-colors">② 性平法</a>
+                    <a href="#law-sped" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors">③ 特教法</a>
+                    <a href="#law-triage" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 hover:bg-amber-100 transition-colors">④ 校事會議分流</a>
+                    <a href="#law-bully" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-violet-50 text-violet-700 hover:bg-violet-100 transition-colors">⑤ 霸凌防制準則</a>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="laws-cloze-btn" onclick="toggleLawsCloze()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-all shadow-sm">
+                        👁️ 開啟「遮蔽背誦模式」
+                    </button>
+                    <button id="laws-reveal-all" onclick="revealAllIn('laws-content-wrap')" class="hidden px-3 py-2 rounded-xl text-xs font-bold bg-blue-50 text-blue-700 hover:bg-blue-100">
+                        全部顯示
+                    </button>
+                </div>
+            </div>
+
+            <div id="laws-content-wrap" class="space-y-8">
+
+                <!-- 1. 國民教育法 (2023 新法) -->
+                <article id="law-ed" class="scroll-mt-32 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 bg-blue-50/80 border-b border-blue-100 flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="text-base sm:text-lg font-bold text-blue-950">① 國民教育法（2023 年新法必背對照）</h2>
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-600 text-white">學生權益與校長退場</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse min-w-[600px] text-sm">
+                            <thead>
+                                <tr class="border-b border-slate-200 bg-slate-50/70">
+                                    <th class="p-3.5 font-bold text-slate-600 w-1/4">考點項目</th>
+                                    <th class="p-3.5 font-bold text-slate-500 w-1/3">舊法規定／過去做法</th>
+                                    <th class="p-3.5 font-bold text-blue-900 bg-blue-50/40">2023 年新法規定（必背）</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200">
+                                <tr>
+                                    <td class="p-3.5 font-bold text-slate-800">學生救濟管道</td>
+                                    <td class="p-3.5 text-slate-500">僅有校內申訴，缺乏統一再申訴</td>
+                                    <td class="p-2.5"><div class="cloze-item p-2 bg-blue-50/40 font-bold text-blue-900" onclick="toggleReveal(this)">增設向「主管機關」提起再申訴機制</div></td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3.5 font-bold text-slate-800">申評會家長比例</td>
+                                    <td class="p-3.5 text-slate-500">依各縣市規定不一</td>
+                                    <td class="p-2.5"><div class="cloze-item p-2 bg-blue-50/40 font-bold text-blue-900" onclick="toggleReveal(this)">母法明定家長代表「不得少於 1/5」</div></td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3.5 font-bold text-slate-800">校務會議參與</td>
+                                    <td class="p-3.5 text-slate-500">無明文規定學生參與</td>
+                                    <td class="p-2.5"><div class="cloze-item p-2 bg-blue-50/40 font-bold text-blue-900" onclick="toggleReveal(this)">明定納入「學生代表」</div></td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3.5 font-bold text-slate-800">不適任校長去向</td>
+                                    <td class="p-3.5 text-slate-500">解聘或免職後常直接回任教師</td>
+                                    <td class="p-2.5"><div class="cloze-item p-2 bg-blue-50/40 font-bold text-rose-700" onclick="toggleReveal(this)">違失遭解聘／免職者，「不得回任教師」</div></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
+
+                <!-- 2. 性別平等教育法 -->
+                <article id="law-gender" class="scroll-mt-32 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 bg-rose-50/80 border-b border-rose-100 flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="text-base sm:text-lg font-bold text-rose-950">② 性別平等教育法（全外聘與法定時效）</h2>
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-600 text-white">防師師相護＋數字必考</span>
+                    </div>
+                    <div class="p-5 space-y-5">
+                        <!-- 兩大核心鐵則 -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="p-4 rounded-xl bg-rose-50/50 border border-rose-200 space-y-1.5">
+                                <div class="text-xs font-bold text-rose-700">🔥 教職員工對學生案件</div>
+                                <div class="cloze-item p-2 text-sm text-slate-800 leading-relaxed" onclick="toggleReveal(this)">
+                                    只要行為人是<strong>校長、教師、職員或工友</strong>，調查小組成員必須<strong class="text-rose-700">「全部外聘」</strong>，徹底避免校內「師師相護」或權勢干預。
+                                </div>
+                            </div>
+                            <div class="p-4 rounded-xl bg-rose-50/50 border border-rose-200 space-y-1.5">
+                                <div class="text-xs font-bold text-rose-700">🔥 行為人為「校長」時</div>
+                                <div class="cloze-item p-2 text-sm text-slate-800 leading-relaxed" onclick="toggleReveal(this)">
+                                    直接由<strong class="text-rose-700">主管機關（縣市政府或教育部）</strong>負責受理與調查，且調查期間<strong class="text-rose-700">應調整或停止校長職務</strong>。
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 時效與比例表 -->
+                        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 text-center space-y-1">
+                                <div class="text-xs font-bold text-slate-500">知悉通報時限</div>
+                                <div class="cloze-item p-1.5 font-black text-rose-700 text-sm sm:text-base" onclick="toggleReveal(this)">24 小時內</div>
+                                <div class="text-[11px] text-slate-500">學校與主管機關雙向通報</div>
+                            </div>
+                            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 text-center space-y-1">
+                                <div class="text-xs font-bold text-slate-500">交性平會時限</div>
+                                <div class="cloze-item p-1.5 font-black text-rose-700 text-sm sm:text-base" onclick="toggleReveal(this)">3 日內</div>
+                                <div class="text-[11px] text-slate-500">收件後移交</div>
+                            </div>
+                            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 text-center space-y-1">
+                                <div class="text-xs font-bold text-slate-500">通知是否受理</div>
+                                <div class="cloze-item p-1.5 font-black text-rose-700 text-sm sm:text-base" onclick="toggleReveal(this)">20 日內</div>
+                                <div class="text-[11px] text-slate-500">書面通知結果</div>
+                            </div>
+                            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 text-center space-y-1">
+                                <div class="text-xs font-bold text-slate-500">調查完成期限</div>
+                                <div class="cloze-item p-1.5 font-black text-rose-700 text-sm sm:text-base" onclick="toggleReveal(this)">2 個月內</div>
+                                <div class="text-[11px] text-slate-500">最多延 2 次，每次 1 個月</div>
+                            </div>
+                            <div class="p-3 rounded-xl border border-rose-200 bg-rose-50/40 text-center space-y-1">
+                                <div class="text-xs font-bold text-rose-700">性平會女性比例</div>
+                                <div class="cloze-item p-1.5 font-black text-rose-700 text-sm sm:text-base" onclick="toggleReveal(this)">1/2 以上</div>
+                                <div class="text-[11px] text-slate-500">一般考績/教評為 1/3</div>
+                            </div>
+                            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 text-center space-y-1">
+                                <div class="text-xs font-bold text-slate-500">國中小性平課程</div>
+                                <div class="cloze-item p-1.5 font-black text-rose-700 text-sm sm:text-base" onclick="toggleReveal(this)">每學期 4 小時</div>
+                                <div class="text-[11px] text-slate-500">至少 4 小時</div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- 3. 特殊教育法 -->
+                <article id="law-sped" class="scroll-mt-32 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 bg-emerald-50/80 border-b border-emerald-100 flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="text-base sm:text-lg font-bold text-emerald-950">③ 特殊教育法（通用設計 × IEP 第 31 條變革）</h2>
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white">超高頻考題</span>
+                    </div>
+                    <div class="p-5 space-y-5">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="p-4 rounded-xl bg-emerald-50/50 border border-emerald-200 space-y-1">
+                                <div class="text-xs font-bold text-emerald-800">🌐 通用設計（Universal Design）</div>
+                                <div class="cloze-item p-2 text-sm text-slate-700 leading-relaxed" onclick="toggleReveal(this)">
+                                    課程、教材與環境規劃應融入<strong>通用設計</strong>理念，讓所有學生都能無障礙參與。
+                                </div>
+                            </div>
+                            <div class="p-4 rounded-xl bg-emerald-50/50 border border-emerald-200 space-y-1">
+                                <div class="text-xs font-bold text-emerald-800">⭐ IEP 訂定會議大變革（第 31 條）</div>
+                                <div class="cloze-item p-2 text-sm text-slate-700 leading-relaxed" onclick="toggleReveal(this)">
+                                    學校<strong class="text-emerald-800">強制「應邀請」身心障礙學生本人</strong>，以及法定代理人或實際照顧者參與（舊法僅為「必要時得邀請」）。
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- IEP vs IGP 比較表 -->
+                        <div class="overflow-x-auto rounded-xl border border-slate-200">
+                            <table class="w-full text-left border-collapse min-w-[560px] text-sm">
+                                <thead>
+                                    <tr class="border-b border-slate-200 bg-slate-50">
+                                        <th class="p-3.5 font-bold text-slate-600 w-1/4">比較項目</th>
+                                        <th class="p-3.5 font-bold text-emerald-900 bg-emerald-50/50 w-[37.5%]">身心障礙學生</th>
+                                        <th class="p-3.5 font-bold text-teal-900 bg-teal-50/50 w-[37.5%]">資賦優異學生</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200">
+                                    <tr>
+                                        <td class="p-3.5 font-bold text-slate-700">個別化計畫名稱</td>
+                                        <td class="p-2.5"><div class="cloze-item p-2 font-bold text-emerald-800" onclick="toggleReveal(this)">IEP（個別化教育計畫）</div></td>
+                                        <td class="p-2.5"><div class="cloze-item p-2 font-bold text-teal-800" onclick="toggleReveal(this)">IGP（個別輔導計畫）</div></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3.5 font-bold text-slate-700">入學後訂定時限</td>
+                                        <td class="p-2.5"><div class="cloze-item p-2 font-bold text-emerald-800" onclick="toggleReveal(this)">開學後 1 個月內完成訂定</div></td>
+                                        <td class="p-2.5"><div class="cloze-item p-2 text-slate-700" onclick="toggleReveal(this)">依各校及主管機關規定辦理</div></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3.5 font-bold text-slate-700">檢討頻率</td>
+                                        <td class="p-2.5"><div class="cloze-item p-2 font-bold text-emerald-800" onclick="toggleReveal(this)">每學期至少檢討一次</div></td>
+                                        <td class="p-2.5"><div class="cloze-item p-2 text-slate-700" onclick="toggleReveal(this)">定期檢討修正</div></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3.5 font-bold text-slate-700">核心精神</td>
+                                        <td class="p-2.5"><div class="cloze-item p-2 text-slate-700" onclick="toggleReveal(this)">融合教育、合理調整、無障礙支持</div></td>
+                                        <td class="p-2.5"><div class="cloze-item p-2 text-slate-700" onclick="toggleReveal(this)">適性揚才、充實教育、縮短修業年限</div></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- 4. 校事會議與校園事件分流總表 -->
+                <article id="law-triage" class="scroll-mt-32 bg-white rounded-2xl border-2 border-amber-200 shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 bg-amber-50/90 border-b border-amber-200 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-bold text-amber-950">④ 校事會議與校園事件處理分流總表（必考大魔王）</h2>
+                            <p class="text-xs text-amber-800">精準辨別「適用法規」、「處理組織」與「外聘委員比例」</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-600 text-white shadow-sm">含 2026.10 最新修法</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse min-w-[700px] text-sm">
+                            <thead>
+                                <tr class="border-b border-slate-200 bg-slate-50">
+                                    <th class="p-3.5 font-bold text-slate-700 w-[22%]">事件類型</th>
+                                    <th class="p-3.5 font-bold text-slate-700 w-[22%]">適用法規</th>
+                                    <th class="p-3.5 font-bold text-slate-700 w-[20%]">處理組織</th>
+                                    <th class="p-3.5 font-bold text-amber-950 bg-amber-50/50 w-[36%]">調查小組組成規定（必考！）</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200">
+                                <tr>
+                                    <td class="p-3.5 font-bold text-rose-800">校園性別事件（師對生）</td>
+                                    <td class="p-2.5"><div class="cloze-item p-2" onclick="toggleReveal(this)">《性別平等教育法》</div></td>
+                                    <td class="p-2.5"><div class="cloze-item p-2 font-bold" onclick="toggleReveal(this)">性平會</div></td>
+                                    <td class="p-2.5"><div class="cloze-item p-2 font-bold text-rose-700 bg-rose-50/40" onclick="toggleReveal(this)">調查小組成員「全部外聘」</div></td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3.5 font-bold text-violet-800">校園霸凌（生對生）</td>
+                                    <td class="p-2.5"><div class="cloze-item p-2" onclick="toggleReveal(this)">《校園霸凌防制準則》</div></td>
+                                    <td class="p-2.5"><div class="cloze-item p-2 font-bold" onclick="toggleReveal(this)">防制委員會（處理小組）</div></td>
+                                    <td class="p-2.5"><div class="cloze-item p-2 font-bold text-violet-700 bg-violet-50/40" onclick="toggleReveal(this)">成員應有「1/2 以上」為人才庫外聘委員</div></td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3.5 font-bold text-amber-900">師對生重大不適任／霸凌</td>
+                                    <td class="p-2.5"><div class="cloze-item p-2" onclick="toggleReveal(this)">《教師解聘辦法》</div></td>
+                                    <td class="p-2.5"><div class="cloze-item p-2 font-bold" onclick="toggleReveal(this)">校事會議</div></td>
+                                    <td class="p-2.5"><div class="cloze-item p-2 font-bold text-amber-900 bg-amber-50/50" onclick="toggleReveal(this)">調查小組「3 至 5 人全外聘」</div></td>
+                                </tr>
+                                <tr class="bg-sky-50/30">
+                                    <td class="p-3.5 font-bold text-sky-900">
+                                        師對生一般管教疏失
+                                        <span class="inline-block mt-1 px-1.5 py-0.5 text-[10px] rounded bg-sky-600 text-white">2026.10 新規</span>
+                                    </td>
+                                    <td class="p-2.5"><div class="cloze-item p-2" onclick="toggleReveal(this)">《教師成績考核辦法》</div></td>
+                                    <td class="p-2.5"><div class="cloze-item p-2 font-bold" onclick="toggleReveal(this)">教師成績考核委員會</div></td>
+                                    <td class="p-2.5"><div class="cloze-item p-2 font-bold text-sky-900 bg-sky-50" onclick="toggleReveal(this)">以「校內人員調查」為原則</div></td>
+                                </tr>
+                                <tr class="bg-emerald-50/30">
+                                    <td class="p-3.5 font-bold text-emerald-900">
+                                        教師顯屬合理管教
+                                        <span class="inline-block mt-1 px-1.5 py-0.5 text-[10px] rounded bg-emerald-600 text-white">2026.10 新規</span>
+                                    </td>
+                                    <td class="p-2.5"><div class="cloze-item p-2" onclick="toggleReveal(this)">《教師解聘辦法》第 8 條</div></td>
+                                    <td class="p-2.5"><div class="cloze-item p-2 font-bold" onclick="toggleReveal(this)">學校初篩</div></td>
+                                    <td class="p-2.5"><div class="cloze-item p-2 font-bold text-emerald-800 bg-emerald-50" onclick="toggleReveal(this)">「直接結案」，免進受理與調查程序</div></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
+
+                <!-- 5. 校園霸凌防制準則 -->
+                <article id="law-bully" class="scroll-mt-32 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 bg-violet-50/80 border-b border-violet-100 flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="text-base sm:text-lg font-bold text-violet-950">⑤ 校園霸凌防制準則（五大核心變革）</h2>
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-violet-600 text-white">修復式正義 × 分流</span>
+                    </div>
+                    <div class="p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div class="p-4 rounded-xl border border-violet-100 bg-violet-50/30 space-y-2">
+                            <div class="font-bold text-violet-900 text-sm">1. 生對生 vs. 師對生徹底分流</div>
+                            <div class="cloze-item p-2 text-xs sm:text-sm text-slate-700 leading-relaxed" onclick="toggleReveal(this)">
+                                • <strong>生對生</strong>：依《校園霸凌防制準則》處理。<br>
+                                • <strong>師對生</strong>（高中以下）：一律改依《教師解聘辦法》（即<strong>校事會議</strong>）調查處理。
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-xl border border-violet-100 bg-violet-50/30 space-y-2">
+                            <div class="font-bold text-violet-900 text-sm">2. 創設修復式正義「調和程序」</div>
+                            <div class="cloze-item p-2 text-xs sm:text-sm text-slate-700 leading-relaxed" onclick="toggleReveal(this)">
+                                針對生對生事件，正式調查前增設<strong>「調和程序」（須經雙方同意）</strong>引導溝通修復；若不成立或任一方不同意則轉入正式調查（<strong>雙方分開訪談，不對質</strong>）。
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-xl border border-violet-100 bg-violet-50/30 space-y-2">
+                            <div class="font-bold text-violet-900 text-sm">3. 三層組織架構與專業人才庫</div>
+                            <div class="cloze-item p-2 text-xs sm:text-sm text-slate-700 leading-relaxed" onclick="toggleReveal(this)">
+                                • <strong>防制委員會</strong>：政策與預防<br>
+                                • <strong>審查小組</strong>：決定是否受理（<strong>20 日內</strong>通知）<br>
+                                • <strong>處理小組</strong>：調和或調查（<strong>2 個月內</strong>完成報告），委員須從<strong>專業人才庫</strong>遴選。
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-xl border border-violet-100 bg-violet-50/30 space-y-2">
+                            <div class="font-bold text-violet-900 text-sm">4. 增訂「學生見義勇為免罰條款」</div>
+                            <div class="cloze-item p-2 text-xs sm:text-sm text-slate-700 leading-relaxed" onclick="toggleReveal(this)">
+                                學生為了避免自己或他人的生命、身體受到侵害，採取<strong>必要且即時的強制制止措施，不予處罰</strong>。
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-xl border border-violet-100 bg-violet-50/30 space-y-2 md:col-span-2 lg:col-span-2">
+                            <div class="font-bold text-violet-900 text-sm">5. 強化被害人救濟（陳情 vs. 申訴）</div>
+                            <div class="cloze-item p-2 text-xs sm:text-sm text-slate-700 leading-relaxed" onclick="toggleReveal(this)">
+                                • <strong>被行為人（被害學生）或其法定代理人</strong>不服終局決議 → 可直接向<strong>主管機關「陳情」</strong>。<br>
+                                • <strong>行為人</strong>不服 → 依原有<strong>「申訴」</strong>管道救濟。
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+            </div>
+        </section>
+
+        <!-- ==================== 分頁 2：必考數字與比例速記牆 ==================== -->
+        <section id="section-numbers" class="tab-section hidden space-y-6">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900">🎯 教檢法規「數字、時限、比例」速記牆</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-0.5">選擇題最愛挖空數字考陷阱！點擊右側按鈕可遮住全部數字自我抽考。</p>
+                </div>
+                <button id="numbers-cloze-btn" onclick="toggleNumbersCloze()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 shadow-sm transition-all shrink-0">
+                    👁️ 遮住所有數字來考自己
+                </button>
+            </div>
+
+            <div id="numbers-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- 由 JS 渲染 -->
+            </div>
+        </section>
+
+        <!-- ==================== 分頁 3：3D 翻卡主動回憶 ==================== -->
+        <section id="section-flashcards" class="tab-section hidden space-y-6">
+            
+            <!-- 篩選與洗牌 -->
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="filterCards('all')" data-filter="all" class="card-filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-blue-700 text-white transition-all">全部 (18)</button>
+                    <button onclick="filterCards('ed')" data-filter="ed" class="card-filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">國教法</button>
+                    <button onclick="filterCards('gender')" data-filter="gender" class="card-filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">性平法</button>
+                    <button onclick="filterCards('sped')" data-filter="sped" class="card-filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">特教法</button>
+                    <button onclick="filterCards('triage')" data-filter="triage" class="card-filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">校事會議＆霸凌</button>
+                </div>
+                <button onclick="shuffleCards()" class="text-xs sm:text-sm font-bold text-slate-600 hover:text-blue-700 px-3 py-1.5 rounded-xl hover:bg-slate-100 transition-colors">
+                    🔀 隨機洗牌
+                </button>
+            </div>
+
+            <!-- 進度條 -->
+            <div class="max-w-xl mx-auto">
+                <div class="flex justify-between text-xs font-bold text-slate-500 mb-1.5 px-1">
+                    <span id="card-cat-label">分類</span>
+                    <span id="card-progress-text">1 / 18</span>
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                    <div id="card-progress-bar" class="bg-blue-700 h-2 rounded-full transition-all duration-300" style="width: 5%"></div>
+                </div>
+            </div>
+
+            <!-- 3D 翻卡主體 -->
+            <div class="max-w-xl mx-auto perspective-1000">
+                <div id="flashcard-inner" onclick="flipCard()" class="relative w-full min-h-[300px] sm:min-h-[340px] cursor-pointer transform-style-3d">
+                    <!-- 正面 -->
+                    <div class="absolute inset-0 backface-hidden bg-white rounded-3xl border-2 border-slate-200 shadow-md p-6 sm:p-8 flex flex-col justify-between">
+                        <div class="flex justify-between items-center">
+                            <span id="card-tag-front" class="px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700">國教法</span>
+                            <span id="card-mastered-badge" class="hidden px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">✓ 已熟記</span>
+                        </div>
+                        <div class="my-auto py-4 text-center">
+                            <p class="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2">ACTIVE RECALL</p>
+                            <h3 id="card-question" class="text-lg sm:text-2xl font-bold text-slate-900 leading-snug">載入中...</h3>
+                        </div>
+                        <div class="text-center text-xs text-slate-400 font-medium">點擊卡片翻面看解答 ↻</div>
+                    </div>
+
+                    <!-- 背面 -->
+                    <div class="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-blue-700 to-indigo-800 text-white rounded-3xl shadow-lg p-6 sm:p-8 flex flex-col justify-between">
+                        <div class="flex justify-between items-center">
+                            <span class="px-3 py-1 rounded-full text-xs font-bold bg-white/20">法規正解</span>
+                            <span class="text-xs text-blue-100">點擊翻回題目</span>
+                        </div>
+                        <div class="my-auto py-4 text-center">
+                            <p id="card-answer" class="text-base sm:text-xl font-bold leading-relaxed"></p>
+                            <p id="card-hint" class="text-xs sm:text-sm text-blue-50 mt-4 bg-white/15 p-3 rounded-xl leading-relaxed"></p>
+                        </div>
+                        <div class="text-center text-xs text-blue-100">標記熟練度會自動切換下一張</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 翻卡按鈕列 -->
+            <div class="max-w-xl mx-auto flex items-center justify-between gap-3 pt-1">
+                <button onclick="prevCard()" class="p-3.5 rounded-2xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-sm active:scale-95" aria-label="上一張">←</button>
+                <div class="flex gap-2.5 flex-1 justify-center">
+                    <button onclick="markCard(false)" class="flex-1 max-w-[160px] py-3 px-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 font-bold text-sm hover:bg-rose-100 active:scale-95">😅 再背一次</button>
+                    <button onclick="markCard(true)" class="flex-1 max-w-[160px] py-3 px-4 rounded-2xl bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700 shadow-sm active:scale-95">✅ 已經記熟</button>
+                </div>
+                <button onclick="nextCard()" class="p-3.5 rounded-2xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-sm active:scale-95" aria-label="下一張">→</button>
+            </div>
+        </section>
+
+        <!-- ==================== 分頁 4：教檢法規實戰測驗 ==================== -->
+        <section id="section-quiz" class="tab-section hidden space-y-6">
+            <div class="max-w-2xl mx-auto">
+                <!-- 測驗作答區 -->
+                <div id="quiz-active-panel" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                        <span id="quiz-progress" class="text-xs font-bold text-blue-700 bg-blue-50 px-3 py-1 rounded-full">第 1 / 14 題</span>
+                        <span class="text-sm font-bold text-slate-600">得分：<span id="quiz-score" class="text-emerald-600 text-base">0</span></span>
+                    </div>
+
+                    <div>
+                        <span id="quiz-badge" class="inline-block text-xs font-bold text-slate-500 mb-2">法規標籤</span>
+                        <h3 id="quiz-question" class="text-base sm:text-xl font-bold text-slate-900 leading-relaxed">題目載入中...</h3>
+                    </div>
+
+                    <div id="quiz-options" class="space-y-3"></div>
+
+                    <div id="quiz-feedback" class="hidden p-4 rounded-2xl text-sm leading-relaxed border">
+                        <div id="quiz-feedback-title" class="font-bold mb-1"></div>
+                        <p id="quiz-feedback-text"></p>
+                    </div>
+
+                    <div class="flex justify-end pt-2">
+                        <button id="quiz-next-btn" onclick="nextQuizQuestion()" class="hidden px-6 py-3 rounded-xl bg-slate-900 text-white font-bold text-sm hover:bg-slate-800 transition-all">
+                            下一題 →
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 測驗結算區 -->
+                <div id="quiz-result-panel" class="hidden bg-white rounded-3xl border border-slate-200 shadow-sm p-8 text-center space-y-5">
+                    <div class="w-16 h-16 mx-auto rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center text-3xl">⚖️</div>
+                    <div>
+                        <h3 class="text-2xl font-bold text-slate-900">法規實戰測驗完成！</h3>
+                        <p class="text-slate-500 text-sm mt-1">檢視你的教育法規熟練度</p>
+                    </div>
+                    <div class="py-2">
+                        <span id="final-score" class="text-5xl font-black text-blue-700">0</span>
+                        <span class="text-slate-400 font-bold text-xl"> / <span id="final-total">14</span></span>
+                    </div>
+                    <p id="result-comment" class="text-sm font-medium text-slate-700 bg-slate-50 p-4 rounded-2xl"></p>
+                    <button onclick="restartQuiz()" class="px-6 py-3 rounded-xl bg-blue-700 text-white font-bold text-sm hover:bg-blue-800 shadow-sm transition-all">
+                        重新洗牌再測一次
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-6xl mx-auto px-4 text-center text-xs text-slate-400">
+            教檢教育法規記憶特訓 · 國教法 × 性平法 × 特教法 × 校事會議（含 2026.10 新規）× 校園霸凌防制準則
+        </div>
+    </footer>
+
+    <script>
+        /* ==================== 資料集定義 ==================== */
+
+        // 必考數字與比例牆資料
+        const numbersData = [
+            { law: '性平法', color: 'rose', label: '知悉校園性別事件通報時限', value: '24 小時內', note: '向學校與主管機關雙向通報' },
+            { law: '性平法', color: 'rose', label: '移交性平會處理時限', value: '3 日內', note: '學校收件後交由性平會' },
+            { law: '性平法／霸凌', color: 'violet', label: '通知是否受理時限', value: '20 日內', note: '性平會與霸凌審查小組皆為 20 日內' },
+            { law: '性平法／霸凌', color: 'violet', label: '調查／處理報告完成期限', value: '2 個月內', note: '性平法最多延長 2 次，每次 1 個月' },
+            { law: '性平法', color: 'rose', label: '性平會「女性」委員比例', value: '1/2 以上', note: '陷阱：一般考績／教評會是任一性別 1/3' },
+            { law: '性平法', color: 'rose', label: '國中小每學期性平課程', value: '至少 4 小時', note: '每學期實施性別平等教育相關課程' },
+            { law: '國教法 (2023)', color: 'blue', label: '學生申評會「家長代表」比例', value: '不得少於 1/5', note: '2023 年母法明文規定' },
+            { law: '特教法', color: 'emerald', label: '身心障礙學生 IEP 訂定與檢討', value: '開學 1 個月內／每學期 1 次', note: '且第 31 條強制「應邀請」學生本人' },
+            { law: '校事會議', color: 'amber', label: '師對生重大不適任／霸凌調查小組', value: '3 至 5 人全外聘', note: '依《教師解聘辦法》由校事會議組成' },
+            { law: '霸凌防制準則', color: 'violet', label: '生對生霸凌「處理小組」外聘比例', value: '1/2 以上人才庫外聘', note: '注意區分：師對生全外聘、生對生 1/2 以上外聘' },
+            { law: '性平法', color: 'rose', label: '師對生性別事件調查小組', value: '全部外聘', note: '校長、教師、職員、工友皆適用，防師師相護' },
+            { law: '教師解聘辦法', color: 'emerald', label: '顯屬合理管教直接結案條文', value: '第 8 條（2026.10 新規）', note: '學校初篩直接結案，免進受理與調查程序' }
+        ];
+
+        // 18 張 3D 翻卡
+        const allFlashcards = [
+            { id: 1, category: 'ed', tag: '國民教育法 (2023)', q: '2023 年《國民教育法》針對「學生救濟管道」與「申評會家長比例」有哪些新規定？', a: '1. 增設向「主管機關」提起「再申訴」機制。\n2. 母法明定申評會家長代表「不得少於 1/5」。', hint: '此外，校務會議也明定納入「學生代表」。' },
+            { id: 2, category: 'ed', tag: '國民教育法 (2023)', q: '依 2023 年《國民教育法》，不適任校長因違失遭解聘或免職後，可以回任教師嗎？', a: '不可以！明定違失遭解聘／免職者，「不得回任教師」。', hint: '徹底導正過去「不適任校長轉任教師」的陋習。' },
+            { id: 3, category: 'gender', tag: '性別平等教育法', q: '校園性別事件中，只要行為人是教職員工（校長、教師、職員、工友），調查小組組成有何強制規定？', a: '調查小組成員必須「全部外聘」。', hint: '目的是徹底避免校內人員「師師相護」或權勢干預。' },
+            { id: 4, category: 'gender', tag: '性別平等教育法', q: '若校園性別事件的行為人是「校長」，由誰受理調查？校長職務怎麼處理？', a: '直接由「主管機關」（縣市政府或教育部）受理與調查，且調查期間「應調整或停止校長職務」。', hint: '避免校長利用職權影響校內調查。' },
+            { id: 5, category: 'gender', tag: '性別平等教育法', q: '請背出《性平法》的四大黃金時限：通報、交性平會、通知受理、調查完成？', a: '• 知悉通報：24 小時內（雙向通報）\n• 交性平會：3 日內\n• 通知是否受理：20 日內\n• 調查完成：2 個月內（最多延 2 次，每次 1 個月）', hint: '數字口訣：24（時）→ 3（日）→ 20（日）→ 2（月）。' },
+            { id: 6, category: 'gender', tag: '性別平等教育法', q: '性平會的「女性委員」比例規定為何？與一般教評會／考績會有何不同？', a: '性平會女性委員應占總數「1/2 以上」；\n一般考績會／教評會則多為任一性別「1/3 以上」。', hint: '超愛考的比較陷阱！另外國中小性平課程每學期至少 4 小時。' },
+            { id: 7, category: 'sped', tag: '特殊教育法', q: '《特殊教育法》第 31 條關於訂定 IEP 的「會議參與」有何重大變革？', a: '從舊法的「必要時得邀請」，改為強制「應邀請」身心障礙學生本人，以及法定代理人或實際照顧者參與。', hint: '體現身心障礙者權利公約（CRPD）的表意權與自我決策精神！' },
+            { id: 8, category: 'sped', tag: '特殊教育法', q: '身心障礙學生的 IEP 訂定時限與檢討頻率分別為何？與資優生的計畫名稱差別是？', a: '• 身障生：IEP（個別化教育計畫），開學後「1 個月內」完成訂定，「每學期至少檢討一次」。\n• 資優生：IGP（個別輔導計畫），定期檢討修正。', hint: '身障＝融合教育、合理調整；資優＝適性揚才、縮短修業年限。' },
+            { id: 9, category: 'sped', tag: '特殊教育法', q: '特教法中的「通用設計（Universal Design）」是指什麼概念？', a: '課程、教材與環境規劃應融入通用設計理念，讓所有學生（不論有無障礙）都能無障礙參與學習。', hint: '從一開始就設計給所有人用，而不是事後才補救。' },
+            { id: 10, category: 'triage', tag: '校事會議分流', q: '「師對生霸凌」與「生對生霸凌」在高級中等以下學校分別適用什麼法規與組織？', a: '• 生對生：適用《校園霸凌防制準則》→ 防制委員會（處理小組）。\n• 師對生：一律改依《教師解聘辦法》→ 校事會議。', hint: '徹底分流是教檢最愛考的觀念！師對生霸凌不再走霸凌準則。' },
+            { id: 11, category: 'triage', tag: '調查小組比較', q: '比較三種案件的「調查小組外聘比例」：師對生性平、師對生重大不適任／霸凌、生對生霸凌？', a: '1. 師對生性平：全部外聘\n2. 師對生重大不適任／霸凌（校事會議）：3 至 5 人全外聘\n3. 生對生霸凌（處理小組）：1/2 以上為人才庫外聘委員', hint: '口訣：只要是「師對生」重大／性平就是「全外聘」；「生對生」霸凌是「1/2 以上外聘」。' },
+            { id: 12, category: 'triage', tag: '2026.10 新規', q: '依 2026.10 新規，若為「師對生一般管教疏失」，應交由哪個組織處理？調查人員以誰為原則？', a: '依《教師成績考核辦法》，交由「教師成績考核委員會」處理，以「校內人員調查」為原則。', hint: '避免輕微管教疏失動輒全外聘調查造成行政癱瘓。' },
+            { id: 13, category: 'triage', tag: '2026.10 新規', q: '依 2026.10 新規《教師解聘辦法》第 8 條，若案件經學校初篩「教師顯屬合理管教」，應如何處置？', a: '由學校初篩「直接結案」，免進受理與調查程序。', hint: '保障教師合理管教權的重要防濫訴機制！' },
+            { id: 14, category: 'triage', tag: '霸凌防制準則', q: '《校園霸凌防制準則》創設的「調和程序」適用對象、啟動條件與轉入正式調查的原則為何？', a: '• 適用：生對生事件，正式調查前。\n• 條件：須經「雙方同意」（修復式正義）。\n• 轉正式調查：調和不成立或任一方不願調和時轉入，且調查時「雙方分開訪談，不對質」。', hint: '記得關鍵詞：雙方同意、不對質！' },
+            { id: 15, category: 'triage', tag: '霸凌防制準則', q: '《校園霸凌防制準則》的「三層組織架構」各自負責什麼任務與時限？', a: '1. 防制委員會：負責政策與預防\n2. 審查小組：決定是否受理（20 日內通知）\n3. 處理小組：負責調和或調查（2 個月內完成報告）', hint: '調查與調和委員須從主管機關的「專業人才庫」遴選。' },
+            { id: 16, category: 'triage', tag: '霸凌防制準則', q: '什麼是校園霸凌防制準則增訂的「學生見義勇為免罰條款」？', a: '學生為避免自己或他人的生命、身體受到侵害，採取「必要且即時的強制制止措施」，不予處罰。', hint: '類似刑法的正當防衛與緊急避難概念，保護挺身而出的學生。' },
+            { id: 17, category: 'triage', tag: '霸凌防制準則', q: '在生對生霸凌事件中，「被害人」與「行為人」若不服學校終局決議，各自的救濟管道有何不同？', a: '• 被行為人（被害學生）或其法定代理人：直接向主管機關「陳情」。\n• 行為人：依原有「申訴」管道救濟。', hint: '考題常把「陳情」與「申訴」互換當作錯誤選項！' },
+            { id: 18, category: 'ed', tag: '綜合辨析', q: '比較「國教法校務會議」、「國教法申評會」、「特教法 IEP 會議」與學生／家長的關係？', a: '• 校務會議：明定納入「學生代表」。\n• 申評會：明定家長代表「不得少於 1/5」。\n• IEP 會議：強制「應邀請」身障學生本人＋法定代理人／實際照顧者。', hint: '這三項都展現了近年修法高度重視「學生表意權與親師共治」。' }
+        ];
+
+        // 14 題教檢仿真法規測驗
+        const quizPool = [
+            {
+                badge: '國民教育法 (2023)',
+                q: '依據 2023 年修正之《國民教育法》，下列關於學生權益與校長管理之敘述，何者「錯誤」？',
+                options: [
+                    '學生不服校內申訴結果時，增設向主管機關提起再申訴之機制',
+                    '母法明定學生申訴評議委員會之家長代表不得少於 1/5',
+                    '校務會議應明定納入學生代表參與',
+                    '校長因違失遭解聘或免職後，為保障工作權仍得直接回任原校教師'
+                ],
+                answer: 3,
+                explain: '2023 年《國民教育法》新法明確規定：不適任校長因違失遭解聘或免職者，「不得回任教師」。'
+            },
+            {
+                badge: '性別平等教育法',
+                q: '某國中發生「工友疑似對學生性騷擾」事件，學校依法組成調查小組。關於該調查小組之成員組成，下列何者正確？',
+                options: [
+                    '得全部由校內教師擔任，以利快速了解案情',
+                    '成員應有 1/2 以上為外聘委員即可',
+                    '只要行為人為校長、教師、職員或工友，調查小組成員必須「全部外聘」',
+                    '須由校事會議選出 3 至 5 人全外聘委員調查'
+                ],
+                answer: 2,
+                explain: '《性別平等教育法》規定，只要行為人是教職員工（含校長、教師、職員、工友）對學生案件，性平會組成的調查小組成員必須「全部外聘」，防範師師相護。'
+            },
+            {
+                badge: '性別平等教育法',
+                q: '關於《性別平等教育法》的各項法定時限與比例，下列哪一組配對「完全正確」？',
+                options: [
+                    '知悉通報 24 小時內 ／ 交性平會 3 日內 ／ 性平會女性比例 1/2 以上',
+                    '知悉通報 48 小時內 ／ 交性平會 5 日內 ／ 性平會女性比例 1/3 以上',
+                    '通知受理 15 日內 ／ 調查完成 3 個月內 ／ 國中小性平課程每學期 2 小時',
+                    '通知受理 20 日內 ／ 調查完成 2 個月內（不得延長） ／ 性平會女性比例 1/2 以上'
+                ],
+                answer: 0,
+                explain: '正確時限與比例：通報 24 小時、交性平會 3 日、通知受理 20 日、調查 2 個月（最多延長 2 次，每次 1 個月）、性平會女性 1/2 以上、國中小每學期至少 4 小時。'
+            },
+            {
+                badge: '性別平等教育法',
+                q: '若某國小「校長」被檢舉涉及對學生之校園性別事件，依法應如何處理？',
+                options: [
+                    '由該校性平會受理並請校長迴避即可，無須停止職務',
+                    '直接由主管機關（縣市政府或教育部）負責受理與調查，且調查期間應調整或停止校長職務',
+                    '由該校校事會議受理並組成 3 至 5 人外聘小組調查',
+                    '由家長會召開臨時會先行調和'
+                ],
+                answer: 1,
+                explain: '行為人為校長時，直接由主管機關負責受理與調查，且調查期間應調整或停止校長職務。'
+            },
+            {
+                badge: '特殊教育法 (第 31 條)',
+                q: '依據現行《特殊教育法》第 31 條，學校為身心障礙學生訂定個別化教育計畫（IEP）時，下列規定何者正確？',
+                options: [
+                    '應於開學後 2 個月內完成訂定，每學年檢討一次',
+                    '僅於「必要時得邀請」身心障礙學生本人參與會議',
+                    '開學後 1 個月內完成訂定、每學期至少檢討一次，且強制「應邀請」學生本人及法定代理人或實際照顧者參與',
+                    '身心障礙學生所訂定的計畫稱為 IGP（個別輔導計畫）'
+                ],
+                answer: 2,
+                explain: '特教法超高頻考點：IEP 應於開學後 1 個月內訂定、每學期至少檢討一次，且第 31 條強制「應邀請」身心障礙學生本人參與（舊法才是必要時得邀請）。IGP 是資優生計畫。'
+            },
+            {
+                badge: '特殊教育法',
+                q: '學校在規劃課程、教材與無障礙學習環境時，從最初設計就考量多元需求，讓所有學生都能無障礙參與，這符合特教法中的哪一項核心理念？',
+                options: ['修復式正義', '通用設計（Universal Design）', '縮短修業年限', '最小限制隔離'],
+                answer: 1,
+                explain: '通用設計（Universal Design）強調課程、教材與環境規劃讓所有學生都能無障礙參與。'
+            },
+            {
+                badge: '校園事件分流',
+                q: '某高中發生「導師長期言語羞辱並孤立特定學生」的疑似「師對生霸凌」事件，學校依法應循哪一種法規與組織處理？',
+                options: [
+                    '《校園霸凌防制準則》／防制委員會（處理小組）',
+                    '《教師解聘辦法》／校事會議（調查小組 3 至 5 人全外聘）',
+                    '《國民教育法》／學生申訴評議委員會',
+                    '《校園霸凌防制準則》／先行啟動修復式正義調和程序'
+                ],
+                answer: 1,
+                explain: '生對生與師對生已徹底分流！高級中等以下學校的「師對生霸凌／重大不適任」不再走霸凌防制準則，一律改依《教師解聘辦法》由校事會議組成 3 至 5 人全外聘調查小組處理。'
+            },
+            {
+                badge: '2026.10 最新修法',
+                q: '依 2026 年 10 月新規，某教師在課堂上因一時心急造成「一般管教疏失」（未達重大不適任或霸凌），應交由哪一個組織處理？調查原則為何？',
+                options: [
+                    '校事會議／3 至 5 人全外聘調查',
+                    '教師成績考核委員會（依教師成績考核辦法）／以校內人員調查為原則',
+                    '性平會／全部外聘調查',
+                    '防制委員會／1/2 以上人才庫外聘調查'
+                ],
+                answer: 1,
+                explain: '2026.10 新規：師對生「一般管教疏失」適用《教師成績考核辦法》，交由教師成績考核委員會，並以「校內人員調查為原則」。'
+            },
+            {
+                badge: '2026.10 最新修法',
+                q: '依 2026 年 10 月《教師解聘辦法》第 8 條新規，若家長檢舉教師管教不當，但經學校初篩「教師顯屬合理管教」，學校應如何處置？',
+                options: [
+                    '仍必須召開校事會議並全外聘調查以昭公信',
+                    '移送教師成績考核委員會記申誡一次',
+                    '由學校初篩直接結案，免進受理與調查程序',
+                    '強制雙方進入 2 個月的調和程序'
+                ],
+                answer: 2,
+                explain: '2026.10 新規《教師解聘辦法》第 8 條：經學校初篩屬「教師顯屬合理管教」者，直接結案，免進受理與調查程序。'
+            },
+            {
+                badge: '霸凌防制準則',
+                q: '國中發生「生對生」校園霸凌案件，學校組成的「處理小組」在委員組成上有何法定比例規定？',
+                options: [
+                    '必須全部外聘',
+                    '成員應有 1/2 以上為主管機關人才庫外聘委員',
+                    '成員應有 1/5 以上為家長代表',
+                    '以校內行政人員調查為原則，無須外聘'
+                ],
+                answer: 1,
+                explain: '高頻陷阱題！師對生重大不適任／霸凌是「3 至 5 人全外聘」；生對生霸凌（處理小組）則是「1/2 以上為人才庫外聘委員」。'
+            },
+            {
+                badge: '霸凌防制準則',
+                q: '關於《校園霸凌防制準則》創設的修復式正義「調和程序」，下列敘述何者「正確」？',
+                options: [
+                    '適用於師對生與生對生所有霸凌案件',
+                    '只要學校認為適合，不必經雙方同意即可強制進行調和',
+                    '若調和不成立轉入正式調查時，應安排雙方當面對質以釐清真相',
+                    '針對生對生事件，須經雙方同意始得進行調和；若轉入正式調查，雙方分開訪談、不對質'
+                ],
+                answer: 3,
+                explain: '調和程序僅限「生對生」且「須經雙方同意」；若調和不成立或任一方不同意則轉入正式調查，且正式調查時「雙方分開訪談，不對質」。'
+            },
+            {
+                badge: '霸凌防制準則',
+                q: '在《校園霸凌防制準則》的三層組織架構中，「決定是否受理（20 日內通知）」與「負責調和或調查（2 個月內完成報告）」分別由哪兩個小組負責？',
+                options: [
+                    '防制委員會 ／ 審查小組',
+                    '審查小組 ／ 處理小組',
+                    '校事會議 ／ 考核會',
+                    '處理小組 ／ 審查小組'
+                ],
+                answer: 1,
+                explain: '三層分工：防制委員會（政策與預防）→ 審查小組（決定是否受理，20 日內通知）→ 處理小組（調和或調查，2 個月內完成報告）。'
+            },
+            {
+                badge: '霸凌防制準則',
+                q: '下課時，大雄看到同學被兩名學生圍毆，為了避免同學身體繼續受到侵害，衝上前用力推開施暴者制止暴力。依《校園霸凌防制準則》，學校對大雄的行為應如何認定？',
+                options: [
+                    '因有肢體推擠，仍屬互毆，應與施暴者一同記過',
+                    '符合「學生見義勇為免罰條款」，採取必要且即時的強制制止措施，不予處罰',
+                    '須移送少年法院裁定是否處罰',
+                    '應由校事會議全外聘委員調查大雄'
+                ],
+                answer: 1,
+                explain: '《校園霸凌防制準則》增訂「學生見義勇為免罰條款」：為避免自己或他人的生命、身體受侵害，採取必要且即時的強制制止措施，不予處罰。'
+            },
+            {
+                badge: '霸凌防制準則',
+                q: '生對生霸凌事件結案後，若「被行為人（被害學生）或其法定代理人」不服學校的終局決議，依準則得採取何種救濟管道？',
+                options: [
+                    '直接向主管機關「陳情」',
+                    '僅能向校內申評會提起申訴，不得找主管機關',
+                    '向學校性平會申請重新調查',
+                    '向教師成績考核委員會提出覆議'
+                ],
+                answer: 0,
+                explain: '強化被害人救濟：被行為人（被害學生）或其法定代理人不服終局決議，可直接向主管機關「陳情」；行為人則依原有「申訴」管道救濟。'
+            }
+        ];
+
+        /* ==================== 狀態管理 ==================== */
+        let isLawsCloze = false;
+        let isNumbersCloze = false;
+
+        let filteredCards = [...allFlashcards];
+        let currentCardIdx = 0;
+        let masteredSet = new Set();
+
+        let currentQuizList = [];
+        let currentQuizIdx = 0;
+        let quizScore = 0;
+        let quizAnswered = false;
+
+        /* ==================== 分頁切換 ==================== */
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(`section-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-700', 'text-white', 'shadow-sm');
+                btn.classList.add('bg-slate-100', 'text-slate-600', 'hover:bg-slate-200');
+            });
+            const active = document.getElementById(`tab-${tabName}`);
+            active.classList.remove('bg-slate-100', 'text-slate-600', 'hover:bg-slate-200');
+            active.classList.add('bg-blue-700', 'text-white', 'shadow-sm');
+
+            if (tabName === 'quiz' && currentQuizList.length === 0) {
+                restartQuiz();
+            }
+        }
+
+        /* ==================== 遮蔽記憶模式 ==================== */
+        function toggleLawsCloze() {
+            isLawsCloze = !isLawsCloze;
+            const wrap = document.getElementById('laws-content-wrap');
+            const btn = document.getElementById('laws-cloze-btn');
+            const revealBtn = document.getElementById('laws-reveal-all');
+
+            if (isLawsCloze) {
+                wrap.classList.add('cloze-mode');
+                wrap.querySelectorAll('.cloze-item').forEach(el => el.classList.remove('revealed'));
+                btn.textContent = '👁️ 關閉「遮蔽背誦模式」';
+                btn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-700 text-white shadow-sm transition-all';
+                revealBtn.classList.remove('hidden');
+            } else {
+                wrap.classList.remove('cloze-mode');
+                btn.textContent = '👁️ 開啟「遮蔽背誦模式」';
+                btn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-all shadow-sm';
+                revealBtn.classList.add('hidden');
+            }
+        }
+
+        function toggleNumbersCloze() {
+            isNumbersCloze = !isNumbersCloze;
+            const grid = document.getElementById('numbers-grid');
+            const btn = document.getElementById('numbers-cloze-btn');
+
+            if (isNumbersCloze) {
+                grid.classList.add('cloze-mode');
+                grid.querySelectorAll('.cloze-item').forEach(el => el.classList.remove('revealed'));
+                btn.textContent = '👁️ 全部顯示數字';
+                btn.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-blue-700 text-white shadow-sm transition-all shrink-0';
+            } else {
+                grid.classList.remove('cloze-mode');
+                btn.textContent = '👁️ 遮住所有數字來考自己';
+                btn.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 shadow-sm transition-all shrink-0';
+            }
+        }
+
+        function toggleReveal(el) {
+            el.classList.toggle('revealed');
+        }
+
+        function revealAllIn(containerId) {
+            document.getElementById(containerId).querySelectorAll('.cloze-item').forEach(el => el.classList.add('revealed'));
+        }
+
+        /* ==================== 渲染必考數字牆 ==================== */
+        function renderNumbersGrid() {
+            const grid = document.getElementById('numbers-grid');
+            grid.innerHTML = '';
+
+            const colorMap = {
+                rose: 'bg-rose-50 text-rose-700 border-rose-200',
+                blue: 'bg-blue-50 text-blue-700 border-blue-200',
+                emerald: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                amber: 'bg-amber-50 text-amber-800 border-amber-200',
+                violet: 'bg-violet-50 text-violet-700 border-violet-200'
+            };
+
+            numbersData.forEach(item => {
+                const badgeStyle = colorMap[item.color] || colorMap.blue;
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between space-y-3';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${badgeStyle}">${item.law}</span>
+                    </div>
+                    <div class="text-sm font-bold text-slate-800">${item.label}</div>
+                    <div class="cloze-item p-3 rounded-xl bg-slate-50 border border-slate-200 text-center font-black text-lg sm:text-xl text-slate-900" onclick="toggleReveal(this)">
+                        ${item.value}
+                    </div>
+                    <p class="text-xs text-slate-500 leading-relaxed">${item.note}</p>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        /* ==================== 3D 翻卡功能 ==================== */
+        function updateMasteredUI() {
+            document.getElementById('mastered-count').textContent = masteredSet.size;
+            document.getElementById('total-cards-count').textContent = allFlashcards.length;
+        }
+
+        function renderCard() {
+            document.getElementById('flashcard-inner').classList.remove('rotate-y-180');
+            if (filteredCards.length === 0) return;
+
+            const c = filteredCards[currentCardIdx];
+            document.getElementById('card-tag-front').textContent = c.tag;
+            document.getElementById('card-cat-label').textContent = `目前分類：${c.tag}`;
+            document.getElementById('card-question').textContent = c.q;
+            document.getElementById('card-answer').innerHTML = c.a.replace(/\n/g, '<br>');
+            document.getElementById('card-hint').textContent = `💡 記憶重點：${c.hint}`;
+
+            document.getElementById('card-progress-text').textContent = `${currentCardIdx + 1} / ${filteredCards.length}`;
+            document.getElementById('card-progress-bar').style.width = `${((currentCardIdx + 1) / filteredCards.length) * 100}%`;
+
+            document.getElementById('card-mastered-badge').classList.toggle('hidden', !masteredSet.has(c.id));
+        }
+
+        function flipCard() {
+            document.getElementById('flashcard-inner').classList.toggle('rotate-y-180');
+        }
+
+        function nextCard() {
+            currentCardIdx = (currentCardIdx + 1) % filteredCards.length;
+            renderCard();
+        }
+
+        function prevCard() {
+            currentCardIdx = (currentCardIdx - 1 + filteredCards.length) % filteredCards.length;
+            renderCard();
+        }
+
+        function markCard(isMastered) {
+            const c = filteredCards[currentCardIdx];
+            if (isMastered) masteredSet.add(c.id);
+            else masteredSet.delete(c.id);
+            updateMasteredUI();
+            setTimeout(() => nextCard(), 160);
+        }
+
+        function filterCards(cat) {
+            document.querySelectorAll('.card-filter-btn').forEach(btn => {
+                const active = btn.dataset.filter === cat;
+                btn.className = active
+                    ? 'card-filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-blue-700 text-white transition-all'
+                    : 'card-filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all';
+            });
+            filteredCards = cat === 'all' ? [...allFlashcards] : allFlashcards.filter(c => c.category === cat);
+            currentCardIdx = 0;
+            renderCard();
+        }
+
+        function shuffleCards() {
+            for (let i = filteredCards.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [filteredCards[i], filteredCards[j]] = [filteredCards[j], filteredCards[i]];
+            }
+            currentCardIdx = 0;
+            renderCard();
+        }
+
+        /* ==================== 教檢法規實戰測驗 ==================== */
+        function restartQuiz() {
+            currentQuizList = [...quizPool].sort(() => Math.random() - 0.5);
+            currentQuizIdx = 0;
+            quizScore = 0;
+            document.getElementById('quiz-result-panel').classList.add('hidden');
+            document.getElementById('quiz-active-panel').classList.remove('hidden');
+            document.getElementById('quiz-score').textContent = '0';
+            renderQuizQuestion();
+        }
+
+        function renderQuizQuestion() {
+            quizAnswered = false;
+            const item = currentQuizList[currentQuizIdx];
+
+            document.getElementById('quiz-progress').textContent = `第 ${currentQuizIdx + 1} / ${currentQuizList.length} 題`;
+            document.getElementById('quiz-badge').textContent = item.badge;
+            document.getElementById('quiz-question').textContent = item.q;
+
+            document.getElementById('quiz-feedback').classList.add('hidden');
+            document.getElementById('quiz-next-btn').classList.add('hidden');
+
+            const optWrap = document.getElementById('quiz-options');
+            optWrap.innerHTML = '';
+
+            item.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 font-medium text-sm sm:text-base text-slate-800 transition-all flex items-start gap-3';
+                btn.innerHTML = `
+                    <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">${String.fromCharCode(65 + idx)}</span>
+                    <span>${opt}</span>
+                `;
+                btn.onclick = () => selectQuizOption(idx);
+                optWrap.appendChild(btn);
+            });
+        }
+
+        function selectQuizOption(selectedIdx) {
+            if (quizAnswered) return;
+            quizAnswered = true;
+
+            const item = currentQuizList[currentQuizIdx];
+            const buttons = document.getElementById('quiz-options').querySelectorAll('button');
+
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                btn.classList.remove('hover:border-blue-400', 'hover:bg-blue-50/40');
+                if (idx === item.answer) {
+                    btn.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-900');
+                    btn.classList.remove('border-slate-200');
+                } else if (idx === selectedIdx && idx !== item.answer) {
+                    btn.classList.add('border-rose-400', 'bg-rose-50', 'text-rose-900');
+                    btn.classList.remove('border-slate-200');
+                } else {
+                    btn.classList.add('opacity-50');
+                }
+            });
+
+            const fb = document.getElementById('quiz-feedback');
+            const fbTitle = document.getElementById('quiz-feedback-title');
+            const fbText = document.getElementById('quiz-feedback-text');
+            fb.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-900', 'border-emerald-200', 'bg-rose-50', 'text-rose-900', 'border-rose-200');
+
+            if (selectedIdx === item.answer) {
+                quizScore++;
+                document.getElementById('quiz-score').textContent = quizScore;
+                fb.classList.add('bg-emerald-50', 'text-emerald-900', 'border-emerald-200');
+                fbTitle.textContent = '✅ 答對了！法規條文掌握精準';
+            } else {
+                fb.classList.add('bg-rose-50', 'text-rose-900', 'border-rose-200');
+                fbTitle.textContent = '❌ 踩到法規陷阱囉！看解析記起來';
+            }
+            fbText.textContent = item.explain;
+
+            const nextBtn = document.getElementById('quiz-next-btn');
+            nextBtn.classList.remove('hidden');
+            nextBtn.textContent = currentQuizIdx === currentQuizList.length - 1 ? '查看總成績 →' : '下一題 →';
+        }
+
+        function nextQuizQuestion() {
+            if (currentQuizIdx < currentQuizList.length - 1) {
+                currentQuizIdx++;
+                renderQuizQuestion();
+            } else {
+                document.getElementById('quiz-active-panel').classList.add('hidden');
+                document.getElementById('quiz-result-panel').classList.remove('hidden');
+                document.getElementById('final-score').textContent = quizScore;
+                document.getElementById('final-total').textContent = currentQuizList.length;
+
+                const ratio = quizScore / currentQuizList.length;
+                const comment = document.getElementById('result-comment');
+                if (ratio === 1) {
+                    comment.textContent = '滿分過關！五大核心法規、數字比例與 2026.10 最新分流你都完全記熟了！';
+                } else if (ratio >= 0.8) {
+                    comment.textContent = '表現非常亮眼！建議到「必考數字與比例牆」再把剛才猶豫的數字與外聘比例掃一次。';
+                } else {
+                    comment.textContent = '練習得很好！推薦先用「五大法規遮蔽模式」與「3D 翻卡」把校事會議分流與性平法時限刷熟再挑戰！';
+                }
+            }
+        }
+
+        /* ==================== 初始化 ==================== */
+        window.addEventListener('DOMContentLoaded', () => {
+            renderNumbersGrid();
+            updateMasteredUI();
+            renderCard();
+        });
+    </script>
+</body>
+</html>

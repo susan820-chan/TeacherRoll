@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>教心記憶特訓：三大動機理論 × 小宇科展案例</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts (Noto Sans TC 與 Inter) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* 自訂 3D 翻卡動畫與遮蔽特效 */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.55s cubic-bezier(0.4, 0.2, 0.2, 1);
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        
+        /* 主動回憶遮蔽樣式 */
+        .cloze-item {
+            transition: all 0.25s ease;
+            cursor: pointer;
+            border-radius: 0.375rem;
+        }
+        .cloze-mode .cloze-item:not(.revealed) {
+            background-color: #e2e8f0;
+            color: transparent !important;
+            user-select: none;
+            position: relative;
+        }
+        .cloze-mode .cloze-item:not(.revealed) * {
+            color: transparent !important;
+            border-color: transparent !important;
+            background-color: transparent !important;
+        }
+        .cloze-mode .cloze-item:not(.revealed)::after {
+            content: "點擊揭曉";
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #64748b;
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+        }
+        .cloze-mode .cloze-item:not(.revealed):hover {
+            background-color: #cbd5e1;
+        }
+
+        /* 隱藏捲軸但保留滾動功能 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-800">
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-white/90 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 py-3 sm:py-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white font-bold shadow-sm shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">三大動機理論 × 小宇案例記憶特訓</h1>
+                        <p class="text-xs text-slate-500">歷程（能不能做到）與 內容（為什麼做／追求什麼）完整拼圖</p>
+                    </div>
+                </div>
+
+                <!-- 熟練度統計徽章 -->
+                <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-full text-xs font-medium text-slate-600 self-start sm:self-auto">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span>已熟記翻卡：<strong id="mastered-count" class="text-slate-900">0</strong> / <span id="total-cards-count">0</span></span>
+                </div>
+            </div>
+
+            <!-- 分頁切換標籤 -->
+            <nav class="flex gap-1.5 sm:gap-2 mt-4 overflow-x-auto no-scrollbar pb-1" role="tablist">
+                <button onclick="switchTab('overview')" id="tab-overview" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-all bg-indigo-600 text-white shadow-sm">
+                    1. 核心對比與架構
+                </button>
+                <button onclick="switchTab('case')" id="tab-case" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
+                    2. 小宇科展案例拆解
+                </button>
+                <button onclick="switchTab('flashcards')" id="tab-flashcards" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
+                    3. 翻卡主動回憶
+                </button>
+                <button onclick="switchTab('quiz')" id="tab-quiz" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
+                    4. 情境快問快答
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 sm:py-8">
+
+        <!-- ==================== 分頁 1：核心對比與申論架構 ==================== -->
+        <section id="section-overview" class="tab-section space-y-8">
+            
+            <!-- 理論色碼圖例與遮蔽模式開關 -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex flex-wrap items-center gap-2 sm:gap-3 text-xs sm:text-sm font-medium">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                        <span class="w-2 h-2 rounded-full bg-indigo-600"></span>自我效能 (Bandura)
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span class="w-2 h-2 rounded-full bg-emerald-600"></span>自我決定論 (SDT)
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                        <span class="w-2 h-2 rounded-full bg-amber-500"></span>成就目標理論 (AGT)
+                    </span>
+                </div>
+
+                <!-- 遮蔽考驗開關 -->
+                <div class="flex items-center gap-3">
+                    <button id="toggle-cloze-btn" onclick="toggleClozeMode()" class="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-all shadow-sm">
+                        <svg id="eye-icon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                        <span id="cloze-btn-text">開啟「遮蔽背誦模式」</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 1. 三大理論核心對比表 -->
+            <div id="comparison-container" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900">三大理論核心對比表</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">開啟遮蔽模式後，可點擊各個灰色格子自我檢測！</p>
+                    </div>
+                    <button id="reveal-all-btn" onclick="revealAllCloze()" class="hidden text-xs font-semibold text-indigo-600 hover:text-indigo-800 px-3 py-1.5 rounded-lg bg-indigo-50">
+                        全部顯示
+                    </button>
+                </div>
+
+                <!-- 桌面版與平板版表格（手機版可順暢橫向滑動或清晰閱讀） -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[640px]">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-sm">
+                                <th class="p-4 bg-slate-50 font-bold text-slate-600 w-1/6">比較向度</th>
+                                <th class="p-4 bg-indigo-50/60 font-bold text-indigo-900 w-[27.7%]">自我效能理論<br><span class="text-xs font-normal text-indigo-600">(Bandura)</span></th>
+                                <th class="p-4 bg-emerald-50/60 font-bold text-emerald-900 w-[27.7%]">自我決定論<br><span class="text-xs font-normal text-emerald-600">(SDT, Deci & Ryan)</span></th>
+                                <th class="p-4 bg-amber-50/60 font-bold text-amber-900 w-[27.7%]">成就目標理論<br><span class="text-xs font-normal text-amber-600">(AGT)</span></th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200 text-sm">
+                            <!-- 核心提問 -->
+                            <tr>
+                                <td class="p-4 font-bold text-slate-700 bg-slate-50/50">核心提問</td>
+                                <td class="p-3"><div class="cloze-item p-2.5 font-bold text-indigo-700 bg-indigo-50/30" onclick="toggleReveal(this)">「我做不做得到？」</div></td>
+                                <td class="p-3"><div class="cloze-item p-2.5 font-bold text-emerald-700 bg-emerald-50/30" onclick="toggleReveal(this)">「我是出於自主還是被逼的？」</div></td>
+                                <td class="p-3"><div class="cloze-item p-2.5 font-bold text-amber-700 bg-amber-50/30" onclick="toggleReveal(this)">「我追求什麼樣的成功標準？」</div></td>
+                            </tr>
+                            <!-- 側重面向 -->
+                            <tr>
+                                <td class="p-4 font-bold text-slate-700 bg-slate-50/50">側重面向</td>
+                                <td class="p-3"><div class="cloze-item p-2.5" onclick="toggleReveal(this)"><strong class="text-indigo-700">動機歷程</strong><br><span class="text-slate-600 text-xs">（信心、努力與堅持機制）</span></div></td>
+                                <td class="p-3"><div class="cloze-item p-2.5" onclick="toggleReveal(this)"><strong class="text-emerald-700">動機內容與品質</strong><br><span class="text-slate-600 text-xs">（內在動機、自主性、基本心理需求）</span></div></td>
+                                <td class="p-3"><div class="cloze-item p-2.5" onclick="toggleReveal(this)"><strong class="text-amber-700">動機內容與方向</strong><br><span class="text-slate-600 text-xs">（精熟 vs. 表現；趨向 vs. 逃避）</span></div></td>
+                            </tr>
+                            <!-- 關鍵概念 -->
+                            <tr>
+                                <td class="p-4 font-bold text-slate-700 bg-slate-50/50">關鍵概念</td>
+                                <td class="p-3">
+                                    <div class="cloze-item p-2.5 flex flex-wrap gap-1.5" onclick="toggleReveal(this)">
+                                        <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 text-xs font-medium">精熟經驗</span>
+                                        <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 text-xs font-medium">替代經驗</span>
+                                        <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 text-xs font-medium">口頭說服</span>
+                                        <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 text-xs font-medium">情緒喚起</span>
+                                    </div>
+                                </td>
+                                <td class="p-3">
+                                    <div class="cloze-item p-2.5 flex flex-wrap gap-1.5" onclick="toggleReveal(this)">
+                                        <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-medium">自主需求</span>
+                                        <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-medium">勝任需求</span>
+                                        <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-medium">歸屬需求</span>
+                                        <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-medium">內化歷程</span>
+                                    </div>
+                                </td>
+                                <td class="p-3">
+                                    <div class="cloze-item p-2.5 flex flex-wrap gap-1.5" onclick="toggleReveal(this)">
+                                        <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-xs font-medium">趨向／逃避精熟</span>
+                                        <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-xs font-medium">趨向／逃避表現</span>
+                                    </div>
+                                </td>
+                            </tr>
+                            <!-- 遇到的盲點 -->
+                            <tr>
+                                <td class="p-4 font-bold text-slate-700 bg-slate-50/50">遇到的盲點</td>
+                                <td class="p-3"><div class="cloze-item p-2.5 text-slate-700" onclick="toggleReveal(this)">忽略「為什麼想做」與價值意義</div></td>
+                                <td class="p-3"><div class="cloze-item p-2.5 text-slate-700" onclick="toggleReveal(this)">較少細談「遇到難題時信心如何建立與維持」</div></td>
+                                <td class="p-3"><div class="cloze-item p-2.5 text-slate-700" onclick="toggleReveal(this)">較少深入探討「基本心理需求」或「外在獎賞內化」</div></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 2. 整合觀點：連續行動階段 & 3. 申論題三段式作答架構 -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                
+                <!-- 整合觀點 -->
+                <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col">
+                    <div class="flex items-center gap-2 mb-4">
+                        <span class="w-8 h-8 rounded-lg bg-violet-100 text-violet-700 flex items-center justify-center font-bold text-sm">合</span>
+                        <h3 class="text-base sm:text-lg font-bold text-slate-900">整合觀點：連續的行動三階段</h3>
+                    </div>
+                    <div class="space-y-4 flex-1">
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="font-bold text-slate-800 text-sm">階段 1：為什麼想開始？</span>
+                                <span class="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">內容：SDT / AGT</span>
+                            </div>
+                            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">先看這件事符不符合我的興趣或價值（SDT），或是我想學懂（精熟）還是想贏（表現）（AGT）。</p>
+                        </div>
+
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="font-bold text-slate-800 text-sm">階段 2：敢不敢衝、撐不撐得住？</span>
+                                <span class="text-xs font-semibold px-2 py-0.5 rounded bg-indigo-100 text-indigo-800">歷程：自我效能</span>
+                            </div>
+                            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">評估自己有沒有把握搞定（自我效能），決定我要花多少力氣、遇到卡關會不會放棄。</p>
+                        </div>
+
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="font-bold text-slate-800 text-sm">階段 3：結果與感受如何？</span>
+                                <span class="text-xs font-semibold px-2 py-0.5 rounded bg-violet-100 text-violet-800">交互作用</span>
+                            </div>
+                            <ul class="text-xs sm:text-sm text-slate-600 space-y-1.5 mt-1.5 list-disc list-inside">
+                                <li><strong class="text-slate-800">高自我效能 ＋ 控制型／逃避表現</strong>：考高分但過程很痛苦。</li>
+                                <li><strong class="text-slate-800">精熟／內在動機 ＋ 低自我效能</strong>：很想學好卻因缺乏信心而怯步。</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 申論題三段式作答架構 -->
+                <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col">
+                    <div class="flex items-center gap-2 mb-4">
+                        <span class="w-8 h-8 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center font-bold text-sm">寫</span>
+                        <h3 class="text-base sm:text-lg font-bold text-slate-900">申論題作答：三段式萬用架構</h3>
+                    </div>
+                    <p class="text-xs text-slate-500 mb-4">遇到「比較或評論自我效能理論」的題目時，依序展開這三段：</p>
+                    
+                    <div class="space-y-3.5 flex-1">
+                        <div class="flex gap-3 p-3.5 rounded-xl bg-sky-50/60 border border-sky-100">
+                            <div class="w-7 h-7 rounded-full bg-sky-600 text-white flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">1</div>
+                            <div>
+                                <h4 class="font-bold text-sky-900 text-sm">肯定貢獻</h4>
+                                <p class="text-xs sm:text-sm text-slate-600 mt-0.5 leading-relaxed">說明自我效能對預測<strong class="text-slate-800">努力程度、堅持度與任務選擇</strong>的強大解釋力。</p>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-3 p-3.5 rounded-xl bg-rose-50/60 border border-rose-100">
+                            <div class="w-7 h-7 rounded-full bg-rose-600 text-white flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">2</div>
+                            <div>
+                                <h4 class="font-bold text-rose-900 text-sm">指出限制</h4>
+                                <p class="text-xs sm:text-sm text-slate-600 mt-0.5 leading-relaxed">點出它偏重「能力信念的運作歷程」，較少處理動機的<strong class="text-slate-800">內容、價值與自主性</strong>。</p>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-3 p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-100">
+                            <div class="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">3</div>
+                            <div>
+                                <h4 class="font-bold text-emerald-900 text-sm">提出整合</h4>
+                                <p class="text-xs sm:text-sm text-slate-600 mt-0.5 leading-relaxed">帶入 <strong class="text-emerald-800">SDT（需求與自主性）</strong>或 <strong class="text-amber-800">AGT（精熟與表現目標）</strong>，說明如何互補，使解釋更完整。</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 分頁 2：小宇科展案例拆解 ==================== -->
+        <section id="section-case" class="tab-section hidden space-y-6">
+            
+            <!-- 案例背景卡 -->
+            <div class="bg-gradient-to-r from-slate-900 to-indigo-950 text-white rounded-2xl p-6 shadow-md relative overflow-hidden">
+                <div class="relative z-10">
+                    <span class="inline-block px-3 py-1 rounded-full bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 text-xs font-semibold mb-3">經典個案背景</span>
+                    <h2 class="text-xl sm:text-2xl font-bold mb-2">高二生「小宇」的全國科展卡關記</h2>
+                    <p class="text-slate-300 text-sm sm:text-base leading-relaxed max-w-3xl">
+                        小宇原本很喜歡寫程式與做實驗，高二時<strong class="text-white underline decoration-amber-400 decoration-2 underline-offset-4">被老師指派參加全國科展</strong>。初期他幹勁十足，但到了實驗中期，<strong class="text-white underline decoration-rose-400 decoration-2 underline-offset-4">數據一直跑不出來</strong>，加上<strong class="text-white underline decoration-sky-400 decoration-2 underline-offset-4">看到別校強隊的作品很厲害</strong>，小宇開始拖延、不想進實驗室，甚至想退賽。
+                    </p>
+                </div>
+            </div>
+
+            <!-- 互動拆解控制列 -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                <div>
+                    <h3 class="font-bold text-slate-900 text-base">Step 1 & 2：三大理論「診斷」與「輔導介入」對應</h3>
+                    <p class="text-xs text-slate-500">點擊各理論卡片切換檢視，或點擊「自我測驗遮蔽」練習默背輔導做法！</p>
+                </div>
+                <button onclick="toggleCaseCloze()" id="case-cloze-btn" class="px-4 py-2 rounded-xl text-sm font-semibold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors shrink-0">
+                    遮住「診斷與介入」來考自己
+                </button>
+            </div>
+
+            <!-- 三大理論案例卡片 -->
+            <div id="case-cards-container" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                
+                <!-- 1. SDT 卡片 -->
+                <div class="bg-white rounded-2xl border-2 border-emerald-100 shadow-sm overflow-hidden flex flex-col">
+                    <div class="bg-emerald-600 text-white p-4">
+                        <div class="text-xs font-medium text-emerald-100 uppercase tracking-wider">理論視角 1</div>
+                        <h4 class="text-lg font-bold mt-0.5">自我決定論 (SDT)</h4>
+                        <p class="text-xs text-emerald-50 mt-1">看「自主性與基本心理需求」</p>
+                    </div>
+                    <div class="p-5 space-y-4 flex-1 flex flex-col">
+                        <div>
+                            <span class="inline-block text-xs font-bold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-md mb-2">🔍 診斷問題點</span>
+                            <div class="cloze-item p-3 rounded-xl bg-slate-50 border border-slate-100 text-sm text-slate-700 leading-relaxed" onclick="toggleReveal(this)">
+                                參賽變成「老師指派、為了升學備審」→ <strong class="text-emerald-700">自主需求受挫</strong>；<br><br>
+                                實驗一直失敗覺得自己沒用 → <strong class="text-emerald-700">勝任需求受挫</strong>，導致內在動機大幅下滑。
+                            </div>
+                        </div>
+                        <div class="mt-auto pt-2 border-t border-slate-100">
+                            <span class="inline-block text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md mb-2">💡 老師輔導介入</span>
+                            <div class="cloze-item p-3 rounded-xl bg-emerald-50/50 border border-emerald-100 text-sm text-slate-700 leading-relaxed" onclick="toggleReveal(this)">
+                                <div class="font-bold text-emerald-900 mb-1">把題目決定權還給他（滿足自主需求）</div>
+                                不再規定實驗方向，讓小宇自己選擇最感興趣的變因來測試，找回「這是我的作品」的掌控感。
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. AGT 卡片 -->
+                <div class="bg-white rounded-2xl border-2 border-amber-100 shadow-sm overflow-hidden flex flex-col">
+                    <div class="bg-amber-500 text-white p-4">
+                        <div class="text-xs font-medium text-amber-100 uppercase tracking-wider">理論視角 2</div>
+                        <h4 class="text-lg font-bold mt-0.5">成就目標理論 (AGT)</h4>
+                        <p class="text-xs text-amber-50 mt-1">看「他定義的成功標準」</p>
+                    </div>
+                    <div class="p-5 space-y-4 flex-1 flex flex-col">
+                        <div>
+                            <span class="inline-block text-xs font-bold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-md mb-2">🔍 診斷問題點</span>
+                            <div class="cloze-item p-3 rounded-xl bg-slate-50 border border-slate-100 text-sm text-slate-700 leading-relaxed" onclick="toggleReveal(this)">
+                                原本是<strong class="text-amber-700">「趨向精熟」</strong>（想寫好程式、解開原理）；<br><br>
+                                看到別校強隊後，扭曲成<strong class="text-amber-700">「逃避表現」</strong>（怕出糗、怕沒名次很丟臉），只好逃避實驗保護自尊。
+                            </div>
+                        </div>
+                        <div class="mt-auto pt-2 border-t border-slate-100">
+                            <span class="inline-block text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-md mb-2">💡 老師輔導介入</span>
+                            <div class="cloze-item p-3 rounded-xl bg-amber-50/50 border border-amber-100 text-sm text-slate-700 leading-relaxed" onclick="toggleReveal(this)">
+                                <div class="font-bold text-amber-900 mb-1">把焦點拉回「與自己比」（轉向趨向精熟）</div>
+                                不再提「一定要拿前三名」，改為肯定他「這週比上週多解決了兩個程式 Bug」，淡化與他校的比較。
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Self-Efficacy 卡片 -->
+                <div class="bg-white rounded-2xl border-2 border-indigo-100 shadow-sm overflow-hidden flex flex-col">
+                    <div class="bg-indigo-600 text-white p-4">
+                        <div class="text-xs font-medium text-indigo-100 uppercase tracking-wider">理論視角 3</div>
+                        <h4 class="text-lg font-bold mt-0.5">自我效能理論 (Bandura)</h4>
+                        <p class="text-xs text-indigo-50 mt-1">看「他對能力的信心歷程」</p>
+                    </div>
+                    <div class="p-5 space-y-4 flex-1 flex flex-col">
+                        <div>
+                            <span class="inline-block text-xs font-bold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-md mb-2">🔍 診斷問題點</span>
+                            <div class="cloze-item p-3 rounded-xl bg-slate-50 border border-slate-100 text-sm text-slate-700 leading-relaxed" onclick="toggleReveal(this)">
+                                連續失敗削弱<strong class="text-indigo-700">精熟經驗</strong>；強隊造成負向<strong class="text-indigo-700">替代經驗</strong>（「別人都那麼強，我一定不行」）；加上高焦慮的<strong class="text-indigo-700">情緒喚起</strong>，使效能跌到谷底而放棄。
+                            </div>
+                        </div>
+                        <div class="mt-auto pt-2 border-t border-slate-100">
+                            <span class="inline-block text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-md mb-2">💡 老師輔導介入</span>
+                            <div class="cloze-item p-3 rounded-xl bg-indigo-50/50 border border-indigo-100 text-sm text-slate-700 leading-relaxed" onclick="toggleReveal(this)">
+                                <div class="font-bold text-indigo-900 mb-1">拆解任務累積小成功（重建精熟經驗）</div>
+                                將大實驗拆成每天可達成的小步驟（如先跑通單一模組），透過小成功逐步恢復信心、降低焦慮。
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- 黃金總結口訣卡 -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+                <h3 class="font-bold text-slate-900 text-base mb-3 flex items-center gap-2">
+                    <span>✨</span> 一句話記住三者互補關係（申論收尾必背）
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+                    <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                        <div class="font-bold text-emerald-800">SDT 找回熱情</div>
+                        <p class="text-slate-700 mt-1 text-xs sm:text-sm">「<strong>我想做</strong>」（自主與需求）</p>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
+                        <div class="font-bold text-amber-800">AGT 調整意義</div>
+                        <p class="text-slate-700 mt-1 text-xs sm:text-sm">「<strong>為了學東西，而非怕丟臉</strong>」（目標內容）</p>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200">
+                        <div class="font-bold text-indigo-800">自我效能 給底氣</div>
+                        <p class="text-slate-700 mt-1 text-xs sm:text-sm">「<strong>我做得到</strong>」（運作歷程與行動力）</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 分頁 3：3D 翻卡主動回憶 ==================== -->
+        <section id="section-flashcards" class="tab-section hidden space-y-6">
+            
+            <!-- 篩選器 -->
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="filterCards('all')" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white transition-all" data-filter="all">全部卡片</button>
+                    <button onclick="filterCards('theory')" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all" data-filter="theory">理論核心對比</button>
+                    <button onclick="filterCards('case')" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all" data-filter="case">小宇案例與介入</button>
+                    <button onclick="filterCards('essay')" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all" data-filter="essay">申論整合架構</button>
+                </div>
+                <button onclick="shuffleCards()" class="text-xs sm:text-sm font-semibold text-slate-600 hover:text-indigo-600 flex items-center gap-1.5 px-3 py-1.5 rounded-xl hover:bg-slate-100 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    隨機洗牌
+                </button>
+            </div>
+
+            <!-- 翻卡進度條 -->
+            <div class="max-w-xl mx-auto">
+                <div class="flex justify-between text-xs font-semibold text-slate-500 mb-1.5 px-1">
+                    <span id="card-category-label">類別</span>
+                    <span id="card-progress-text">1 / 12</span>
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                    <div id="card-progress-bar" class="bg-indigo-600 h-2 rounded-full transition-all duration-300" style="width: 10%"></div>
+                </div>
+            </div>
+
+            <!-- 3D 翻卡主體 -->
+            <div class="max-w-xl mx-auto perspective-1000">
+                <div id="flashcard-inner" onclick="flipCard()" class="relative w-full min-h-[300px] sm:min-h-[340px] cursor-pointer transform-style-3d">
+                    
+                    <!-- 正面 (問題) -->
+                    <div class="absolute inset-0 backface-hidden bg-white rounded-3xl border-2 border-slate-200 shadow-md p-6 sm:p-8 flex flex-col justify-between">
+                        <div class="flex justify-between items-center">
+                            <span id="card-tag-front" class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">理論對比</span>
+                            <span id="card-mastered-badge" class="hidden px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">✓ 已熟記</span>
+                        </div>
+                        <div class="my-auto py-4 text-center">
+                            <p class="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-2">QUESTION</p>
+                            <h3 id="card-question" class="text-lg sm:text-2xl font-bold text-slate-900 leading-snug">載入中...</h3>
+                        </div>
+                        <div class="text-center text-xs text-slate-400 font-medium flex items-center justify-center gap-1.5">
+                            <span>點擊卡片翻面看解答</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9" />
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- 背面 (解答) -->
+                    <div class="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-indigo-600 to-violet-700 text-white rounded-3xl shadow-lg p-6 sm:p-8 flex flex-col justify-between">
+                        <div class="flex justify-between items-center">
+                            <span class="px-3 py-1 rounded-full text-xs font-bold bg-white/20 text-white">解答重點</span>
+                            <span class="text-xs text-indigo-200">點擊可翻回題目</span>
+                        </div>
+                        <div class="my-auto py-4 text-center">
+                            <p id="card-answer" class="text-base sm:text-xl font-bold leading-relaxed">解答載入中...</p>
+                            <p id="card-hint" class="text-xs sm:text-sm text-indigo-100 mt-4 bg-white/10 p-3 rounded-xl leading-relaxed"></p>
+                        </div>
+                        <div class="text-center text-xs text-indigo-200">記起來了嗎？點擊下方按鈕標記進度</div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- 翻卡控制按鈕 -->
+            <div class="max-w-xl mx-auto flex items-center justify-between gap-3 pt-2">
+                <button onclick="prevCard()" class="p-3.5 rounded-2xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-sm transition-all active:scale-95" aria-label="上一張">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                </button>
+
+                <div class="flex gap-2.5 flex-1 justify-center">
+                    <button onclick="markCard(false)" class="flex-1 max-w-[160px] py-3 px-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 font-bold text-sm hover:bg-rose-100 transition-all active:scale-95">
+                        😅 還不太熟
+                    </button>
+                    <button onclick="markCard(true)" class="flex-1 max-w-[160px] py-3 px-4 rounded-2xl bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700 shadow-sm transition-all active:scale-95">
+                        ✅ 我記熟了！
+                    </button>
+                </div>
+
+                <button onclick="nextCard()" class="p-3.5 rounded-2xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-sm transition-all active:scale-95" aria-label="下一張">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== 分頁 4：情境快問快答 ==================== -->
+        <section id="section-quiz" class="tab-section hidden space-y-6">
+            
+            <div class="max-w-2xl mx-auto">
+                <!-- 測驗進行中介面 -->
+                <div id="quiz-active-panel" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                        <span id="quiz-progress" class="text-xs font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">第 1 / 10 題</span>
+                        <span class="text-sm font-bold text-slate-600">目前得分：<span id="quiz-score" class="text-emerald-600 text-base">0</span></span>
+                    </div>
+
+                    <div>
+                        <span id="quiz-badge" class="inline-block text-xs font-semibold text-slate-500 mb-2">情境診斷</span>
+                        <h3 id="quiz-question" class="text-lg sm:text-xl font-bold text-slate-900 leading-relaxed">題目載入中...</h3>
+                    </div>
+
+                    <!-- 選項列表 -->
+                    <div id="quiz-options" class="space-y-3">
+                        <!-- 動態產生選項 -->
+                    </div>
+
+                    <!-- 即時解析區 -->
+                    <div id="quiz-feedback" class="hidden p-4 rounded-2xl text-sm leading-relaxed">
+                        <div id="quiz-feedback-title" class="font-bold mb-1"></div>
+                        <p id="quiz-feedback-text"></p>
+                    </div>
+
+                    <div class="flex justify-end pt-2">
+                        <button id="quiz-next-btn" onclick="nextQuizQuestion()" class="hidden px-6 py-3 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 shadow-sm transition-all">
+                            下一題 →
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 測驗結算介面 -->
+                <div id="quiz-result-panel" class="hidden bg-white rounded-3xl border border-slate-200 shadow-sm p-8 text-center space-y-5">
+                    <div class="w-16 h-16 mx-auto rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-3xl">
+                        🏆
+                    </div>
+                    <div>
+                        <h3 class="text-2xl font-bold text-slate-900">測驗完成！</h3>
+                        <p class="text-slate-500 text-sm mt-1">檢視你對三大動機理論與小宇案例的掌握度</p>
+                    </div>
+                    <div class="py-4">
+                        <span id="final-score" class="text-5xl font-black text-indigo-600">0</span>
+                        <span class="text-slate-400 font-bold text-xl"> / <span id="final-total">10</span></span>
+                    </div>
+                    <p id="result-comment" class="text-sm font-medium text-slate-700 bg-slate-50 p-4 rounded-2xl"></p>
+                    <div class="pt-2">
+                        <button onclick="restartQuiz()" class="px-6 py-3 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 shadow-sm transition-all">
+                            再測一次（重新洗牌題目）
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-5xl mx-auto px-4 text-center text-xs text-slate-400">
+            教育心理學記憶小幫手 · 自我效能 (Bandura) × 自我決定論 (SDT) × 成就目標理論 (AGT)
+        </div>
+    </footer>
+
+    <script>
+        /* ==================== 資料定義 ==================== */
+        
+        // 翻卡資料 (涵蓋理論對比、小宇案例、申論架構)
+        const allFlashcards = [
+            {
+                id: 1, category: 'theory', tag: '理論核心',
+                q: '自我效能理論 (Bandura) 的核心提問與側重面向是什麼？',
+                a: '核心提問：「我做不做得到？」\n側重面向：動機歷程（信心、努力與堅持機制）',
+                hint: '四大來源：精熟經驗、替代經驗、口頭說服、情緒喚起。'
+            },
+            {
+                id: 2, category: 'theory', tag: '理論核心',
+                q: '自我決定論 (SDT, Deci & Ryan) 的核心提問與三大基本心理需求是什麼？',
+                a: '核心提問：「我是出於自主還是被逼的？」\n三大需求：自主需求、勝任需求、歸屬需求（以及內化歷程）。',
+                hint: '側重「動機內容與品質」（內在動機、自主性）。'
+            },
+            {
+                id: 3, category: 'theory', tag: '理論核心',
+                q: '成就目標理論 (AGT) 的核心提問與關鍵概念是什麼？',
+                a: '核心提問：「我追求什麼樣的成功標準？」\n關鍵概念：趨向／逃避精熟、趨向／逃避表現。',
+                hint: '側重「動機內容與方向」。'
+            },
+            {
+                id: 4, category: 'theory', tag: '理論盲點',
+                q: '三大理論各自遇到的「盲點」分別是什麼？',
+                a: '• 自我效能：忽略「為什麼想做」與價值意義\n• SDT：較少細談「遇難題時信心如何建立與維持」\n• AGT：較少探討「基本心理需求」或「外在獎賞內化」',
+                hint: '這三點就是申論題寫「限制與互補」的最佳素材！'
+            },
+            {
+                id: 5, category: 'essay', tag: '申論整合',
+                q: '三大理論合在一起看時，分別回答哪三個連續的行動階段？',
+                a: '1. 為什麼想開始？（內容：SDT / AGT）\n2. 敢不敢衝、撐不撐得住？（歷程：自我效能）\n3. 結果與感受如何？（三者交互作用）',
+                hint: '例：有能力考高分但怕丟臉會很痛苦；很想學好但低自我效能會怯步。'
+            },
+            {
+                id: 6, category: 'essay', tag: '申論架構',
+                q: '申論題要「比較或評論自我效能理論」時，建議用哪三段式展開？',
+                a: '1. 肯定貢獻（努力、堅持度、任務選擇）\n2. 指出限制（偏重能力歷程，忽略內容/價值/自主）\n3. 提出整合（帶入 SDT 或 AGT 互補）',
+                hint: '口訣：先肯定 → 指限制 → 做整合。'
+            },
+            {
+                id: 7, category: 'case', tag: '小宇診斷',
+                q: '用「自我決定論 (SDT)」診斷：小宇為什麼在科展中期失去了內在動機？',
+                a: '1. 變成「老師指派、為了升學備審」→ 自主需求受挫。\n2. 實驗一直失敗覺得自己很沒用 → 勝任需求受挫。',
+                hint: '原本是出於興趣（內在動機），兩大心理需求受挫導致動機下滑。'
+            },
+            {
+                id: 8, category: 'case', tag: '小宇診斷',
+                q: '用「成就目標理論 (AGT)」診斷：看到別校強隊後，小宇的目標發生了什麼轉變？',
+                a: '從原本的「趨向精熟」（想寫好程式、解開原理），扭曲成「逃避表現」（怕出糗、怕拿不到名次很丟臉）。',
+                hint: '因此選擇逃避進實驗室來「保護自尊」。'
+            },
+            {
+                id: 9, category: 'case', tag: '小宇診斷',
+                q: '用「自我效能理論」診斷：哪三個來源讓小宇的信心跌到谷底？',
+                a: '1. 連續實驗失敗 → 削弱「精熟經驗」\n2. 看到別校強隊 → 負向「替代經驗」\n3. 高焦慮 → 負向「情緒喚起」',
+                hint: '三大來源同時打擊，使小宇覺得自己絕對做不到而想退賽。'
+            },
+            {
+                id: 10, category: 'case', tag: '輔導介入',
+                q: '老師「把題目決定權還給小宇，讓他自選感興趣的變因」是對應哪個理論與機制？',
+                a: '自我決定論 (SDT)：滿足「自主需求」。',
+                hint: '幫助小宇找回「這是我的作品」的掌控感。'
+            },
+            {
+                id: 11, category: 'case', tag: '輔導介入',
+                q: '老師「不再提拿前三名，改為肯定他這週多解決兩個程式 Bug」是對應哪個理論？',
+                a: '成就目標理論 (AGT)：把焦點拉回與自己比，轉向「趨向精熟」。',
+                hint: '淡化與他校強隊的社會比較，解除怕丟臉的逃避表現。'
+            },
+            {
+                id: 12, category: 'case', tag: '輔導介入',
+                q: '老師「將大實驗拆成每天可達成的小步驟（如先跑通單一模組）」是對應哪個理論？',
+                a: '自我效能理論：重建「精熟經驗」。',
+                hint: '透過累積小成功逐步恢復信心，並順勢降低焦慮。'
+            }
+        ];
+
+        // 情境快問快答題庫
+        const quizPool = [
+            {
+                badge: '理論核心',
+                q: '哪一個理論的核心提問是「我做不做得到？」，並且偏重探討動機的「歷程（信心、努力與堅持機制）」？',
+                options: ['自我效能理論 (Bandura)', '自我決定論 (SDT)', '成就目標理論 (AGT)', '歸因理論'],
+                answer: 0,
+                explain: '自我效能理論聚焦於「歷程（能不能做到）」，解釋個體的能力信念如何影響努力、堅持度與任務選擇。'
+            },
+            {
+                badge: '理論盲點',
+                q: '在申論題中評論「自我效能理論」的限制時，下列哪一項是最精準的切入點？',
+                options: [
+                    '完全無法預測學生的努力程度與堅持度',
+                    '較少細談遇到難題時信心如何建立',
+                    '偏重能力信念的運作歷程，忽略「為什麼想做」與價值意義',
+                    '過度強調外在獎賞的內化歷程'
+                ],
+                answer: 2,
+                explain: '自我效能的盲點在於忽略「動機內容」（為什麼想做、價值與自主性），因此常需結合 SDT 或 AGT 來互補。'
+            },
+            {
+                badge: '交互作用',
+                q: '如果一位學生「覺得自己很有能力考高分（高自我效能）」，但卻是「為了應付父母壓力、怕考不好丟臉（控制型動機／逃避表現）」，結果通常會如何？',
+                options: [
+                    '學習過程會充滿內在熱情與愉悅感',
+                    '雖然可能考高分，但學習過程依然會很痛苦',
+                    '會立刻放棄考試並產生習得無助',
+                    '會自然轉化為趨向精熟目標'
+                ],
+                answer: 1,
+                explain: '這正是「歷程」與「內容」的交互作用：有能力卻缺乏自主或陷入逃避表現，過程仍會非常痛苦。'
+            },
+            {
+                badge: '小宇案例診斷',
+                q: '小宇原本很愛寫程式，但科展變成「老師指派、為了升學備審資料」後，他覺得被逼著做。這在 SDT 中代表什麼受挫？',
+                options: ['歸屬需求受挫', '自主需求受挫', '替代經驗受挫', '精熟目標受挫'],
+                answer: 1,
+                explain: '從出於興趣變成被指派與為了外在升學工具，會直接挫傷 SDT 的「自主需求」，進而侵蝕內在動機。'
+            },
+            {
+                badge: '小宇案例診斷',
+                q: '小宇看到別校強隊的作品很厲害，心想「怕在評審和同學面前出糗、拿不到名次很丟臉」，因此開始逃避進實驗室。用 AGT 診斷，他陷入了什麼目標？',
+                options: ['趨向精熟', '逃避精熟', '趨向表現', '逃避表現'],
+                answer: 3,
+                explain: '害怕在他人面前展現無能、怕出糗丟臉而採取逃避以保護自尊，是典型的「逃避表現 (Performance-Avoidance)」目標。'
+            },
+            {
+                badge: '小宇案例診斷',
+                q: '小宇看到別校強隊的作品後覺得「別人都這麼強，我一定做不到」，這在自我效能理論中屬於哪一種負向來源？',
+                options: ['精熟經驗', '替代經驗', '口頭說服', '歸屬需求'],
+                answer: 1,
+                explain: '透過觀察他人（別校強隊）的表現來評估自己的能力，屬於「替代經驗（Vicarious Experience）」。'
+            },
+            {
+                badge: '輔導介入配對',
+                q: '老師決定「不再規定實驗方向，讓小宇自己選擇最感興趣的變因來測試」，這個做法主要對應哪個理論與機制？',
+                options: [
+                    '自我效能：口頭說服',
+                    '成就目標理論：趨向表現',
+                    '自我決定論：滿足自主需求',
+                    '自我決定論：滿足歸屬需求'
+                ],
+                answer: 2,
+                explain: '把決定權還給學生，讓小宇找回「這是我的作品」的掌控感，正是滿足 SDT 的「自主需求」。'
+            },
+            {
+                badge: '輔導介入配對',
+                q: '老師不再提「一定要拿前三名」，改為肯定小宇「這週比上週多解決了兩個程式 Bug」。這個介入策略的目的是？',
+                options: [
+                    '透過 AGT 將目標轉向「趨向精熟」（與自己比）',
+                    '透過 SDT 進行外在獎賞內化',
+                    '透過自我效能提供負向情緒喚起',
+                    '強化小宇的趨向表現目標'
+                ],
+                answer: 0,
+                explain: '淡化與他校的社會比較，將成功標準拉回「與自己過去相比、關注能力成長」，是 AGT 引導至「趨向精熟」的經典做法。'
+            },
+            {
+                badge: '輔導介入配對',
+                q: '老師將龐大的科展實驗「拆解成每天可達成的小步驟（如先跑通單一模組）」，這主要是運用自我效能理論的哪個機制？',
+                options: ['替代經驗', '重建精熟經驗', '滿足自主需求', '調整成就歸因'],
+                answer: 1,
+                explain: '拆解任務讓學生累積「小成功」，是最直接、最有力能重建自我效能的「精熟經驗 (Mastery Experience)」。'
+            },
+            {
+                badge: '理論互補總結',
+                q: '在小宇案例的總結中，三大理論如何互補？下列配對何者「完全正確」？',
+                options: [
+                    'SDT 給底氣 / AGT 找熱情 / 自我效能調意義',
+                    'SDT 找回「我想做」的熱情 / AGT 調整「做這件事的意義」 / 自我效能給「我做得到」的底氣',
+                    'SDT 管歷程 / AGT 管情緒 / 自我效能管自主性',
+                    '三者功能完全重疊，只需擇一使用即可'
+                ],
+                answer: 1,
+                explain: '完美記法：SDT（我想做－熱情與需求）＋ AGT（為學東西而非怕丟臉－目標意義）＋ 自我效能（我做得到－行動底氣）。'
+            }
+        ];
+
+        /* ==================== 狀態管理 ==================== */
+        let isClozeMode = false;
+        let isCaseClozeMode = false;
+        
+        // 翻卡狀態
+        let filteredCards = [...allFlashcards];
+        let currentCardIndex = 0;
+        let masteredSet = new Set();
+
+        // 測驗狀態
+        let currentQuizList = [];
+        let currentQuizIdx = 0;
+        let quizScore = 0;
+        let quizAnswered = false;
+
+        /* ==================== 分頁切換 ==================== */
+        function switchTab(tabName) {
+            // 隱藏所有區塊
+            document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+            // 顯示目標區塊
+            document.getElementById(`section-${tabName}`).classList.remove('hidden');
+
+            // 更新按鈕樣式
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-sm');
+                btn.classList.add('bg-slate-100', 'text-slate-600', 'hover:bg-slate-200');
+            });
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.remove('bg-slate-100', 'text-slate-600', 'hover:bg-slate-200');
+            activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-sm');
+
+            // 如果切到測驗且尚未初始化，則初始化
+            if (tabName === 'quiz' && currentQuizList.length === 0) {
+                restartQuiz();
+            }
+        }
+
+        /* ==================== 遮蔽記憶模式 (Cloze) ==================== */
+        function toggleClozeMode() {
+            isClozeMode = !isClozeMode;
+            const container = document.getElementById('comparison-container');
+            const btnText = document.getElementById('cloze-btn-text');
+            const btn = document.getElementById('toggle-cloze-btn');
+            const revealAllBtn = document.getElementById('reveal-all-btn');
+
+            if (isClozeMode) {
+                container.classList.add('cloze-mode');
+                // 重置所有已揭曉項目
+                container.querySelectorAll('.cloze-item').forEach(el => el.classList.remove('revealed'));
+                btnText.textContent = '關閉「遮蔽背誦模式」';
+                btn.classList.add('bg-indigo-600', 'text-white', 'border-indigo-600');
+                btn.classList.remove('bg-white', 'text-slate-700', 'border-slate-300');
+                document.getElementById('eye-icon').classList.remove('text-indigo-600');
+                document.getElementById('eye-icon').classList.add('text-white');
+                revealAllBtn.classList.remove('hidden');
+            } else {
+                container.classList.remove('cloze-mode');
+                btnText.textContent = '開啟「遮蔽背誦模式」';
+                btn.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-600');
+                btn.classList.add('bg-white', 'text-slate-700', 'border-slate-300');
+                document.getElementById('eye-icon').classList.add('text-indigo-600');
+                document.getElementById('eye-icon').classList.remove('text-white');
+                revealAllBtn.classList.add('hidden');
+            }
+        }
+
+        function revealAllCloze() {
+            const container = document.getElementById('comparison-container');
+            container.querySelectorAll('.cloze-item').forEach(el => el.classList.add('revealed'));
+        }
+
+        function toggleCaseCloze() {
+            isCaseClozeMode = !isCaseClozeMode;
+            const container = document.getElementById('case-cards-container');
+            const btn = document.getElementById('case-cloze-btn');
+
+            if (isCaseClozeMode) {
+                container.classList.add('cloze-mode');
+                container.querySelectorAll('.cloze-item').forEach(el => el.classList.remove('revealed'));
+                btn.textContent = '取消遮蔽（全部顯示）';
+                btn.classList.add('bg-indigo-600', 'text-white');
+                btn.classList.remove('bg-indigo-50', 'text-indigo-700');
+            } else {
+                container.classList.remove('cloze-mode');
+                btn.textContent = '遮住「診斷與介入」來考自己';
+                btn.classList.remove('bg-indigo-600', 'text-white');
+                btn.classList.add('bg-indigo-50', 'text-indigo-700');
+            }
+        }
+
+        function toggleReveal(element) {
+            element.classList.toggle('revealed');
+        }
+
+        /* ==================== 3D 翻卡功能 ==================== */
+        function updateMasteredUI() {
+            document.getElementById('mastered-count').textContent = masteredSet.size;
+            document.getElementById('total-cards-count').textContent = allFlashcards.length;
+        }
+
+        function renderCard() {
+            const cardInner = document.getElementById('flashcard-inner');
+            cardInner.classList.remove('rotate-y-180');
+
+            if (filteredCards.length === 0) return;
+            const card = filteredCards[currentCardIndex];
+
+            document.getElementById('card-tag-front').textContent = card.tag;
+            document.getElementById('card-category-label').textContent = `目前分類：${card.tag}`;
+            document.getElementById('card-question').textContent = card.q;
+            document.getElementById('card-answer').innerHTML = card.a.replace(/\n/g, '<br>');
+            document.getElementById('card-hint').textContent = `💡 記憶小提示：${card.hint}`;
+
+            // 更新進度條
+            const progressText = `${currentCardIndex + 1} / ${filteredCards.length}`;
+            document.getElementById('card-progress-text').textContent = progressText;
+            const pct = ((currentCardIndex + 1) / filteredCards.length) * 100;
+            document.getElementById('card-progress-bar').style.width = `${pct}%`;
+
+            // 更新熟記標籤
+            const badge = document.getElementById('card-mastered-badge');
+            if (masteredSet.has(card.id)) {
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function flipCard() {
+            document.getElementById('flashcard-inner').classList.toggle('rotate-y-180');
+        }
+
+        function nextCard() {
+            currentCardIndex = (currentCardIndex + 1) % filteredCards.length;
+            renderCard();
+        }
+
+        function prevCard() {
+            currentCardIndex = (currentCardIndex - 1 + filteredCards.length) % filteredCards.length;
+            renderCard();
+        }
+
+        function markCard(isMastered) {
+            const card = filteredCards[currentCardIndex];
+            if (isMastered) {
+                masteredSet.add(card.id);
+            } else {
+                masteredSet.delete(card.id);
+            }
+            updateMasteredUI();
+            
+            // 自動前往下一張卡片，流暢記憶
+            setTimeout(() => {
+                nextCard();
+            }, 180);
+        }
+
+        function filterCards(category) {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.filter === category) {
+                    btn.classList.add('bg-indigo-600', 'text-white');
+                    btn.classList.remove('bg-slate-100', 'text-slate-600');
+                } else {
+                    btn.classList.remove('bg-indigo-600', 'text-white');
+                    btn.classList.add('bg-slate-100', 'text-slate-600');
+                }
+            });
+
+            if (category === 'all') {
+                filteredCards = [...allFlashcards];
+            } else {
+                filteredCards = allFlashcards.filter(c => c.category === category);
+            }
+            currentCardIndex = 0;
+            renderCard();
+        }
+
+        function shuffleCards() {
+            for (let i = filteredCards.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [filteredCards[i], filteredCards[j]] = [filteredCards[j], filteredCards[i]];
+            }
+            currentCardIndex = 0;
+            renderCard();
+        }
+
+        /* ==================== 情境快問快答 ==================== */
+        function restartQuiz() {
+            // 洗牌題目
+            currentQuizList = [...quizPool].sort(() => Math.random() - 0.5);
+            currentQuizIdx = 0;
+            quizScore = 0;
+            
+            document.getElementById('quiz-result-panel').classList.add('hidden');
+            document.getElementById('quiz-active-panel').classList.remove('hidden');
+            document.getElementById('quiz-score').textContent = '0';
+            
+            renderQuizQuestion();
+        }
+
+        function renderQuizQuestion() {
+            quizAnswered = false;
+            const item = currentQuizList[currentQuizIdx];
+
+            document.getElementById('quiz-progress').textContent = `第 ${currentQuizIdx + 1} / ${currentQuizList.length} 題`;
+            document.getElementById('quiz-badge').textContent = item.badge;
+            document.getElementById('quiz-question').textContent = item.q;
+            
+            const feedbackEl = document.getElementById('quiz-feedback');
+            feedbackEl.classList.add('hidden');
+            document.getElementById('quiz-next-btn').classList.add('hidden');
+
+            const optionsContainer = document.getElementById('quiz-options');
+            optionsContainer.innerHTML = '';
+
+            item.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 font-medium text-sm sm:text-base text-slate-700 transition-all flex items-start gap-3';
+                btn.innerHTML = `
+                    <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">${String.fromCharCode(65 + idx)}</span>
+                    <span>${opt}</span>
+                `;
+                btn.onclick = () => selectQuizOption(idx, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function selectQuizOption(selectedIdx, clickedBtn) {
+            if (quizAnswered) return;
+            quizAnswered = true;
+
+            const item = currentQuizList[currentQuizIdx];
+            const buttons = document.getElementById('quiz-options').querySelectorAll('button');
+            const feedbackEl = document.getElementById('quiz-feedback');
+            const feedbackTitle = document.getElementById('quiz-feedback-title');
+            const feedbackText = document.getElementById('quiz-feedback-text');
+
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                btn.classList.remove('hover:border-indigo-400', 'hover:bg-indigo-50/40');
+                if (idx === item.answer) {
+                    btn.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-900');
+                    btn.classList.remove('border-slate-200');
+                } else if (idx === selectedIdx && idx !== item.answer) {
+                    btn.classList.add('border-rose-400', 'bg-rose-50', 'text-rose-900');
+                    btn.classList.remove('border-slate-200');
+                } else {
+                    btn.classList.add('opacity-50');
+                }
+            });
+
+            feedbackEl.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-900', 'border-emerald-200', 'bg-rose-50', 'text-rose-900', 'border-rose-200');
+            feedbackEl.classList.add('border');
+
+            if (selectedIdx === item.answer) {
+                quizScore++;
+                document.getElementById('quiz-score').textContent = quizScore;
+                feedbackEl.classList.add('bg-emerald-50', 'text-emerald-900', 'border-emerald-200');
+                feedbackTitle.textContent = '🎉 答對了！記憶非常精準';
+            } else {
+                feedbackEl.classList.add('bg-rose-50', 'text-rose-900', 'border-rose-200');
+                feedbackTitle.textContent = '💡 差一點！來看一下關鍵解析';
+            }
+            feedbackText.textContent = item.explain;
+
+            const nextBtn = document.getElementById('quiz-next-btn');
+            nextBtn.classList.remove('hidden');
+            nextBtn.textContent = currentQuizIdx === currentQuizList.length - 1 ? '查看測驗結果 →' : '下一題 →';
+        }
+
+        function nextQuizQuestion() {
+            if (currentQuizIdx < currentQuizList.length - 1) {
+                currentQuizIdx++;
+                renderQuizQuestion();
+            } else {
+                showQuizResult();
+            }
+        }
+
+        function showQuizResult() {
+            document.getElementById('quiz-active-panel').classList.add('hidden');
+            document.getElementById('quiz-result-panel').classList.remove('hidden');
+
+            document.getElementById('final-score').textContent = quizScore;
+            document.getElementById('final-total').textContent = currentQuizList.length;
+
+            const commentEl = document.getElementById('result-comment');
+            const ratio = quizScore / currentQuizList.length;
+            if (ratio === 1) {
+                commentEl.textContent = '滿分神人！三大動機理論的對比、盲點與小宇案例的診斷介入你已經完全融會貫通，可以直接上考場寫申論題了！';
+            } else if (ratio >= 0.8) {
+                commentEl.textContent = '非常優秀！核心觀念都很穩固，建議再回去用「遮蔽背誦模式」複習一下剛才錯的那幾題細節。';
+            } else {
+                commentEl.textContent = '不錯的開始！建議先回到「核心對比」與「3D 翻卡」把三大理論的關鍵字與小宇案例配對刷熟，再來挑戰一次！';
+            }
+        }
+
+        /* ==================== 初始化 ==================== */
+        window.addEventListener('DOMContentLoaded', () => {
+            updateMasteredUI();
+            renderCard();
+        });
+    </script>
+</body>
+</html>
