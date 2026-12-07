@@ -337,9 +337,9 @@
                 <div class="space-y-2">
                     <label for="api-model-select" class="text-sm font-bold text-slate-800">AI 出題模型</label>
                     <select id="api-model-select" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                        <option value="gemini-2.5-flash">gemini-2.5-flash（推薦：免費額度高、穩定快速）</option>
+                        <option value="gemini-3.8-flash">gemini-3.8-flash（推薦：最新穩定版、支援新金鑰）</option>
+                        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（輕量高速版、高配額）</option>
                         <option value="gemini-3-flash-preview">gemini-3-flash-preview（預覽版）</option>
-                        <option value="gemini-2.0-flash">gemini-2.0-flash（備用穩定版）</option>
                     </select>
                 </div>
 
@@ -1352,16 +1352,22 @@
         }
 
         /* ==================== AI 金鑰與備份設定 ==================== */
+        const DEPRECATED_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+
         function getActiveApiKey() {
             const saved = (localStorage.getItem(USER_API_KEY_STORAGE) || '').trim();
             return saved || apiKey;
         }
 
         function getActiveModel() {
-            const saved = (localStorage.getItem(USER_MODEL_STORAGE) || '').trim();
+            let saved = (localStorage.getItem(USER_MODEL_STORAGE) || '').trim();
+            if (DEPRECATED_MODELS.includes(saved)) {
+                saved = 'gemini-3.8-flash';
+                localStorage.setItem(USER_MODEL_STORAGE, saved);
+            }
             if (saved) return saved;
             return (localStorage.getItem(USER_API_KEY_STORAGE) || '').trim()
-                ? 'gemini-2.5-flash'
+                ? 'gemini-3.8-flash'
                 : 'gemini-3-flash-preview';
         }
 
@@ -1369,7 +1375,7 @@
             const keyInput = document.getElementById('api-key-input');
             const modelSelect = document.getElementById('api-model-select');
             if (keyInput) keyInput.value = localStorage.getItem(USER_API_KEY_STORAGE) || '';
-            if (modelSelect) modelSelect.value = localStorage.getItem(USER_MODEL_STORAGE) || 'gemini-2.5-flash';
+            if (modelSelect) modelSelect.value = getActiveModel();
             document.getElementById('settings-modal').classList.remove('hidden');
         }
 
@@ -1379,7 +1385,7 @@
 
         function saveApiSettings() {
             const keyVal = (document.getElementById('api-key-input')?.value || '').trim();
-            const modelVal = document.getElementById('api-model-select')?.value || 'gemini-2.5-flash';
+            const modelVal = document.getElementById('api-model-select')?.value || 'gemini-3.8-flash';
             if (keyVal) {
                 localStorage.setItem(USER_API_KEY_STORAGE, keyVal);
             } else {
@@ -1672,7 +1678,14 @@ ${recentMistakeHints ? `考生近期易錯單元參考：${recentMistakeHints}�
                     openSettingsModal();
                     showToast(
                         '🔑 需要有效的 Gemini API Key',
-                        '偵測到金鑰權限不足（HTTP 403），請在設定視窗貼上你的 Google AI Studio 免費金鑰後再試。',
+                        '偵測到金鑰權限不足，請在設定視窗確認你的 Google AI Studio 金鑰後再試。',
+                        'error'
+                    );
+                } else if (msg.includes('HTTP 404') || msg.includes('no longer available')) {
+                    openSettingsModal();
+                    showToast(
+                        '🔄 請切換新版 AI 模型',
+                        '目前選用的模型已不支援新金鑰，請在設定中改選 gemini-3.8-flash 或 gemini-3.5-flash-lite 後儲存重試。',
                         'error'
                     );
                 } else {
