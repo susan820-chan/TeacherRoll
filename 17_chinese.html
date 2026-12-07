@@ -107,6 +107,9 @@
                         <span>📌 錯題本</span>
                         <span id="mistake-badge" class="px-1.5 py-0.5 rounded-md bg-rose-600 text-white text-[10px]">0</span>
                     </button>
+                    <button onclick="openSettingsModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition-colors" title="設定 Gemini API Key 與進度備份">
+                        <span>⚙️ 設定</span>
+                    </button>
                     <button onclick="triggerAIGenerateUnit(false)" id="header-ai-btn" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-indigo-600 to-violet-600 text-white hover:from-indigo-700 hover:to-violet-700 shadow-sm transition-all active:scale-95">
                         <span>✨ AI 立即新增單元</span>
                     </button>
@@ -305,6 +308,68 @@
         </div>
     </div>
 
+    <!-- 設定 Modal：Gemini API Key 與跨裝置備份（支援 GitHub Pages 獨立部署） -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div>
+                    <h3 class="font-bold text-lg text-slate-900">⚙️ AI 金鑰與進度設定</h3>
+                    <p class="text-xs text-slate-500">部署於 GitHub Pages 或本機開啟時，請在此設定免費 Gemini API Key</p>
+                </div>
+                <button onclick="closeSettingsModal()" class="p-2 rounded-lg text-slate-500 hover:bg-slate-200 transition-colors">✕</button>
+            </div>
+            <div class="p-6 space-y-5">
+                <!-- API Key 設定 -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label for="api-key-input" class="text-sm font-bold text-slate-800">Gemini API Key</label>
+                        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-indigo-600 hover:underline">
+                            前往 Google AI Studio 免費取得 →
+                        </a>
+                    </div>
+                    <input id="api-key-input" type="password" placeholder="貼上 AIzaSy... 開頭的金鑰" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    <p class="text-[11px] text-slate-500 leading-relaxed">
+                        🔒 金鑰只會儲存在你目前瀏覽器的本機空間（localStorage），<strong>絕對不會</strong>上傳至 GitHub，安全無虞。
+                    </p>
+                </div>
+
+                <!-- 模型選擇 -->
+                <div class="space-y-2">
+                    <label for="api-model-select" class="text-sm font-bold text-slate-800">AI 出題模型</label>
+                    <select id="api-model-select" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="gemini-2.5-flash">gemini-2.5-flash（推薦：免費額度高、穩定快速）</option>
+                        <option value="gemini-3-flash-preview">gemini-3-flash-preview（預覽版）</option>
+                        <option value="gemini-2.0-flash">gemini-2.0-flash（備用穩定版）</option>
+                    </select>
+                </div>
+
+                <div class="flex items-center gap-2 pt-1">
+                    <button onclick="saveApiSettings()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 transition-colors">
+                        儲存 AI 設定
+                    </button>
+                    <button onclick="clearApiKey()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-bold text-sm hover:bg-slate-200 transition-colors">
+                        清除金鑰
+                    </button>
+                </div>
+
+                <!-- 跨裝置進度匯出／匯入 -->
+                <div class="pt-4 border-t border-slate-200 space-y-2.5">
+                    <div class="text-sm font-bold text-slate-800">📦 跨裝置進度備份（GitHub Pages 適用）</div>
+                    <p class="text-xs text-slate-500">可將已完成單元、錯題本與所有 AI 生成的新單元匯出成檔案，換手機或電腦時再匯入即可無縫接續。</p>
+                    <div class="flex gap-2">
+                        <button onclick="exportProgressJSON()" class="flex-1 py-2 rounded-xl bg-teal-50 text-teal-800 border border-teal-200 font-bold text-xs hover:bg-teal-100 transition-colors">
+                            ⬇️ 匯出學習進度 (.json)
+                        </button>
+                        <label class="flex-1 py-2 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs hover:bg-slate-200 transition-colors text-center cursor-pointer">
+                            ⬆️ 匯入學習進度 (.json)
+                            <input type="file" accept=".json" onchange="importProgressJSON(event)" class="hidden" />
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- 頁尾 -->
     <footer class="bg-white border-t border-slate-200 py-4 mt-8">
         <div class="max-w-6xl mx-auto px-4 text-center text-xs text-slate-400">
@@ -322,9 +387,10 @@
         const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
         const apiKey = ""; // 由執行環境自動注入
         const LOCAL_STORAGE_KEY = `teacher_exam_chinese_state_${appId}`;
-
-        let db = null;
+        const USER_API_KEY_STORAGE = 'teacher_exam_chinese_gemini_api_key';
+        const USER_MODEL_STORAGE = 'teacher_exam_chinese_gemini_model';
         let auth = null;
+        let db = null;
         let currentUser = null;
 
         /* ==================== 內建 20 個中等教檢高頻單元 ==================== */
@@ -761,7 +827,6 @@
         }
 
         async function initCloudSync() {
-            // 先載入本機快取讓畫面立刻有資料
             loadFromLocalStorage();
             updateGlobalStats();
             renderUnitsGrid();
@@ -787,7 +852,6 @@
                     if (!user) return;
                     currentUser = user;
 
-                    // 監聽學習進度
                     const progressRef = doc(db, 'artifacts', appId, 'users', user.uid, 'progress', 'main');
                     onSnapshot(progressRef, (snap) => {
                         if (snap.exists()) {
@@ -807,7 +871,6 @@
                         setSyncStatus('local', '本機已存檔');
                     });
 
-                    // 監聽 AI 新增單元集合
                     const aiUnitsCol = collection(db, 'artifacts', appId, 'users', user.uid, 'ai_units');
                     onSnapshot(aiUnitsCol, (snapshot) => {
                         snapshot.forEach((docSnap) => {
@@ -1182,59 +1245,54 @@
             document.getElementById('unit-complete-box').classList.remove('hidden');
             document.getElementById('unit-complete-score-text').textContent = `本單元測驗得分：${currentQuizScore} / ${unit.quiz.length}`;
 
-            // 檢查是否已全部完成現有單元
             const allDone = units.every(u => completedUnitIds.has(u.id));
             const autoToggle = document.getElementById('auto-ai-toggle');
             const noticeEl = document.getElementById('all-done-ai-notice');
 
             if (allDone && autoToggle && autoToggle.checked) {
-                noticeEl.classList.remove('hidden');
+                if (noticeEl) {
+                    noticeEl.innerHTML = `
+                        <div class="font-bold flex items-center justify-center gap-2">
+                            <span>✨ 恭喜把現有單元全部刷完了！</span>
+                        </div>
+                        <p class="text-xs text-indigo-700 mt-1">AI 正在自動為你擴充下一個全新單元，請稍候片刻...</p>
+                    `;
+                    noticeEl.classList.remove('hidden');
+                }
                 triggerAIGenerateUnit(true);
             } else {
-                noticeEl.classList.add('hidden');
+                if (noticeEl) noticeEl.classList.add('hidden');
             }
         }
 
         function goToNextUnfinishedUnit() {
-            const nextTodo = units.find(u => !completedUnitIds.has(u.id));
-            if (nextTodo) {
-                openUnit(nextTodo.id);
+            const nextUnfinished = units.find(u => !completedUnitIds.has(u.id) && u.id > activeUnitId)
+                || units.find(u => !completedUnitIds.has(u.id));
+            if (nextUnfinished) {
+                openUnit(nextUnfinished.id);
             } else {
-                const nextIdx = units.findIndex(u => u.id === activeUnitId) + 1;
-                if (nextIdx < units.length) {
-                    openUnit(units[nextIdx].id);
-                } else {
-                    backToDashboard();
-                }
+                backToDashboard();
+                showToast('🎉 所有現有單元都已複習完畢！', '可點擊「✨ AI 立即新增單元」繼續擴充新題庫。', 'success');
             }
         }
 
         /* ==================== 錯題本管理 ==================== */
-        function addMistake(unit, qObj, wrongIdx) {
-            const mistakeId = `${unit.id}_${qObj.q.slice(0, 16)}`;
-            const exists = mistakes.some(m => m.id === mistakeId);
+        function addMistake(unit, qObj, wrongChoice) {
+            const exists = mistakes.some(m => m.unitId === unit.id && m.q === qObj.q);
             if (!exists) {
                 mistakes.unshift({
-                    id: mistakeId,
+                    id: `${unit.id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
                     unitId: unit.id,
                     unitTitle: unit.title,
-                    type: unit.type,
                     q: qObj.q,
                     options: qObj.options,
                     answer: qObj.answer,
-                    wrongChoice: wrongIdx,
-                    explain: qObj.explain
+                    explain: qObj.explain,
+                    wrongChoice
                 });
                 updateGlobalStats();
                 saveProgressToCloud();
             }
-        }
-
-        function removeMistake(mistakeId) {
-            mistakes = mistakes.filter(m => m.id !== mistakeId);
-            updateGlobalStats();
-            renderMistakesList();
-            saveProgressToCloud();
         }
 
         function openMistakesModal() {
@@ -1246,16 +1304,23 @@
             document.getElementById('mistakes-modal').classList.add('hidden');
         }
 
+        function removeMistake(mistakeId) {
+            mistakes = mistakes.filter(m => m.id !== mistakeId);
+            updateGlobalStats();
+            saveProgressToCloud();
+            renderMistakesList();
+        }
+
         function renderMistakesList() {
             const container = document.getElementById('mistakes-list');
             if (!container) return;
 
             if (mistakes.length === 0) {
                 container.innerHTML = `
-                    <div class="text-center py-12 space-y-2">
-                        <div class="text-4xl">🎯</div>
-                        <p class="font-bold text-slate-700">目前沒有錯題！</p>
-                        <p class="text-xs text-slate-400">做測驗時答錯的題目會自動收錄在這裡，方便考前集中複習。</p>
+                    <div class="text-center py-10 space-y-2">
+                        <div class="text-3xl">✨</div>
+                        <p class="font-bold text-slate-700 text-sm">目前沒有錯題，表現超棒！</p>
+                        <p class="text-xs text-slate-400">之後在單元測驗中答錯的題目會自動收錄到這裡方便重刷。</p>
                     </div>
                 `;
                 return;
@@ -1264,43 +1329,137 @@
             container.innerHTML = '';
             mistakes.forEach(m => {
                 const div = document.createElement('div');
-                div.className = 'p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2.5';
+                div.className = 'p-4 rounded-xl border border-rose-200 bg-rose-50/30 space-y-2.5';
+                const correctText = m.options?.[m.answer] ?? '';
+                const wrongText = m.options?.[m.wrongChoice] ?? '';
+
                 div.innerHTML = `
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full">單元 ${String(m.unitId).padStart(2, '0')} · ${m.unitTitle}</span>
-                        <button type="button" onclick="removeMistake('${m.id}')" class="text-xs font-bold text-emerald-700 hover:bg-emerald-100 px-2.5 py-1 rounded-lg transition-colors">
-                            ✓ 已弄懂，移出錯題本
-                        </button>
+                    <div class="flex items-start justify-between gap-2">
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">單元 ${String(m.unitId).padStart(2, '0')} · ${m.unitTitle}</span>
+                        <button onclick="removeMistake('${m.id}')" class="text-xs font-bold text-emerald-700 hover:underline shrink-0">✓ 已記熟移除</button>
                     </div>
                     <p class="font-bold text-sm text-slate-900 leading-relaxed">${m.q}</p>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                        <div class="p-2 rounded-lg bg-rose-50 text-rose-700 border border-rose-200">
-                            <strong>你的誤選：</strong>${m.options[m.wrongChoice] || '—'}
-                        </div>
-                        <div class="p-2 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200">
-                            <strong>正確答案：</strong>${m.options[m.answer] || '—'}
-                        </div>
+                    <div class="text-xs space-y-1">
+                        ${wrongText ? `<div class="text-rose-600">❌ 曾誤選：${wrongText}</div>` : ''}
+                        <div class="text-emerald-700 font-bold">✅ 正確答案：${correctText}</div>
                     </div>
-                    <p class="text-xs text-slate-600 leading-relaxed bg-white p-2.5 rounded-lg border border-slate-100">
-                        <strong>解析：</strong>${m.explain}
-                    </p>
+                    <div class="text-xs text-slate-600 bg-white p-2.5 rounded-lg border border-slate-200 leading-relaxed">
+                        💡 ${m.explain}
+                    </div>
                 `;
                 container.appendChild(div);
             });
         }
 
+        /* ==================== AI 金鑰與備份設定 ==================== */
+        function getActiveApiKey() {
+            const saved = (localStorage.getItem(USER_API_KEY_STORAGE) || '').trim();
+            return saved || apiKey;
+        }
+
+        function getActiveModel() {
+            const saved = (localStorage.getItem(USER_MODEL_STORAGE) || '').trim();
+            if (saved) return saved;
+            return (localStorage.getItem(USER_API_KEY_STORAGE) || '').trim()
+                ? 'gemini-2.5-flash'
+                : 'gemini-3-flash-preview';
+        }
+
+        function openSettingsModal() {
+            const keyInput = document.getElementById('api-key-input');
+            const modelSelect = document.getElementById('api-model-select');
+            if (keyInput) keyInput.value = localStorage.getItem(USER_API_KEY_STORAGE) || '';
+            if (modelSelect) modelSelect.value = localStorage.getItem(USER_MODEL_STORAGE) || 'gemini-2.5-flash';
+            document.getElementById('settings-modal').classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settings-modal').classList.add('hidden');
+        }
+
+        function saveApiSettings() {
+            const keyVal = (document.getElementById('api-key-input')?.value || '').trim();
+            const modelVal = document.getElementById('api-model-select')?.value || 'gemini-2.5-flash';
+            if (keyVal) {
+                localStorage.setItem(USER_API_KEY_STORAGE, keyVal);
+            } else {
+                localStorage.removeItem(USER_API_KEY_STORAGE);
+            }
+            localStorage.setItem(USER_MODEL_STORAGE, modelVal);
+            closeSettingsModal();
+            showToast('✅ 設定已儲存', `已設定模型：${modelVal}，現在可以點擊「✨ AI 立即新增單元」囉！`, 'success');
+        }
+
+        function clearApiKey() {
+            localStorage.removeItem(USER_API_KEY_STORAGE);
+            const keyInput = document.getElementById('api-key-input');
+            if (keyInput) keyInput.value = '';
+            showToast('🗑️ 已清除本機 API Key', '如需再次使用 AI 新增單元，可隨時重新填入。', 'info');
+        }
+
+        function exportProgressJSON() {
+            const payload = {
+                exportedAt: new Date().toISOString(),
+                completedUnitIds: Array.from(completedUnitIds),
+                unitScores,
+                mistakes,
+                aiUnits: Array.from(aiUnitsMap.values())
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `教檢國文特訓備份_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('📦 備份檔案已下載', '換裝置時點擊「匯入學習進度」即可還原所有紀錄與 AI 單元。', 'success');
+        }
+
+        function importProgressJSON(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (Array.isArray(data.completedUnitIds)) {
+                        completedUnitIds = new Set(data.completedUnitIds);
+                    }
+                    if (data.unitScores && typeof data.unitScores === 'object') {
+                        unitScores = data.unitScores;
+                    }
+                    if (Array.isArray(data.mistakes)) {
+                        mistakes = data.mistakes;
+                    }
+                    if (Array.isArray(data.aiUnits)) {
+                        aiUnitsMap.clear();
+                        data.aiUnits.forEach(u => {
+                            if (u && typeof u.id === 'number') aiUnitsMap.set(u.id, u);
+                        });
+                        rebuildUnitsList();
+                    }
+                    saveProgressToCloud();
+                    updateGlobalStats();
+                    renderUnitsGrid();
+                    closeSettingsModal();
+                    showToast('🎉 進度匯入成功！', `已還原 ${completedUnitIds.size} 個完成單元與 ${aiUnitsMap.size} 個 AI 單元。`, 'success');
+                } catch (err) {
+                    showToast('⚠️ 匯入失敗', '檔案格式不正確，請確認選擇的是先前匯出的 .json 備份檔。', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
         /* ==================== AI 自動擴充新單元引擎（抗限流＋防詞窮優化） ==================== */
         function cleanAndParseJSON(rawText) {
             let cleaned = rawText.trim();
-            // 移除可能的 markdown code fences
             cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
-            // 擷取最外層 JSON 物件
             const firstBrace = cleaned.indexOf('{');
             const lastBrace = cleaned.lastIndexOf('}');
             if (firstBrace !== -1 && lastBrace !== -1) {
                 cleaned = cleaned.slice(firstBrace, lastBrace + 1);
             }
-            // 移除尾隨逗號
             cleaned = cleaned.replace(/,\s*([}\]])/g, '$1');
             return JSON.parse(cleaned);
         }
@@ -1337,6 +1496,16 @@
                 return;
             }
 
+            const activeKey = getActiveApiKey();
+            const activeModel = getActiveModel();
+            const isStandaloneHost = typeof __app_id === 'undefined';
+
+            if (isStandaloneHost && !activeKey) {
+                openSettingsModal();
+                showToast('🔑 請先填入免費 Gemini API Key', '在 GitHub Pages 上使用 AI 新增單元，需先到 Google AI Studio 免費取得金鑰並貼入設定。', 'info');
+                return;
+            }
+
             isGeneratingAI = true;
             const banner = document.getElementById('ai-generating-banner');
             const subtext = document.getElementById('ai-generating-subtext');
@@ -1352,17 +1521,14 @@
             const nextType = nextId % 2 === 1 ? 'confusable' : 'idiom';
             const aiCount = aiUnitsMap.size;
 
-            // 主題輪換：確保連續生成第 4、5、10、20 個單元依然有全新切入點
             const themePool = nextType === 'confusable' ? CONFUSABLE_THEMES : IDIOM_THEMES;
             const chosenTheme = themePool[aiCount % themePool.length];
 
-            // 只取同類型最近 60 詞作為避開清單，避免 prompt 膨脹導致失敗
             const recentSameTypeTerms = units
                 .filter(u => u.type === nextType)
                 .flatMap(u => u.items.map(it => it.term))
                 .slice(-60);
 
-            // 挑選最多 3 筆使用者錯題作為弱點參考
             const recentMistakeHints = mistakes
                 .slice(0, 3)
                 .map(m => m.unitTitle)
@@ -1403,7 +1569,7 @@ ${recentMistakeHints ? `考生近期易錯單元參考：${recentMistakeHints}�
 2. quiz 必須剛好 2 題，每題 options 必須剛好 4 個，answer 為 0~3 的整數索引且必須與 explain 完全一致。`;
 
             try {
-                const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+                const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${activeModel}:generateContent?key=${activeKey}`;
                 const data = await fetchWithRetry(endpoint, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -1457,7 +1623,6 @@ ${recentMistakeHints ? `考生近期易錯單元參考：${recentMistakeHints}�
 
                 const parsed = cleanAndParseJSON(rawText);
 
-                // 結構防呆驗證
                 if (!parsed.title || !Array.isArray(parsed.items) || parsed.items.length < 2 || !Array.isArray(parsed.quiz) || parsed.quiz.length < 1) {
                     throw new Error('AI 回傳格式不完整');
                 }
@@ -1493,7 +1658,6 @@ ${recentMistakeHints ? `考生近期易錯單元參考：${recentMistakeHints}�
                     'ai'
                 );
 
-                // 若是在過關結算畫面觸發自動生成，更新提示文字
                 const noticeEl = document.getElementById('all-done-ai-notice');
                 if (isAuto && noticeEl && !noticeEl.classList.contains('hidden')) {
                     noticeEl.innerHTML = `
@@ -1503,11 +1667,21 @@ ${recentMistakeHints ? `考生近期易錯單元參考：${recentMistakeHints}�
                 }
             } catch (err) {
                 console.error('AI 生成單元失敗：', err);
-                showToast(
-                    '⚠️ AI 暫時無法新增單元',
-                    `原因：${err.message || '網路或服務忙碌'}，請稍後再點一次重試。`,
-                    'error'
-                );
+                const msg = err.message || '網路或服務忙碌';
+                if (msg.includes('HTTP 403') || msg.includes('HTTP 400') || msg.includes('PERMISSION_DENIED') || msg.includes('API_KEY')) {
+                    openSettingsModal();
+                    showToast(
+                        '🔑 需要有效的 Gemini API Key',
+                        '偵測到金鑰權限不足（HTTP 403），請在設定視窗貼上你的 Google AI Studio 免費金鑰後再試。',
+                        'error'
+                    );
+                } else {
+                    showToast(
+                        '⚠️ AI 暫時無法新增單元',
+                        `原因：${msg}，請稍後再點一次重試。`,
+                        'error'
+                    );
+                }
             } finally {
                 isGeneratingAI = false;
                 if (banner) banner.classList.add('hidden');
@@ -1522,6 +1696,12 @@ ${recentMistakeHints ? `考生近期易錯單元參考：${recentMistakeHints}�
         window.openMistakesModal = openMistakesModal;
         window.closeMistakesModal = closeMistakesModal;
         window.removeMistake = removeMistake;
+        window.openSettingsModal = openSettingsModal;
+        window.closeSettingsModal = closeSettingsModal;
+        window.saveApiSettings = saveApiSettings;
+        window.clearApiKey = clearApiKey;
+        window.exportProgressJSON = exportProgressJSON;
+        window.importProgressJSON = importProgressJSON;
         window.triggerAIGenerateUnit = triggerAIGenerateUnit;
         window.setFilter = setFilter;
         window.openUnit = openUnit;
