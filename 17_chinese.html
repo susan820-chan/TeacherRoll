@@ -1320,9 +1320,11 @@
                         continue;
                     }
                     const errBody = await res.text();
-                    throw new Error(`HTTP ${res.status}: ${errBody.slice(0, 120)}`);
+                    const nonRetryableErr = new Error(`HTTP ${res.status}: ${errBody.slice(0, 120)}`);
+                    nonRetryableErr.noRetry = true;
+                    throw nonRetryableErr;
                 } catch (err) {
-                    if (attempt === maxRetries) throw err;
+                    if (err.noRetry || attempt === maxRetries) throw err;
                     await new Promise(r => setTimeout(r, delay));
                     delay *= 1.8;
                 }
@@ -1401,7 +1403,7 @@ ${recentMistakeHints ? `考生近期易錯單元參考：${recentMistakeHints}�
 2. quiz 必須剛好 2 題，每題 options 必須剛好 4 個，answer 為 0~3 的整數索引且必須與 explain 完全一致。`;
 
             try {
-                const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+                const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
                 const data = await fetchWithRetry(endpoint, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -1409,7 +1411,43 @@ ${recentMistakeHints ? `考生近期易錯單元參考：${recentMistakeHints}�
                         contents: [{ parts: [{ text: promptText }] }],
                         generationConfig: {
                             temperature: 0.85,
-                            responseMimeType: "application/json"
+                            responseMimeType: "application/json",
+                            responseSchema: {
+                                type: "OBJECT",
+                                properties: {
+                                    title: { type: "STRING" },
+                                    items: {
+                                        type: "ARRAY",
+                                        items: {
+                                            type: "OBJECT",
+                                            properties: {
+                                                term: { type: "STRING" },
+                                                wrong: { type: "STRING" },
+                                                explanation: { type: "STRING" },
+                                                example: { type: "STRING" }
+                                            },
+                                            required: ["term", "wrong", "explanation", "example"]
+                                        }
+                                    },
+                                    quiz: {
+                                        type: "ARRAY",
+                                        items: {
+                                            type: "OBJECT",
+                                            properties: {
+                                                q: { type: "STRING" },
+                                                options: {
+                                                    type: "ARRAY",
+                                                    items: { type: "STRING" }
+                                                },
+                                                answer: { type: "INTEGER" },
+                                                explain: { type: "STRING" }
+                                            },
+                                            required: ["q", "options", "answer", "explain"]
+                                        }
+                                    }
+                                },
+                                required: ["title", "items", "quiz"]
+                            }
                         }
                     })
                 }, 5);
